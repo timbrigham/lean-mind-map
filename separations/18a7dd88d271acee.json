@@ -11,5 +11,6 @@
   },
   "located": "Page 109: 'a result of Lubarsky and Hendtlass who showed in [67] that there is a topological model satisfying LLPO, but not LPO'; overview table in section 7.2.6, page 111, row X_U: LLPO ✓, LPO ✗.",
   "model": "Topological model X_U (Hendtlass and Lubarsky, Separating fragments of WLEM, LPO, and MP, J. Symbolic Logic 81 (2016), reference [67])",
-  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)"
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)",
+  "notes": "Diener does not subscript LPO on page 109, and the surrounding argument works with real-number forms. The sequential form was checked directly in X_U: for the sequence a with a(n) = 1 exactly at n, the truth value of 'a(n) = 0 for all n' is Int({ω}) = ∅ (since {ω} is not open), while that of 'some a(n) = 1' is ℕ, so sequential LPO fails at ω. This check is not on the page; it was made while drafting and confirmed by a fresh-context reader."
 }

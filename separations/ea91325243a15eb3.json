@@ -11,5 +11,6 @@
   },
   "located": "Proposition 7.2.12(2), page 110 (X_U validates WLEM); page 109 (X_U, from Hendtlass and Lubarsky [67], does not satisfy LPO); overview table in section 7.2.6, page 111, row X_U: WLEM ✓, LPO ✗.",
   "model": "Topological model X_U: ℕ plus a point ω, with neighbourhoods of ω given by a non-principal ultrafilter U (Hendtlass and Lubarsky, J. Symbolic Logic 81 (2016), reference [67])",
-  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)"
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)",
+  "notes": "Diener does not subscript LPO on page 109, and the surrounding argument works with real-number forms. The sequential form was checked directly in X_U: for the sequence a with a(n) = 1 exactly at n, the truth value of 'a(n) = 0 for all n' is Int({ω}) = ∅ (since {ω} is not open), while that of 'some a(n) = 1' is ℕ, so sequential LPO fails at ω. This check is not on the page; it was made while drafting and confirmed by a fresh-context reader."
 }
