@@ -43,6 +43,11 @@ theorem bid_iff : _root_.ZeroParadox.BID ↔ LeanMindMap.BarInductionD := by
 end LeanMindMapBridge.ZeroParadox
 
 #print axioms LeanMindMapBridge.ZeroParadox.excludedMiddle_iff
+#print axioms LeanMindMapBridge.ZeroParadox.weakExcludedMiddle_iff
+#print axioms LeanMindMapBridge.ZeroParadox.lpo_iff
+#print axioms LeanMindMapBridge.ZeroParadox.wlpo_iff
+#print axioms LeanMindMapBridge.ZeroParadox.llpo_iff
+#print axioms LeanMindMapBridge.ZeroParadox.markovPrinciple_iff
 #print axioms LeanMindMapBridge.ZeroParadox.seqPrefix_eq_initSeg
 #print axioms LeanMindMapBridge.ZeroParadox.ftd_iff
 #print axioms LeanMindMapBridge.ZeroParadox.bid_iff

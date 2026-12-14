@@ -7,7 +7,7 @@
   "axioms": [
     "propext"
   ],
-  "source": "misses/eq_bot_or_bot_lt.json",
+  "source": "misses/527fd4a6bdaabdb7.json",
   "author": "AI-generated (Claude), disclosed",
   "tool_version": "0.0.1",
   "toolchain": "leanprover/lean4:v4.35.0",

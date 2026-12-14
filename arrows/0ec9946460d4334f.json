@@ -5,7 +5,7 @@
   "from_module": "Mathlib.Order.WellFounded",
   "to": "LEM",
   "axioms": [],
-  "source": "misses/WellFounded.wellFounded_iff_has_min.json",
+  "source": "misses/8b4ea8502b9d1225.json",
   "author": "AI-generated (Claude), disclosed",
   "tool_version": "0.0.1",
   "toolchain": "leanprover/lean4:v4.35.0",

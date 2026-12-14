@@ -55,12 +55,16 @@ def main() -> int:
         if m.get("hash") != f.stem:
             failures.append(f"arrows/{meta.name}: field hash={m.get('hash')!r}, file is {f.stem}")
     for meta in sorted(arrows.glob("*.json")):
+        if meta.name == "schema.json":
+            continue
         if not meta.with_suffix(".lean").exists():
             failures.append(f"arrows/{meta.name}: no matching .lean file")
 
-    # separations/ and misses/: every entry validates against the folder's schema.
-    # Separation entries are named by the hash of their own bytes; misses are named by statement.
-    for folder, hashed in (("separations", True), ("misses", False)):
+    # arrows/, separations/ and misses/: every entry validates against the folder's schema. A
+    # folder without a schema cannot be checked, which is exit 2, never a silent pass.
+    # Separation and miss entries are named by the hash of their own bytes; an arrow's .json is
+    # named by the hash of its .lean, which the block above checks.
+    for folder, hashed in (("arrows", False), ("separations", True), ("misses", True)):
         d = root / folder
         schema_path = d / "schema.json"
         if not schema_path.exists():

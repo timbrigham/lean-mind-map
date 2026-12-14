@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lean-mind-map/arrows/schema.json",
+  "title": "LeanMindMap arrow metadata",
+  "description": "Provenance for one arrow: a kernel-checked reduction from a library statement to a principle. The sibling <hash>.lean holds the theorem; this file holds its metadata.",
+  "type": "object",
+  "required": [
+    "hash",
+    "theorem",
+    "from_statement",
+    "from_module",
+    "to",
+    "axioms",
+    "author",
+    "tool_version",
+    "toolchain",
+    "requires"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "hash": {
+      "description": "First 16 hex digits of the SHA-256 of the sibling .lean file's bytes; equals this file's name without .json.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "theorem": {
+      "description": "Fully qualified name of the theorem in the sibling .lean file.",
+      "type": "string"
+    },
+    "from_statement": {
+      "description": "Fully qualified Lean name of the library statement the arrow starts from.",
+      "type": "string"
+    },
+    "from_module": {
+      "description": "Module declaring that statement.",
+      "type": "string"
+    },
+    "to": {
+      "description": "Label of the principle reached, as in LeanMindMap/Principles.lean.",
+      "type": "string"
+    },
+    "axioms": {
+      "description": "The axioms the theorem uses, as printed by #print axioms.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source": {
+      "description": "Where the arrow came from, usually the path of the miss it resolves (misses/<hash>.json).",
+      "type": "string"
+    },
+    "author": {
+      "description": "Who wrote the arrow. MUST disclose AI authorship where applicable (for example \"AI-generated (Claude), disclosed\").",
+      "type": "string"
+    },
+    "tool_version": {
+      "description": "Version of LeanMindMap the arrow was written against.",
+      "type": "string"
+    },
+    "toolchain": {
+      "description": "Lean toolchain the arrow was checked with, e.g. \"leanprover/lean4:v4.35.0\".",
+      "type": "string"
+    },
+    "requires": {
+      "description": "Library and commit the arrow was checked against, e.g. \"mathlib <commit>\".",
+      "type": "string"
+    }
+  }
+}

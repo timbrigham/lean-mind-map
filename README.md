@@ -142,7 +142,6 @@ tests in `LeanMindMapTest/Regressions.lean`.
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
 | `bridges/` | per-project iff files translating a project's principles into ours |
-| `statements/` | stand-alone statements to price |
 | `separations/` | cited non-implications, one JSON file each (`separations/schema.json`), read by the price report |
 | `misses/` | reported wrong or missing answers, one JSON file each (`misses/schema.json`); a resolved one points at its arrow |
 | `arrows/` | contributed reductions (a library statement to a principle), `<hash>.lean` plus `<hash>.json` provenance |

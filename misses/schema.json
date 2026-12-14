@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "statement": {
-      "description": "Fully qualified Lean name of the statement or theorem priced.",
+      "description": "Fully qualified Lean name of the statement or theorem priced. Required: files are named by the first 16 hex digits of the SHA-256 of their bytes, so the statement lives here and not in the file name.",
       "type": "string"
     },
     "module": { "description": "Module declaring it.", "type": "string" },

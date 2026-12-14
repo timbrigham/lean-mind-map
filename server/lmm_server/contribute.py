@@ -7,8 +7,9 @@ contributor's decision, made by them.
 Kinds:
   separation  payload = the entry object; validated against separations/schema.json and named
               by the first 16 hex digits of the SHA-256 of its bytes
-  miss        payload = the entry object; validated against misses/schema.json and named after
-              its `statement`
+  miss        payload = the entry object; validated against misses/schema.json and named by the
+              first 16 hex digits of the SHA-256 of its bytes (the statement is a field, so two
+              misses on one statement do not collide)
   arrow       payload = {"lean": <source>, "meta": <object>}; the source is filtered, compiled
               with `lake env lean`, and its `#print axioms` must stay within the base axioms;
               named by the hash of the source, with meta["hash"] set to match
@@ -135,11 +136,9 @@ def contribute(cfg: Config, kind: str, payload: dict) -> dict:
         title = f"separations: {payload['from']} does not imply {payload['to']}"
     elif kind == "miss":
         _validate(co, "misses", payload)
-        name = payload["statement"]
-        if not re.fullmatch(r"[A-Za-z0-9_.'!?]+", name):
-            raise Refused(f"statement {name!r} cannot name a file")
-        written.append(_write(co, f"misses/{name}.json", _entry_bytes(payload)))
-        title = f"misses: {name}"
+        data = _entry_bytes(payload)
+        written.append(_write(co, f"misses/{h16(data)}.json", data))
+        title = f"misses: {payload['statement']}"
     elif kind == "arrow":
         src, meta = payload.get("lean"), payload.get("meta")
         if not isinstance(src, str) or not isinstance(meta, dict):

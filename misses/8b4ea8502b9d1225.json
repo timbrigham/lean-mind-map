@@ -14,7 +14,7 @@
   },
   "evidence": {
     "kind": "lean-proof",
-    "lean": "-- with lem_of_has_min as in misses/WellFounded.has_min.json\ntheorem lem_of_wellFounded_iff_has_min\n    (H : ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔\n      ∀ s : Set α, s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬ r x a) :\n    LeanMindMap.LEM :=\n  lem_of_has_min fun hwf => H.mp hwf",
+    "lean": "-- with lem_of_has_min as in misses/2270f2a92fbf440f.json\ntheorem lem_of_wellFounded_iff_has_min\n    (H : ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔\n      ∀ s : Set α, s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬ r x a) :\n    LeanMindMap.LEM :=\n  lem_of_has_min fun hwf => H.mp hwf",
     "axioms": []
   },
   "cause": "No declaration in the slice states an implication from this statement to LEM: the library proves the statement classically and does not record the reverse reduction. The tool does not derive implications. Confirmed: with lem_of_wellFounded_iff_has_min declared, #mindmap_price reports a kernel-checked floor LEM (statement specialized at universe 0).",

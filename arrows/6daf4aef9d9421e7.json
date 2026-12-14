@@ -7,7 +7,7 @@
   "axioms": [
     "propext"
   ],
-  "source": "misses/eq_or_lt_of_le.json",
+  "source": "misses/5e0627236b29b609.json",
   "author": "AI-generated (Claude), disclosed",
   "tool_version": "0.0.1",
   "toolchain": "leanprover/lean4:v4.35.0",

@@ -14,7 +14,7 @@
   },
   "evidence": {
     "kind": "lean-proof",
-    "lean": "-- with lem_of_lt_or_eq_of_le as in misses/lt_or_eq_of_le.json\ntheorem lem_of_eq_or_lt_of_le\n    (H : ∀ {α : Type} [PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b) :\n    LeanMindMap.LEM :=\n  lem_of_lt_or_eq_of_le fun h => (H h).symm",
+    "lean": "-- with lem_of_lt_or_eq_of_le as in misses/f55f3f34fa5f2f79.json\ntheorem lem_of_eq_or_lt_of_le\n    (H : ∀ {α : Type} [PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b) :\n    LeanMindMap.LEM :=\n  lem_of_lt_or_eq_of_le fun h => (H h).symm",
     "axioms": [
       "propext"
     ]
