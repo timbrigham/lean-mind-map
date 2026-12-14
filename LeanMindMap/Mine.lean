@@ -197,7 +197,7 @@ initialize mineTimeoutNames : IO.Ref (Array Name) ← IO.mkRef #[]
 /-- Run a whole tool command without the global heartbeat limit. Every unit of work inside it
 (one theorem mined, one match, one shape key, one synthesis) runs under its own budget, which is
 counted and reported when exhausted. Under the global limit, the sum over a large library
-aborted the command (egression_slice_commandHeartbeats). -/
+aborted the command (regression_slice_commandHeartbeats). -/
 def withPerStepBudgets {α : Type} (x : MetaM α) : MetaM α :=
   withTheReader Core.Context
     (fun c => { c with toCold := { c.toCold with maxHeartbeats := 0 } }) x
