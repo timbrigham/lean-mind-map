@@ -5,5 +5,15 @@ defaultTargets = ["LeanMindMap", "LeanMindMapTest"]
 [[lean_lib]]
 name = "LeanMindMap"
 
+# The tests read separations/*.json while they elaborate. Lake hashes a module's imports, not
+# the files it reads, so without this a data change left the tests' cached build in place:
+# measured 2026-12-14, a stale LeanMindMapTest.Separations kept passing locally after the data
+# it asserts on had changed. `needs` folds the directory's hash into the library's trace.
 [[lean_lib]]
 name = "LeanMindMapTest"
+needs = ["separations"]
+
+[[input_dir]]
+name = "separations"
+path = "separations"
+text = true

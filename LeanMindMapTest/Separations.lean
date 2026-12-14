@@ -60,21 +60,32 @@ def expectLlpoNotLpo : MetaM Unit := do
 
 /-! ## Derived
 
-* R2: WLPO does not imply MP (cited) and LPO → MP (`mp_of_lpo`) give WLPO does not imply LPO.
-* R1: WLPO does not imply MP (cited) and WLPO → LLPO (`llpo_of_wlpo`) give LLPO does not imply MP.
+* R1: WLEM does not imply LPO (cited, unconditional) and WLEM → WLPO (`wlpo_of_wlem`) give WLPO
+  does not imply LPO.
+* LLPO does not imply MP is NOT an unconditional conclusion: the only source is WLPO does not
+  imply MP, which is conditional, so with WLPO → LLPO (`llpo_of_wlpo`) it holds only under that
+  entry's condition (reported under `condNotImplies`).
 * R1 then R2: LPO does not imply LEM (cited), LPO → MP and nothing but LEM implies LEM give
   MP does not imply LEM. -/
 
 def expectDerived : MetaM Unit := do
-  let c ← expectNotImplies ``WLPO "LPO" "WLPO" "MP" false
-  unless c.fact.bwd.map edgeLabel == [toString ``mp_of_lpo] do
-    throwError "WLPO/LPO: R2 chain {c.fact.bwd.map edgeLabel}, expected [mp_of_lpo]"
-  unless c.fact.fwd.isEmpty do throwError "WLPO/LPO: unexpected R1 chain"
-  logInfo m!"PASS derived (R2) WLPO does not imply LPO: {c.fact.provenance}"
-  let d ← expectNotImplies ``LLPO "MP" "WLPO" "MP" false
+  let c ← expectNotImplies ``WLPO "LPO" "WLEM" "LPO" false
+  unless c.fact.fwd.map edgeLabel == [toString ``wlpo_of_wlem] do
+    throwError "WLPO/LPO: R1 chain {c.fact.fwd.map edgeLabel}, expected [wlpo_of_wlem]"
+  unless c.fact.bwd.isEmpty do throwError "WLPO/LPO: unexpected R2 chain"
+  logInfo m!"PASS derived (R1) WLPO does not imply LPO: {c.fact.provenance}"
+  let r ← priceOf ``LLPO
+  if r.seps.notImplies.any (·.other == "MP") then
+    throwError "LLPO/MP: reported unconditionally, but its only source is conditional"
+  let e ← entryFor "WLPO" "MP"
+  let some d := r.seps.condNotImplies.find? (·.other == "MP")
+    | throwError "LLPO/MP: not reported under a condition; got {r.seps.condNotImplies.map (·.other)}"
+  unless d.fact.entry.id == e.id do
+    throwError "LLPO/MP: conditional cites {d.fact.entry.id}, expected the (WLPO, MP) entry {e.id}"
   unless d.fact.fwd.map edgeLabel == [toString ``llpo_of_wlpo] do
     throwError "LLPO/MP: R1 chain {d.fact.fwd.map edgeLabel}, expected [llpo_of_wlpo]"
-  logInfo m!"PASS derived (R1) LLPO does not imply MP: {d.fact.provenance}"
+  logInfo m!"PASS conditional (R1) LLPO does not imply MP, only under WLPO/MP's condition: \
+    {d.fact.provenance}"
   let m ← expectNotImplies ``MP "LEM" "LPO" "LEM" false
   logInfo m!"PASS derived (R1) MP does not imply LEM: {m.fact.provenance}"
 
