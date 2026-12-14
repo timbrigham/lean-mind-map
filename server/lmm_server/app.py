@@ -53,9 +53,14 @@ def build(cfg: Config, repl: Repl, **fastmcp_kwargs) -> FastMCP:
             raise ToolRefused(f"expected exactly one {key} reply from Lean, got {len(found)}")
         return found[0]
 
+    # The configured base axioms reach the core as its own option, so `base_axioms` decides
+    # which edges a report may use, exactly as `set_option mindmap.baseAxioms` does in a file.
+    base = ",".join(sandbox.constant_name(a) for a in cfg.base_axioms)
+
     def run(cmd: str):
         try:
-            return repl.run(f"set_option maxHeartbeats {cfg.heartbeats} in\n{cmd}")
+            return repl.run(f"set_option maxHeartbeats {cfg.heartbeats} in\n"
+                            f"set_option mindmap.baseAxioms {sandbox.lean_string(base)} in\n{cmd}")
         except ReplError as e:
             raise ToolRefused(str(e))
 
@@ -106,9 +111,11 @@ def build(cfg: Config, repl: Repl, **fastmcp_kwargs) -> FastMCP:
               annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=True, openWorldHint=False))
     def contribute(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-        """Validate, kernel-check (arrow, bridge) and write a contribution into your fork
-        checkout. kind: arrow | miss | separation | bridge. Returns the files written and the
-        git commands and PR text for you to use. Never commits, never pushes."""
+        """Validate and write a contribution into your fork checkout. kind: arrow | miss |
+        separation | bridge. Separations, misses and arrow metadata are checked against the
+        repository's schemas. Lean source is written as given and NEVER compiled or run here:
+        CI compiles it and checks its axioms on the pull request. Returns the files written and
+        the git commands and PR text for you to use. Never commits, never pushes."""
         try:
             return do_contribute(cfg, kind, payload)
         except sandbox.Refused as e:

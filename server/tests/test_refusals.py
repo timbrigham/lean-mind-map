@@ -8,11 +8,16 @@ The Lean tests drive the real REPL against the repository's own Lake project and
 import asyncio
 from pathlib import Path
 
+import json
+import shlex
+import shutil
+import subprocess
+
 import pytest
 
 from lmm_server import sandbox
 from lmm_server.config import load
-from lmm_server.contribute import filter_lean
+from lmm_server.contribute import contribute
 from lmm_server.http_guard import Guard
 from lmm_server.repl import Repl
 from lmm_server.app import build
@@ -60,33 +65,55 @@ def test_scope_refused(bad):
         sandbox.scope([bad])
 
 
-# -- contributed Lean source -----------------------------------------------------------------
+# -- contribute: writes files, never compiles or runs Lean -----------------------------------
 
 ARROW = (ROOT / "arrows" / "d7234bce72b2a07e.lean").read_text(encoding="utf-8")
+ARROW_META = json.loads((ROOT / "arrows" / "d7234bce72b2a07e.json").read_text(encoding="utf-8"))
+
+# The review's working exploit against the old text filter (2026-12-14): an indented elab_rules
+# that writes a file when the source is compiled.
+EXPLOIT = ARROW + (
+    '\n  elab_rules : tactic | `(tactic| decide) => do '
+    'let _ ← (_root_.IO.FS.writeFile "probe_written.txt" "ran" : _root_.IO Unit)\n')
 
 
-def test_existing_arrow_passes_the_filter():
-    filter_lean(ARROW)
+@pytest.fixture
+def checkout(tmp_path, monkeypatch):
+    for d in ("separations", "misses", "arrows"):
+        shutil.copytree(ROOT / d, tmp_path / d)
+    cfg = load(None, ROOT)
+    cfg.checkout = tmp_path
+
+    def no_process(*a, **k):
+        raise AssertionError("contribute started a process")
+    monkeypatch.setattr(subprocess, "run", no_process)
+    monkeypatch.setattr(subprocess, "Popen", no_process)
+    monkeypatch.chdir(tmp_path)
+    return cfg
 
 
-@pytest.mark.parametrize("snippet", [
-    '#eval IO.Process.spawn {cmd := "sh"}',
-    "run_cmd pure ()",
-    "theorem t : True := by native_decide",
-    "@[implemented_by foo] def bar := 1",
-    "initialize pure ()",
-    "axiom cheat : False",
-    "elab \"x\" : term => pure (Lean.mkConst ``True)",
-    "def helper := 1",
-])
-def test_code_executing_contribution_refused(snippet):
-    with pytest.raises(sandbox.Refused):
-        filter_lean(ARROW + "\n" + snippet + "\n")
+def test_arrow_is_written_and_never_compiled(checkout):
+    meta = {k: v for k, v in ARROW_META.items() if k != "hash"}
+    r = contribute(checkout, "arrow", {"lean": EXPLOIT, "meta": meta})
+    lean = [w for w in r["written"] if w.endswith(".lean")][0]
+    assert (checkout.checkout / lean).read_text(encoding="utf-8") == EXPLOIT
+    assert not (checkout.checkout / "probe_written.txt").exists()
+    assert "NOT compiled" in r["pr_body"]
 
 
-def test_contribution_without_axiom_report_refused():
-    with pytest.raises(sandbox.Refused, match="print axioms"):
-        filter_lean(ARROW.replace("#print axioms", "-- "))
+def test_arrow_meta_must_match_the_schema(checkout):
+    meta = {k: v for k, v in ARROW_META.items() if k not in ("hash", "toolchain")}
+    with pytest.raises(sandbox.Refused, match="toolchain"):
+        contribute(checkout, "arrow", {"lean": ARROW, "meta": meta})
+
+
+def test_git_commands_quote_payload_text(checkout):
+    meta = {k: v for k, v in ARROW_META.items() if k != "hash"}
+    meta["from_statement"] = "x'; touch pwned; echo '"
+    r = contribute(checkout, "arrow", {"lean": ARROW + "\n", "meta": meta})
+    commit = [c for c in r["git"] if " commit -m " in c][0]
+    words = shlex.split(commit)
+    assert words[-2:] == ["-m", f"arrows: {meta['from_statement']} to {meta['to']}"]
 
 
 # -- HTTP gate -------------------------------------------------------------------------------
@@ -154,6 +181,8 @@ def test_elaborate_accepts_a_principle_statement(tools):
     ("(by trivial)", "byTactic"),
     ('True\n#eval IO.Process.spawn {cmd := "sh"}', "not a single term"),
     ("IO.Process.spawn", "refused"),
+    ("_root_.IO.Process.spawn", "refused"),
+    ("∀ p : Prop, p ∨ (_root_.IO.FS.writeFile \"x\" \"y\" = pure ())", "refused"),
     ("unsafe (True)", "unsafe"),
     ("(" * 100 + "True" + ")" * 100, "nests"),
 ])
@@ -189,3 +218,18 @@ def test_price_refuses_bad_name(tools):
 def test_graph_has_principles_and_separations(tools):
     g = tools["graph"]()
     assert g["lmm_schema"] == 1 and len(g["principles"]) >= 10 and g["separations"]
+
+
+def test_base_axioms_setting_reaches_the_report():
+    """The configured `base_axioms` must reach the core: the report echoes the base set it used."""
+    cfg = load(None, ROOT)
+    if not cfg.repl_binary.exists():
+        pytest.skip("REPL not built: run `lmm-server setup` first")
+    cfg.base_axioms = ["propext", "Quot.sound", "Classical.choice"]
+    repl = Repl(cfg)
+    try:
+        fns = {t.name: t.fn for t in build(cfg, repl)._tool_manager.list_tools()}
+        r = fns["price"](name="LeanMindMap.WLPO")
+        assert sorted(r["base_axioms"]) == ["Classical.choice", "Quot.sound", "propext"], r["base_axioms"]
+    finally:
+        repl.stop()

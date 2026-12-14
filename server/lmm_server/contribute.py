@@ -1,20 +1,24 @@
-"""`contribute`: turn a proposed fact into files in the user's fork checkout, checked locally.
+"""`contribute`: turn a proposed fact into files in the user's fork checkout.
 
-It validates, kernel-checks and names the files, then writes them and returns the git commands
-and pull-request text for a HUMAN to run. It never runs git: what leaves the machine is the
-contributor's decision, made by them.
+It validates and names the files, writes them, and returns the git commands and pull-request text
+for a HUMAN to run. It never runs git, and it never compiles or runs contributed Lean code:
+compiling a Lean file runs whatever code the file contains, and no text filter can make that
+safe (measured 2026-12-14: a filter of refused tokens and allowed first words was bypassed by an
+indented `elab_rules` that wrote a file during compilation). Contributed Lean is compiled and
+axiom-checked by the repository's CI on the pull request (ci/check_axioms.py), on GitHub's
+machines, not on the contributor's.
 
 Kinds:
   separation  payload = the entry object; validated against separations/schema.json and named
               by the first 16 hex digits of the SHA-256 of its bytes
-  miss        payload = the entry object; validated against misses/schema.json and named by the
-              first 16 hex digits of the SHA-256 of its bytes (the statement is a field, so two
-              misses on one statement do not collide)
-  arrow       payload = {"lean": <source>, "meta": <object>}; the source is filtered, compiled
-              with `lake env lean`, and its `#print axioms` must stay within the base axioms;
-              named by the hash of the source, with meta["hash"] set to match
-  bridge      payload = {"project": <Name>, "lean": <source>}; filtered, compiled and
-              axiom-checked like an arrow; written to bridges/<Project>.lean
+  miss        payload = the entry object; validated against misses/schema.json and named the
+              same way (the statement is a field, so two misses on one statement do not collide)
+  arrow       payload = {"lean": <source>, "meta": <object>}; meta, with "hash" set to the
+              source's hash, is validated against arrows/schema.json; written as
+              arrows/<hash>.lean and arrows/<hash>.json. Not compiled here.
+  bridge      payload = {"project": <Name>, "lean": <source>}; written to bridges/<Project>.lean.
+              Not compiled here, and not by CI either (it needs the target project): reviewed by
+              hand in the pull request.
 """
 
 from __future__ import annotations
@@ -22,82 +26,30 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
-import tempfile
 from pathlib import Path
 
 from .config import Config
 from .sandbox import Refused
 
-AXIOMS = re.compile(r"'([^']+)' depends on axioms: \[([^\]]*)\]")
-NO_AXIOMS = re.compile(r"'([^']+)' does not depend on any axioms")
-
-# Commands a contributed Lean file may contain. Anything else is refused before compiling,
-# because compiling a Lean file runs whatever commands it holds.
-ALLOWED_COMMANDS = {"import", "open", "namespace", "section", "end", "theorem", "lemma",
-                    "variable", "universe", "set_option", "#print", "@[simp]", "/--", "/-!", "--"}
-# Tokens that execute code, define syntax or reach outside the kernel.
-REFUSED_TOKENS = ["#eval", "#exit", "#reduce", "run_cmd", "run_tac", "run_elab", "run_meta",
-                  "elab", "macro", "syntax", "notation", "infix", "prefix", "postfix",
-                  "initialize", "builtin_initialize", "unsafe", "implemented_by", "extern",
-                  "native_decide", "IO.", "IO ", "System.", "Lean.Elab", "Lean.Meta", "axiom",
-                  "opaque", "partial", "instance", "attribute", "@["]
+MAX_LEAN_CHARS = 20000
 
 
 def h16(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:16]
 
 
-def _strip(src: str) -> str:
-    """The source with comments and string literals blanked, so tokens are matched in code only."""
-    src = re.sub(r"/-.*?-/", " ", src, flags=re.S)
-    src = re.sub(r"--[^\n]*", " ", src)
-    return re.sub(r'"(\\.|[^"\\])*"', '""', src)
+def _lean_source(src: object) -> str:
+    if not isinstance(src, str) or not src.strip():
+        raise Refused("the Lean source must be a non-empty string")
+    if len(src) > MAX_LEAN_CHARS:
+        raise Refused(f"Lean source is {len(src)} characters; the limit is {MAX_LEAN_CHARS}")
+    return src
 
 
-def filter_lean(src: str, max_chars: int = 20000) -> None:
-    if len(src) > max_chars:
-        raise Refused(f"Lean source is {len(src)} characters; the limit is {max_chars}")
-    code = _strip(src)
-    for tok in REFUSED_TOKENS:
-        pattern = re.escape(tok) if not tok[0].isalpha() else r"(?<![\w.])" + re.escape(tok)
-        if tok[-1].isalnum():
-            pattern += r"(?![\w])"   # `axiom` must not match `#print axioms`
-        if re.search(pattern, code):
-            raise Refused(f"contributed Lean source contains {tok.strip()!r}, which is not accepted")
-    for line in code.splitlines():
-        if line and not line[0].isspace():
-            word = line.split()[0]
-            if word not in ALLOWED_COMMANDS:
-                raise Refused(f"top-level command {word!r} is not accepted in a contributed file "
-                              f"(allowed: {sorted(ALLOWED_COMMANDS)})")
-    if "#print axioms" not in code:
-        raise Refused("the file must end with `#print axioms <theorem>`")
-
-
-def kernel_check(cfg: Config, src: str, timeout: float) -> list[dict]:
-    """Compile `src` against the project and return one {name, axioms} per `#print axioms`."""
-    with tempfile.TemporaryDirectory(prefix="lmm-contrib-") as d:
-        f = Path(d) / "Contribution.lean"
-        f.write_bytes(src.encode("utf-8"))
-        try:
-            r = subprocess.run(["lake", "env", "lean", str(f)], cwd=cfg.project_root,
-                               capture_output=True, text=True, encoding="utf-8", timeout=timeout)
-        except subprocess.TimeoutExpired:
-            raise Refused(f"compiling the contribution took longer than {timeout:.0f} s")
-    out = r.stdout + r.stderr
-    if r.returncode != 0:
-        raise Refused(f"the contribution does not compile:\n{out.strip()[:4000]}")
-    reports = [{"name": m.group(1), "axioms": sorted(a.strip() for a in m.group(2).split(",") if a.strip())}
-               for m in AXIOMS.finditer(out)]
-    reports += [{"name": m.group(1), "axioms": []} for m in NO_AXIOMS.finditer(out)]
-    if not reports:
-        raise Refused("no `#print axioms` report in the compiler output")
-    for rep in reports:
-        extra = set(rep["axioms"]) - set(cfg.base_axioms)
-        if extra:
-            raise Refused(f"{rep['name']} uses {sorted(extra)}, outside the base axioms {cfg.base_axioms}")
-    return reports
+def _shell_word(s: str) -> str:
+    """`s` as one POSIX shell word. The git commands are copied into a shell by a person, and the
+    title comes from payload fields, so it must never be able to end the quoting."""
+    return "'" + s.replace("'", "'\\''") + "'"
 
 
 def _validate(checkout: Path, folder: str, entry: object) -> None:
@@ -140,41 +92,38 @@ def contribute(cfg: Config, kind: str, payload: dict) -> dict:
         written.append(_write(co, f"misses/{h16(data)}.json", data))
         title = f"misses: {payload['statement']}"
     elif kind == "arrow":
-        src, meta = payload.get("lean"), payload.get("meta")
-        if not isinstance(src, str) or not isinstance(meta, dict):
+        src, meta = _lean_source(payload.get("lean")), payload.get("meta")
+        if not isinstance(meta, dict):
             raise Refused('an arrow payload is {"lean": <source>, "meta": <object>}')
-        filter_lean(src)
-        axioms = kernel_check(cfg, src, cfg.query_timeout * 5)
         data = src.encode("utf-8")
         h = h16(data)
-        meta = {**meta, "hash": h, "axioms": axioms[0]["axioms"]}
+        meta = {**meta, "hash": h}
+        _validate(co, "arrows", meta)
         written.append(_write(co, f"arrows/{h}.lean", data))
         written.append(_write(co, f"arrows/{h}.json", _entry_bytes(meta)))
-        title = f"arrows: {meta.get('from_statement', h)} to {meta.get('to', '?')}"
+        title = f"arrows: {meta['from_statement']} to {meta['to']}"
     elif kind == "bridge":
-        project, src = payload.get("project"), payload.get("lean")
+        project, src = payload.get("project"), _lean_source(payload.get("lean"))
         if not isinstance(project, str) or not re.fullmatch(r"[A-Z][A-Za-z0-9_]*", project):
             raise Refused("a bridge needs a project name such as \"MyProject\"")
-        if not isinstance(src, str):
-            raise Refused('a bridge payload is {"project": <Name>, "lean": <source>}')
-        filter_lean(src)
-        axioms = kernel_check(cfg, src, cfg.query_timeout * 5)
         written.append(_write(co, f"bridges/{project}.lean", src.encode("utf-8")))
         title = f"bridges: {project}"
     else:
         raise Refused("kind must be one of: arrow, miss, separation, bridge")
     branch = "contrib/" + re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60]
+    lean = kind in ("arrow", "bridge")
     return {
         "written": written,
-        "axioms": axioms,
-        "git": [f"git -C {co} switch -c {branch}",
-                f"git -C {co} add " + " ".join(written),
-                f'git -C {co} commit -m "{title}"',
-                f"git -C {co} push -u origin {branch}"],
+        "git": [f"git -C {_shell_word(str(co))} switch -c {branch}",
+                f"git -C {_shell_word(str(co))} add " + " ".join(written),
+                f"git -C {_shell_word(str(co))} commit -m {_shell_word(title)}",
+                f"git -C {_shell_word(str(co))} push -u origin {branch}"],
         "pr_title": title,
         "pr_body": (f"{title}\n\nFiles: " + ", ".join(written) + "\n\n"
-                    "Checked locally by the lean-mind-map server: schema-valid"
-                    + ("; compiled, with axioms within " + ", ".join(cfg.base_axioms) if axioms else "")
-                    + ".\n\nAI assistance: <say whether an AI assistant drafted this, and which>"),
-        "note": "Nothing was committed or pushed. Review the files, then run the git commands yourself.",
+                    + ("The Lean file was NOT compiled by the server; CI compiles it and checks its "
+                       "axioms on this pull request. Paste your own `#print axioms` output here.\n\n"
+                       if lean else "Schema-valid when written by the lean-mind-map server.\n\n")
+                    + "AI assistance: <say whether an AI assistant drafted this, and which>"),
+        "note": ("Nothing was committed or pushed, and no Lean code was compiled or run. "
+                 "Review the files, then run the git commands yourself."),
     }

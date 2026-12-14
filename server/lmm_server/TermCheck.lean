@@ -60,7 +60,10 @@ partial def check (stx : Syntax) (fuel : Nat) : CommandElabM (Option String) := 
   | .missing => return some "incomplete term"
   | .atom .. => return none
   | .ident _ _ n _ =>
-    if refusedRoots.any (·.isPrefixOf n) then return some s!"identifier {n} is refused"
+    -- `_root_.IO.x` names `IO.x` too: measured 2026-12-14, the prefix test alone let
+    -- `_root_.IO.Process.spawn` elaborate. Strip `_root_` (and macro scopes) before testing.
+    let m := (n.eraseMacroScopes).replacePrefix `_root_ .anonymous
+    if refusedRoots.any (·.isPrefixOf m) then return some s!"identifier {n} is refused"
     return none
   | .node _ kind args =>
     if allowedKinds.contains kind then

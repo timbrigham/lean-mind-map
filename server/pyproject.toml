@@ -19,5 +19,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["lmm_server"]
 
+[tool.setuptools.package-data]
+lmm_server = ["TermCheck.lean"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

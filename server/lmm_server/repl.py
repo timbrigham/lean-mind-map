@@ -23,7 +23,9 @@ from pathlib import Path
 
 from .config import Config
 
-TERMCHECK = Path(__file__).resolve().parent.parent / "lean" / "LmmServer" / "TermCheck.lean"
+# Shipped INSIDE the package as package data: measured 2026-12-14, when it lived outside the
+# package a plain `pip install ./server` omitted it and the first query raised FileNotFoundError.
+TERMCHECK = Path(__file__).resolve().parent / "TermCheck.lean"
 
 
 class ReplError(RuntimeError):
