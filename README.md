@@ -32,7 +32,7 @@ Floor, upper-bound and exact answers are kernel-checked: each comes from a compo
 that the kernel accepts. The separations section is cited, never checked: each derived
 non-implication rests on one cited entry plus kernel-checked arrows, and holds over that entry's
 base theory only if those arrows are valid there. The arrows may use the base axioms
-(`propext` and `Quot.sound` by default, plus any added through `mindmap.baseAxioms`) and Lean's
+(`propext` and `Quot.sound` by default, or the set `mindmap.baseAxioms` names instead) and Lean's
 impredicative `Prop`; under `mindmap.allowOutsideBase true`, arrows that use `Classical.choice`
 also feed the derivation. A chain that does not compose is printed as `FAILED to check`, never as a result. An empty answer is printed as
 `search null (no path located in N edges; …)`: no path was found within the search bounds, which

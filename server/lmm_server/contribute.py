@@ -46,12 +46,6 @@ def _lean_source(src: object) -> str:
     return src
 
 
-def _shell_word(s: str) -> str:
-    """`s` as one POSIX shell word. The git commands are copied into a shell by a person, and the
-    title comes from payload fields, so it must never be able to end the quoting."""
-    return "'" + s.replace("'", "'\\''") + "'"
-
-
 def _validate(checkout: Path, folder: str, entry: object) -> None:
     import jsonschema
     schema = json.loads((checkout / folder / "schema.json").read_text(encoding="utf-8"))
@@ -110,20 +104,30 @@ def contribute(cfg: Config, kind: str, payload: dict) -> dict:
         title = f"bridges: {project}"
     else:
         raise Refused("kind must be one of: arrow, miss, separation, bridge")
+    # The branch name is reduced to [a-z0-9-]. Payload text (the title) is never put inside a
+    # shell line: measured 2026-12-14, POSIX quoting of the title was safe in bash but a pasted
+    # line ran injected text in PowerShell. So the commands are argv lists (one element per
+    # argument, for a tool that runs a program without a shell) and the title is returned as
+    # data, used through `git commit -F <file>` or an argv element, never re-typed into a shell.
     branch = "contrib/" + re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60]
     lean = kind in ("arrow", "bridge")
+    c = str(co)
     return {
         "written": written,
-        "git": [f"git -C {_shell_word(str(co))} switch -c {branch}",
-                f"git -C {_shell_word(str(co))} add " + " ".join(written),
-                f"git -C {_shell_word(str(co))} commit -m {_shell_word(title)}",
-                f"git -C {_shell_word(str(co))} push -u origin {branch}"],
+        "git_argv": [["git", "-C", c, "switch", "-c", branch],
+                     ["git", "-C", c, "add", "--", *written],
+                     ["git", "-C", c, "commit", "-m", title],
+                     ["git", "-C", c, "push", "-u", "origin", branch]],
+        "commit_message": title,
         "pr_title": title,
         "pr_body": (f"{title}\n\nFiles: " + ", ".join(written) + "\n\n"
                     + ("The Lean file was NOT compiled by the server; CI compiles it and checks its "
                        "axioms on this pull request. Paste your own `#print axioms` output here.\n\n"
                        if lean else "Schema-valid when written by the lean-mind-map server.\n\n")
                     + "AI assistance: <say whether an AI assistant drafted this, and which>"),
-        "note": ("Nothing was committed or pushed, and no Lean code was compiled or run. "
-                 "Review the files, then run the git commands yourself."),
+        "note": ("Nothing was committed or pushed, and no Lean code was compiled or run. Review the "
+                 "files. `git_argv` holds each command as a list of arguments: run them without a "
+                 "shell. `commit_message`, `pr_title` and `pr_body` contain text from your payload: "
+                 "never paste them into a shell command line; save them to a file and use "
+                 "`git commit -F <file>` or `gh pr create --body-file <file>`."),
     }

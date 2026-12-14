@@ -9,7 +9,6 @@ import asyncio
 from pathlib import Path
 
 import json
-import shlex
 import shutil
 import subprocess
 
@@ -107,13 +106,21 @@ def test_arrow_meta_must_match_the_schema(checkout):
         contribute(checkout, "arrow", {"lean": ARROW, "meta": meta})
 
 
-def test_git_commands_quote_payload_text(checkout):
+def test_payload_text_never_enters_a_shell_line(checkout):
+    """Commands are argv lists and the title is one whole argument, so no shell (bash,
+    PowerShell or cmd) ever parses payload text."""
     meta = {k: v for k, v in ARROW_META.items() if k != "hash"}
-    meta["from_statement"] = "x'; touch pwned; echo '"
+    meta["from_statement"] = "x'; Write-Output INJECTED; echo \"$(touch pwned)\" '"
     r = contribute(checkout, "arrow", {"lean": ARROW + "\n", "meta": meta})
-    commit = [c for c in r["git"] if " commit -m " in c][0]
-    words = shlex.split(commit)
-    assert words[-2:] == ["-m", f"arrows: {meta['from_statement']} to {meta['to']}"]
+    title = f"arrows: {meta['from_statement']} to {meta['to']}"
+    assert r["commit_message"] == title
+    assert all(isinstance(cmd, list) and all(isinstance(a, str) for a in cmd) for cmd in r["git_argv"])
+    commit = [cmd for cmd in r["git_argv"] if "commit" in cmd][0]
+    assert commit[-2:] == ["-m", title]
+    assert "git" not in r, "a shell-line form must not come back"
+    for cmd in r["git_argv"]:
+        if "commit" not in cmd:
+            assert not any(meta["from_statement"] in a for a in cmd), cmd
 
 
 # -- HTTP gate -------------------------------------------------------------------------------
