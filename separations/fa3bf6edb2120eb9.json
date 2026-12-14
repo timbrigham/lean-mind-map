@@ -1,0 +1,15 @@
+{
+  "from": "MP",
+  "to": "LLPO",
+  "base": "BISH, read informally as in Diener section 7.1, with RUSS taken as a model",
+  "citation": {
+    "authors": "Hannes Diener",
+    "title": "Constructive Reverse Mathematics",
+    "year": 2020,
+    "venue": "arXiv:1804.05495v3, version 1.3 (April 2020); originally a Habilitationsschrift, University of Siegen, 2018",
+    "url": "https://arxiv.org/abs/1804.05495v3"
+  },
+  "located": "Section 7.1, page 100 ('Many more separations can be read off the diagram'), and the overview table in section 7.2.6, page 111, row RUSS: MP ✓, LLPO ✗.",
+  "model": "RUSS (Markov's recursive mathematics)",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)"
+}

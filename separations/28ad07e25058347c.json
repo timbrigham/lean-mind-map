@@ -1,0 +1,15 @@
+{
+  "from": "LPO",
+  "to": "LEM",
+  "base": "BISH, read informally as in Diener section 7.1; the witness is a topological model of intuitionistic logic over a classical metatheory (section 7.2)",
+  "citation": {
+    "authors": "Hannes Diener",
+    "title": "Constructive Reverse Mathematics",
+    "year": 2020,
+    "venue": "arXiv:1804.05495v3, version 1.3 (April 2020); originally a Habilitationsschrift, University of Siegen, 2018",
+    "url": "https://arxiv.org/abs/1804.05495v3"
+  },
+  "located": "Corollary 7.2.8, page 107 (the Sierpinski space Σ does not validate LEM but validates LPO_R), with page 106 (LPO_R implies sequential LPO); overview table in section 7.2.6, page 111, row Σ: LPO ✓, LEM ✗.",
+  "model": "Topological model over the Sierpinski space Σ",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)"
+}

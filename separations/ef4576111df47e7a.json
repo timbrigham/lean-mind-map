@@ -1,0 +1,15 @@
+{
+  "from": "WLEM",
+  "to": "LPO",
+  "base": "BISH, read informally as in Diener section 7.1; the witness is a topological model of intuitionistic logic over a classical metatheory (section 7.2)",
+  "citation": {
+    "authors": "Hannes Diener",
+    "title": "Constructive Reverse Mathematics",
+    "year": 2020,
+    "venue": "arXiv:1804.05495v3, version 1.3 (April 2020); originally a Habilitationsschrift, University of Siegen, 2018",
+    "url": "https://arxiv.org/abs/1804.05495v3"
+  },
+  "located": "Proposition 7.2.12(2), page 110 (X_U validates WLEM); page 109 (X_U, from Hendtlass and Lubarsky [67], does not satisfy LPO); overview table in section 7.2.6, page 111, row X_U: WLEM ✓, LPO ✗.",
+  "model": "Topological model X_U: ℕ plus a point ω, with neighbourhoods of ω given by a non-principal ultrafilter U (Hendtlass and Lubarsky, J. Symbolic Logic 81 (2016), reference [67])",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)"
+}
