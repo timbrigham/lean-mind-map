@@ -50,6 +50,9 @@ jobs:
       - name: Core graph (deterministic; uploaded, never committed)
         shell: pwsh
         run: ./LeanMindMapTest/graph/run-graph.ps1 -NoBuild
+      - name: Show the graph log on failure
+        if: failure()
+        run: cat graph/principles.log || true
       - uses: actions/upload-artifact@v4
         with:
           name: graph-core
@@ -102,6 +105,9 @@ jobs:
         run: |
           $lp = (lake env printenv LEAN_PATH).Trim()
           ../repo/LeanMindMapTest/golden/run-slice.ps1 -LeanPath $lp -MathlibRev ${{ steps.pin.outputs.rev }} -WorkDir $env:RUNNER_TEMP -GraphDir "$env:GITHUB_WORKSPACE/graph"
+      - name: Show the slice log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP"/slice-MathlibOrder.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
