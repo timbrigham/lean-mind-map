@@ -1,9 +1,15 @@
 name = "LeanMindMap"
 version = "0.0.1"
-defaultTargets = ["LeanMindMap", "LeanMindMapTest"]
+defaultTargets = ["LeanMindMap", "LeanMindMapTest", "LeanMindMapGuards", "lmm_axioms"]
 
 [[lean_lib]]
 name = "LeanMindMap"
+
+# The measuring program used by ci/check_axioms.py. It imports only Lean itself.
+[[lean_exe]]
+name = "lmm_axioms"
+srcDir = "tools"
+root = "LmmAxioms"
 
 # The tests read separations/*.json while they elaborate. Lake hashes a module's imports, not
 # the files it reads, so without this a data change left the tests' cached build in place:
@@ -13,7 +19,29 @@ name = "LeanMindMap"
 name = "LeanMindMapTest"
 needs = ["separations"]
 
+# The guards import both roots, so they sit in a library of their own. Lake hashes the imports it
+# can see, not the files that are not imported, so the three source folders are part of this
+# library's trace: a new file anywhere in them makes the coverage check run again.
+[[lean_lib]]
+name = "LeanMindMapGuards"
+needs = ["core_files", "test_files", "tool_files"]
+
 [[input_dir]]
 name = "separations"
 path = "separations"
+text = true
+
+[[input_dir]]
+name = "core_files"
+path = "LeanMindMap"
+text = true
+
+[[input_dir]]
+name = "test_files"
+path = "LeanMindMapTest"
+text = true
+
+[[input_dir]]
+name = "tool_files"
+path = "tools"
 text = true

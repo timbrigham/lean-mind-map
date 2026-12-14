@@ -8,7 +8,8 @@
   A line's KEY is its text before " via " (a located statement) or before the first ": " (a
   count line). Keys only in the new run are ADDED, keys only in the golden file are REMOVED, and
   keys in both with different text are CHANGED. Exit code 0 when identical, 1 otherwise.
-  With -Update the new output replaces the golden file.
+  With -Update the new output replaces the golden file. A missing golden file is a failure
+  (exit 1) unless -Init is given, which writes the first one; CI passes neither.
 
   Build LeanMindMap first (lake build). Every answer change is a finding: either a regression,
   or an improvement to be accepted with -Update and explained in the pull request.
@@ -39,7 +40,8 @@ param(
   [string] $Slice = 'MathlibOrder',
   [string] $WorkDir = [IO.Path]::GetTempPath(),
   [string] $GraphDir = '',
-  [switch] $Update
+  [switch] $Update,
+  [switch] $Init
 )
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -112,30 +114,37 @@ $header = @(
 )
 $new = $header + [IO.File]::ReadAllLines($out)
 
-if ($Update -or -not (Test-Path $golden)) {
+if (-not (Test-Path $golden) -and -not $Update -and -not $Init) {
+  Write-Output "golden baseline missing: $golden (a missing baseline is a failure; -Init creates the first one)"
+  exit 1
+}
+if ($Update -or ($Init -and -not (Test-Path $golden))) {
   [IO.File]::WriteAllLines($golden, $new, (New-Object Text.UTF8Encoding $false))
   Write-Output "golden written: $golden ($($new.Count) lines)"
   exit 0
 }
 
 function Get-Keyed([string[]] $lines) {
-  $map = [ordered]@{}
+  # Case-sensitive keys: a plain or [ordered] hashtable compares keys without regard to case, so
+  # two statements that differ only in case would collide.
+  $map = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
   foreach ($l in $lines) {
-    $i = $l.IndexOf(' via ')
-    if ($i -lt 0) { $i = $l.IndexOf(': ') }
+    $i = $l.IndexOf(' via ', [StringComparison]::Ordinal)
+    if ($i -lt 0) { $i = $l.IndexOf(': ', [StringComparison]::Ordinal) }
     $k = if ($i -ge 0) { $l.Substring(0, $i) } else { $l }
     $n = 1
     $kk = $k
-    while ($map.Contains($kk)) { $n++; $kk = "$k #$n" }
+    while ($map.ContainsKey($kk)) { $n++; $kk = "$k #$n" }
     $map[$kk] = $l
   }
-  return $map
+  return ,$map
 }
 $old = Get-Keyed ([IO.File]::ReadAllLines($golden))
 $cur = Get-Keyed $new
-$added = @($cur.Keys | Where-Object { -not $old.Contains($_) })
-$removed = @($old.Keys | Where-Object { -not $cur.Contains($_) })
-$changed = @($cur.Keys | Where-Object { $old.Contains($_) -and $old[$_] -ne $cur[$_] })
+# -cne: the comparison of a line with its baseline is case-sensitive too.
+$added = @($cur.Keys | Where-Object { -not $old.ContainsKey($_) })
+$removed = @($old.Keys | Where-Object { -not $cur.ContainsKey($_) })
+$changed = @($cur.Keys | Where-Object { $old.ContainsKey($_) -and $old[$_] -cne $cur[$_] })
 
 Write-Output "added $($added.Count); removed $($removed.Count); changed $($changed.Count)"
 foreach ($k in $added) { Write-Output "+ $($cur[$k])" }

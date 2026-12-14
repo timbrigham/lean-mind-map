@@ -1,0 +1,59 @@
+name: Lean drift
+
+# Models drift of the Lean toolchain: builds the core and its tests with the pinned toolchain
+# and again with leanprover/lean4:stable. It gates nothing; a red stable leg says that the next
+# toolchain bump will need work. The pinned leg is the reference and must stay green.
+
+# Same shell as ci.yml: naming bash makes GitHub run `bash -eo pipefail`.
+defaults:
+  run:
+    shell: bash
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: core on ${{ matrix.toolchain }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.toolchain == 'stable' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [pinned, stable]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Refuse a committed build folder (CI builds from scratch)
+        run: test ! -e .lake || { echo "::error::.lake/ is committed; CI must build from scratch"; exit 1; }
+      - name: Install elan (toolchain comes from lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Override the toolchain for stable (this runner copy only)
+        if: matrix.toolchain == 'stable'
+        run: echo "leanprover/lean4:stable" > lean-toolchain
+      - name: Resolve the toolchain
+        id: resolve
+        run: |
+          v=$(lake env lean --version)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "$v"
+      - name: Build core and tests
+        id: build
+        run: lake build 2>&1 | tee build.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Lean drift: ${{ matrix.toolchain }}"
+            echo
+            echo "- toolchain file: \`$(cat lean-toolchain)\`"
+            echo "- resolved: \`${{ steps.resolve.outputs.version }}\`"
+            echo "- build and tests: **${{ steps.build.outcome }}**"
+          } >> "$GITHUB_STEP_SUMMARY"

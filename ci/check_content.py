@@ -3,7 +3,8 @@
 Every fact lives in its own file, named by the content hash of the file, so that two
 contributions can never collide on a name and merges never conflict. This script checks that
 the names still match the bytes, that every JSON file parses and matches its folder's schema,
-and that every arrow has both halves (`<hash>.lean` and `<hash>.json`).
+and that every arrow has both halves (`<hash>.lean` and `<hash>.json`). Each of arrows/,
+separations/ and misses/ must hold at least one entry: an empty folder fails.
 
 Exit codes: 0 all checks pass; 1 a check failed (each failure is printed); 2 the script could
 not run (missing folder, schema or the `jsonschema` package).
@@ -72,9 +73,11 @@ def main() -> int:
             return 2
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         validator = jsonschema.Draft202012Validator(schema)
-        for f in sorted(d.glob("*.json")):
-            if f.name == "schema.json":
-                continue
+        entries = [f for f in sorted(d.glob("*.json")) if f.name != "schema.json"]
+        # A floor per folder: zero entries in one folder is never a pass, whatever the others hold.
+        if not entries:
+            failures.append(f"{folder}/: no entries (each folder must hold at least one)")
+        for f in entries:
             checked += 1
             try:
                 entry = json.loads(f.read_text(encoding="utf-8"))
@@ -86,15 +89,13 @@ def main() -> int:
             if hashed and f.stem != h16(f):
                 failures.append(f"{folder}/{f.name}: name does not match content hash {h16(f)}")
 
-    # A floor, so a glob that silently matched nothing cannot read as a pass.
-    if checked == 0:
-        print("checked 0 files: the folders are empty or the globs matched nothing")
-        return 1
+    if not leans:
+        failures.append("arrows/: no .lean files (each folder must hold at least one entry)")
 
     for line in failures:
         print("FAIL", line)
     print(f"checked {checked} files, {len(failures)} failures")
-    return 1 if failures else 0
+    return 1 if failures or checked == 0 else 0
 
 
 if __name__ == "__main__":

@@ -1,8 +1,11 @@
 name: CI
 
-# Three jobs:
+# Four jobs:
+#   hygiene  every text file: encoding, no conflict markers, no leaked private paths, no holes
+#            (sorry, admit, axiom, native_decide, implemented_by, extern) in the core, links
+#            resolve; then mutation controls prove each of those gates can go red
 #   content  fact files: names match content hashes, JSON matches each folder's schema
-#   core     lake build of the framework-free core and its tests (no Mathlib), then the core
+#   core     (after hygiene) lake build of the framework-free core and its tests (no Mathlib), then the core
 #            graph graph/principles.json, uploaded as an artifact (graph/ is never committed)
 #   mathlib  contributed arrows against the pinned Mathlib: axiom allow-list, then the
 #            golden slice re-run. Needs a Mathlib build, so it runs after core passes.
@@ -28,20 +31,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema
+      - run: python ci/check_repo.py --ci .
+      - name: Controls (each gate must be able to go red)
+        run: python ci/run_controls.py
+
   content:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install jsonschema
       - run: python ci/check_content.py .
 
   core:
+    needs: [hygiene]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Refuse a committed build folder (CI builds from scratch)
+        run: test ! -e .lake || { echo "::error::.lake/ is committed; CI must build from scratch"; exit 1; }
       - name: Install elan (toolchain comes from lean-toolchain)
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
@@ -60,19 +78,21 @@ jobs:
       - name: Show the graph log on failure
         if: failure()
         run: cat graph/principles.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: graph-core
           path: graph/principles.json
           if-no-files-found: error
 
   mathlib:
-    needs: [content, core]
+    needs: [hygiene, content, core]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: repo
+      - name: Refuse a committed build folder (CI builds from scratch)
+        run: test ! -e repo/.lake || { echo "::error::.lake/ is committed; CI must build from scratch"; exit 1; }
       - name: Install elan
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
@@ -102,10 +122,18 @@ jobs:
           name = "LeanMindMap"
           path = "../repo"
           EOF
-          cd env && lake update && lake exe cache get && lake build LeanMindMap
+          cd env && lake update --keep-toolchain && lake exe cache get && lake build LeanMindMap
+      - name: Build the axiom measuring program (imports Lean only, no Mathlib)
+        working-directory: repo
+        run: lake build lmm_axioms
       - name: Axiom allow-list (propext, Quot.sound)
         working-directory: env
         run: lake env python3 ../repo/ci/check_axioms.py ../repo/arrows/*.lean
+      - name: "Control: an arrow using Classical.choice must turn the gate red"
+        working-directory: env
+        # Probes: a clean theorem passes, a Classical.em theorem fails, and a clean report for some
+        # other theorem does not satisfy the gate for the theorem the metadata names.
+        run: lake env python3 ../repo/ci/run_axiom_controls.py
       - name: Golden slice re-run
         working-directory: env
         shell: pwsh
@@ -115,7 +143,7 @@ jobs:
       - name: Show the slice log on failure
         if: failure()
         run: cat "$RUNNER_TEMP"/slice-MathlibOrder.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: graph-slice-MathlibOrder

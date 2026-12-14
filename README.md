@@ -150,6 +150,157 @@ tests in `LeanMindMapTest/Regressions.lean`.
 | `ci/` | content and axiom checks run by CI |
 | `AGENTS.md` | instructions for an AI coding agent writing a bridge |
 
+## CI gates
+
+The hygiene, content and core jobs run on every pull request and on every push to main, the core
+job waits for hygiene, and the mathlib job runs after all three when they pass; drift runs on a
+schedule. A failing run marks the pull request red; whether that blocks merging depends on the
+repository's branch protection settings.
+
+- **hygiene** scans every file in the repository whatever its name or extension (`.gitattributes`,
+  `.gitignore`, `lean-toolchain`, `LICENSE` and the `.golden` files included), outside `.lake/`
+  and `graph/` at the top level only, and outside the version control folder and the cache folders
+  `__pycache__`, `.pytest_cache` and `node_modules` at any depth. A file that contains a NUL byte
+  is treated as binary and skipped. A text file in UTF-16 contains NUL bytes and is therefore
+  skipped, not flagged. Each scanned file must be valid UTF-8 without a byte-order mark, use LF
+  line endings (CR is allowed only where `.gitattributes` declares `eol=crlf`) and end with a
+  newline. The Lean files in `arrows/` are exempt from the final-newline rule only, because their
+  names are the hash of their exact bytes. No file may contain a merge-conflict marker, one of a
+  fixed list of private path and identifier strings, or an e-mail address other than the Anthropic
+  no-reply one. The leak check is case-sensitive and runs against a fixed string list; it is not a
+  secret scanner. Every relative link in a Markdown file, in the `[text](target)` or reference
+  form, must resolve to an existing file or folder; link targets that contain spaces are not
+  checked. In the Lean files under `LeanMindMap/` and `LeanMindMapTest/` and in the root files
+  `LeanMindMap.lean`, `LeanMindMapTest.lean` and `LeanMindMapGuards.lean`, a text pattern match
+  rejects the words `sorry`, `admit`, `axiom`, `native_decide`, `decide +native` and
+  `skipKernelTC`, and `extern` or `implemented_by` anywhere inside an attribute list, outside
+  comments and string text; code inside a string's `{...}` interpolation is scanned. This scan is
+  a text match and can be evaded: by a metaprogram, and by lexing tricks that it does not model.
+  It models nested block comments, the character that Lean consumes after `/-`, and raw strings
+  (`r"..."` and `r#"..."#`), and no more. Its findings still fail the job, but it is advisory. The
+  authoritative checks are the kernel-level guards written in Lean, in `LeanMindMapGuards.lean`,
+  which the **core** job runs through `lake build`. It is a library of its own because it imports
+  both roots, `LeanMindMap` and `LeanMindMapTest`, and it checks every loaded module that does not
+  come from the Lean toolchain, the two root modules included. A module counts as the toolchain's
+  only when both hold: its `.olean` file lies under the toolchain's own library folder, and its
+  root is one of the fixed toolchain roots (`Init`, `Std`, `Lean`, `Lake` and `LeanExport`). That
+  list is a deliberate subset of what the toolchain's folder holds, so importing any other
+  toolchain root, such as `LeanChecker`, fails the build until the list is widened on purpose. The
+  place alone is not trusted, because a package can be made to build into that folder, and the
+  name alone is not trusted either. A loaded module whose `.olean` lies in that folder under any
+  other root fails the build, and so does a module that has a toolchain root but whose file lies
+  elsewhere. A loaded module that is not the toolchain's and whose first name component is neither
+  `LeanMindMap` nor `LeanMindMapTest` fails the build as an unguarded local module root, so a new
+  local library cannot be imported unwalked. Every local module must also be loaded from this
+  repository's own build output, the file `.lake/build/lib/lean/<module path>.olean`. The
+  build-output check rules out a copy loaded from outside the build folder; a decoy source
+  directory is ruled out by the pinned lakefile (hygiene), not by the guard. The hygiene scan
+  refuses dependencies outright for now (finding code `deps`): a `lake-manifest.json` that lists a
+  package, a `lakefile.lean`, and any `lakefile.toml` other than the root one, at any depth
+  outside the skipped folders, vendor folders included. The root `lakefile.toml` is pinned to its
+  current shape, key by key and value by value. The `env/` project that the mathlib job generates
+  at CI time, which requires Mathlib, lies outside the repository tree and is not scanned. The
+  guard's classification is not part of Lake's build trace, so after a dependency move a local
+  rebuild needs a clean build (`lake clean`, or remove `.lake/build`). CI builds from scratch: the
+  hygiene job runs the scan with `--ci`, which fails on any path under a top-level `.lake/`
+  (finding code `build`), and every job that runs Lake starts by failing if `.lake` exists, so a
+  committed build folder, with a forged trace that would make Lake reuse a clean output for a
+  changed source, fails the run. A text check (code `ci`) fails a workflow job that runs Lake
+  without that step. Axioms: no constant may be an axiom declared there, or depend on any axiom
+  other than `propext`, `Classical.choice` and `Quot.sound`. That catches `sorryAx`, and the
+  auxiliary axiom that `native_decide` declares for its result. A test that needs an axiom or a
+  `sorry` on purpose has to build it inside `withoutModifyingEnv`, as the controls in
+  `LeanMindMapGuards.lean` do. Replay: every safe, non-partial constant is re-checked by the
+  kernel (constructors and recursors by comparison with the regenerated ones); unsafe and partial
+  constants are skipped, and no safe declaration can refer to them in the kernel. Each module is
+  replayed on top of its own imports (`Lean.Kernel.Environment.replay`), so a declaration that was
+  added with kernel checking switched off (`debug.skipKernelTC`) is rejected for real, not only by
+  the text scan. The count that the guard prints is of the constants actually replayed. The guard
+  also fails on any unsafe or partial constant declared in the core or the tests that is not on an
+  explicit allow-list of names, and on a stale entry in that list; the list holds the compiler's
+  `_unsafe_rec` companions of the `partial def`s, and the guard reports how many there are.
+  `implemented_by` can still route compiled code to them, which only the text scan sees, and the
+  list fixes names, not bodies. Coverage: every `.lean` file under `LeanMindMap/`,
+  `LeanMindMapTest/` and `tools/`, at any depth, must be the source of a loaded module, or be
+  named in a list of standalone drivers by its exact relative path (never by folder: the golden
+  and graph drivers and the measuring program are listed one by one). A file is matched to a
+  module by the path that Lean derives from the module name, and not by comparing names, so a file
+  such as `Arrows.leanx.lean` is not taken for `Arrows`; the loaded modules are the ones Lean
+  resolved from the import lines, so no comment or string trick in a source file can hide a file.
+  A stale or loaded entry in the standalone list is a failure, and `LeanMindMapGuards/` must hold
+  no `.lean` file at all. The library's build trace includes the three source folders, so a new
+  file anywhere in them makes the guard run again. Outside the walk and the replay are the
+  standalone drivers and `LeanMindMapGuards.lean` itself. Limit: the guards test what is declared
+  and imported, not what a metaprogram does outside the environment. The attributes `extern` and
+  `implemented_by` change compiled code, not what the kernel checks, so only the text scan looks
+  for them. The mathlib job runs `lake update` with `--keep-toolchain`, so a Mathlib pin cannot
+  move it off the repository's toolchain. The scan of the workflow files is a line-based text
+  match: it reports a line with `lake update` and no `--keep-toolchain`, and it does not see
+  options between `lake` and `update`, line continuations, or a flag that appears only in a
+  comment. Finally, hygiene plants one defect of each kind in a copy of the repository and
+  requires the checker to fail on it, and to name the planted file. The hygiene controls cover
+  each finding type of the hygiene checker: encoding, conflict markers, leaks, each banned Lean
+  word and attribute (including in the root files, in a nested `graph/` folder and inside a string
+  interpolation), the comment and raw-string cases above, links of both forms, and `lake update`
+  without the flag, plus a clean copy and comment-only and string-only text that must stay green.
+  The Lean guards carry their own controls, which run in the same build: a planted axiom, a
+  planted `sorryAx` proof, a theorem resting on a planted axiom, a false theorem added with kernel
+  checking switched off (which the replay must reject, while a correct one is accepted and
+  counted), an unsafe and a partial constant (which are not counted and must be reported unless
+  allow-listed), and a tree of source files that nothing imports, including `Arrows.leanx.lean`
+  and unlisted files in folders named `golden` and `graph` (which the coverage walk must report),
+  a file under `LeanMindMapGuards/` (reported), and a module list with `LeanMindMapGuards.Evil`
+  and `LmmAxioms` (both of which the root check must report), and a planted scratch toolchain
+  folder (a package built into it under another root, and a module that only borrows a toolchain
+  root, must both be refused; the real module list must classify with no problem). The `deps`
+  controls plant a package in the manifest, a `[[require]]` in the lakefile and in a vendored one,
+  a vendored `lakefile.lean` and `lakefile.toml`, and changes to the pinned lakefile
+  (`leanLibDir`, `buildDir`, `packagesDir`, and `srcDir`, `roots` or `globs` on a library). A
+  local module loaded from a decoy copy, or with no file in the build output, is a planted case of
+  the guard. The content controls cover, in each of the three folders where it applies, a wrong
+  file name, a missing or orphaned half of an arrow, a wrong `hash` field, JSON that does not
+  parse, a schema violation, an empty folder, and a missing folder or schema. A check that can no
+  longer go red is itself a failure.
+- **content** requires every Lean file in `arrows/` to be named by the hash of its own bytes, and
+  to have a metadata file of the same name whose `hash` field names that hash. It requires every
+  JSON entry in `arrows/`, `separations/` and `misses/` to validate against that folder's
+  `schema.json`, and every entry in `separations/` and `misses/` to be named by the hash of its
+  own bytes. Each of the three folders must contain at least one entry, and a missing folder or
+  schema stops the check.
+- **core** builds the Lean core, which has no Mathlib, and its tests with the pinned toolchain,
+  fails on any warning, and builds the core graph. The kernel-level guards above run as part of
+  that build, which also builds the `lmm_axioms` program.
+- **mathlib** runs after the three above. For each contributed arrow, the metadata file names its
+  theorem. The arrow is compiled alone, and its printed output is ignored. A separate compiled
+  program, `lmm_axioms`, built from `tools/LmmAxioms.lean`, then imports the result and computes
+  the axioms of the named theorem with `Lean.collectAxioms`. It never enables initializers, so the
+  arrow's own code, including an `initialize` block, is not run in the measuring process, and a
+  printed or forged report is never read. Before it computes the axioms it sends every constant
+  that the arrow declares through the kernel again (`Lean.Kernel.Environment.replay`, on top of
+  the arrow's own imports), so a declaration added with kernel checking switched off is rejected;
+  as above, unsafe and partial constants are skipped by that replay, so the named constant must be
+  a theorem declared in the arrow's own module, and the program exits with an error for anything
+  else. The axioms must be only `propext` and `Quot.sound`. A file that fails to compile, has no
+  metadata, or names a theorem that does not exist fails. This check examines the named theorem
+  only. It is not a sandbox and does not make a report unforgeable: compiling the arrow still runs
+  its code (`#eval`, `initialize` blocks and macros) with the runner's permissions, so a hostile
+  arrow could tamper with files on the runner, including the measuring program. Arrows are also
+  reviewed by a person. A control step runs probe arrows through the same check: a clean theorem
+  must pass, and a theorem proved with `Classical.em`, a theorem proved with the placeholder
+  proof, a missing theorem, a clean theorem elsewhere in the file, forged reports (a printed
+  sentence, and a printed result line), an `initialize` block that forges a result line or calls
+  `IO.Process.exit 0`, and a false theorem added by a metaprogram with kernel checking switched
+  off, a partial definition added that way and named as the statement, a theorem that uses it, an
+  unsafe definition named as the statement, and a library theorem (`Nat.add_comm`) that the arrow
+  does not declare must each fail, while a correct theorem added the same way must pass. Last, the
+  golden slice is re-run against the pinned Mathlib. It fails when a line is added, removed or
+  changed relative to the committed baseline, and on a missing baseline. Lines are matched by the
+  statement they report, so moving a statement's lines elsewhere is not reported; the several
+  lines under one statement are compared in order. The comparison is case-sensitive.
+- **drift** runs weekly and can also be started by hand. It blocks nothing. It builds the core
+  and its tests with the pinned toolchain and again with the current stable Lean, and writes
+  which of the two passed, with the exact Lean version each used, to the run summary.
+
 ## Prior art
 
 - **Constructive reverse mathematics.** H. Diener, *Constructive Reverse Mathematics*,
@@ -192,6 +343,10 @@ tests in `LeanMindMapTest/Regressions.lean`.
   prefix that is cheap. Without one, over all of Mathlib, mining and keying the edges dominate
   each query, and a persisted per-environment cache would be the next step. It does not exist
   yet.
+
+- **The checks trust their own machinery.** These checks assume the workflow files, the pinned
+  lakefile and the checkers themselves are unchanged; a change to any of them is reviewed by a
+  person, since such a change could switch the checks off.
 
 ## Licence and contributions
 
