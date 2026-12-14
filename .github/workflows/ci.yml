@@ -2,7 +2,8 @@ name: CI
 
 # Three jobs:
 #   content  fact files: names match content hashes, JSON matches each folder's schema
-#   core     lake build of the framework-free core and its tests (no Mathlib)
+#   core     lake build of the framework-free core and its tests (no Mathlib), then the core
+#            graph graph/principles.json, uploaded as an artifact (graph/ is never committed)
 #   mathlib  contributed arrows against the pinned Mathlib: axiom allow-list, then the
 #            golden slice re-run. Needs a Mathlib build, so it runs after core passes.
 
@@ -46,6 +47,14 @@ jobs:
           if grep -E "^(warning|.*: warning)" build.log; then
             echo "the build printed warnings (the core is kept at 0)"; exit 1
           fi
+      - name: Core graph (deterministic; uploaded, never committed)
+        shell: pwsh
+        run: ./LeanMindMapTest/graph/run-graph.ps1 -NoBuild
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-core
+          path: graph/principles.json
+          if-no-files-found: error
 
   mathlib:
     needs: [content, core]
@@ -92,4 +101,10 @@ jobs:
         shell: pwsh
         run: |
           $lp = (lake env printenv LEAN_PATH).Trim()
-          ../repo/LeanMindMapTest/golden/run-slice.ps1 -LeanPath $lp -MathlibRev ${{ steps.pin.outputs.rev }} -WorkDir $env:RUNNER_TEMP
+          ../repo/LeanMindMapTest/golden/run-slice.ps1 -LeanPath $lp -MathlibRev ${{ steps.pin.outputs.rev }} -WorkDir $env:RUNNER_TEMP -GraphDir "$env:GITHUB_WORKSPACE/graph"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-slice-MathlibOrder
+          path: graph/slice-MathlibOrder.json
+          if-no-files-found: warn
