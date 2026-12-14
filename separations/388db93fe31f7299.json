@@ -12,5 +12,8 @@
   "located": "Section 7.3, page 112: proof interpretations were 'used to show that WMP is not derivable [80], which implies that WLPO does not imply MP.'",
   "model": "A proof interpretation, Diener reference [80] (U. Kohlenbach, On weak Markov's principle, Mathematical Logic Quarterly 48 (2002)); Diener infers WLPO does not imply MP from WMP not being derivable there",
   "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)",
+  "conditions": [
+    "Diener page 112 inference from Kohlenbach [80], not independently checked"
+  ],
   "notes": "Diener's inference from 'WMP is not derivable' to 'WLPO does not imply MP' is one line and is not justified on the page; it holds if the system of [80] validates WLPO (MP is equivalent to MP∨ plus WMP, page 110). That has not been checked against [80]. An independent sequential witness exists in X_U (not on the page): the same sequence a refutes sequential MP at ω, while X_U validates WLEM and hence sequential WLPO."
 }
