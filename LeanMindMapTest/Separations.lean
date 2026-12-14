@@ -14,8 +14,8 @@ namespace LeanMindMapTest.Separations
 
 /-- The loaded entries; throws if the directory is absent or empty, so no test here is vacuous. -/
 def entries : MetaM (Array Separation) := do
-  let dir := mindmap.separationsDir.get (← getOptions)
-  let some es ← loadSeparations dir | throwError "separations directory {dir} not found"
+  let (dir, es?) ← loadSeparationsFor (mindmap.separationsDir.get (← getOptions))
+  let some es := es? | throwError "separations directory {dir} not found"
   if es.size < 6 then throwError "expected at least 6 cited entries in {dir}, got {es.size}"
   return es
 
@@ -129,7 +129,7 @@ def expectThrows (what needle : String) (x : MetaM Unit) : MetaM Unit := do
   unless (msg.splitOn needle).length > 1 do throwError "{what}: failed without naming {needle}: {msg}"
 
 def expectMalformedFails : MetaM Unit := do
-  let src : System.FilePath := ⟨mindmap.separationsDir.get (← getOptions)⟩
+  let some src ← packageSeparationsDir | throwError "the package's separations/ was not located"
   let tmp ← IO.FS.createTempDir
   try
     for e in ← src.readDir do
@@ -196,5 +196,91 @@ def expectGraph : MetaM Unit := do
   logInfo m!"PASS graph: {a.length} characters, identical on two runs, keys ascending"
 
 #eval expectGraph
+
+/-! ## Conditional separations
+
+A scratch copy whose schema gains the optional `conditions` array, plus one made-up entry
+"LLPO does not imply WLEM, only if C" (it contradicts no proved arrow). Its consequences must
+appear ONLY under the condition, never among the unconditional facts or conclusions, in the text
+or in the JSON; the R2 consequence "LLPO does not imply LEM" (LEM → WLEM is proved) must carry the
+same condition. -/
+
+def expectConditional : MetaM Unit := do
+  let some src ← packageSeparationsDir | throwError "the package's separations/ was not located"
+  let tmp ← IO.FS.createTempDir
+  try
+    for e in ← src.readDir do
+      if e.fileName.endsWith ".json" && e.fileName != "schema.json" then
+        IO.FS.writeFile (tmp / e.fileName) (← IO.FS.readFile e.path)
+    -- the schema with an optional "conditions" array of strings (added if not already present)
+    let schema ← readJsonFile (src / "schema.json")
+    let props := schema.getObjValD "properties"
+    let props := props.setObjVal! "conditions"
+      (Lean.Json.mkObj [("type", Lean.Json.str "array"),
+        ("items", Lean.Json.mkObj [("type", Lean.Json.str "string")])])
+    IO.FS.writeFile (tmp / "schema.json") (schema.setObjVal! "properties" props).compress
+    IO.FS.writeFile (tmp / "zz_conditional.json") "{\"from\": \"LLPO\", \"to\": \"WLEM\", \
+      \"base\": \"BISH\", \"citation\": {\"authors\": \"A\", \"title\": \"T\", \"year\": 2020}, \
+      \"located\": \"p. 1\", \"conditions\": [\"the scratch condition C\"]}"
+    let r ← withSepDir tmp.toString (priceOf ``LLPO)
+    let cond := #["the scratch condition C"]
+    let inCond := r.seps.condNotImplies.any fun c =>
+      c.other == "WLEM" && c.fact.entry.conditions == cond
+    unless inCond do throwError "conditional: LLPO does not imply WLEM is not under the condition"
+    let derived := r.seps.condFacts.find? fun f => f.y == "LLPO" && f.w == "LEM"
+    unless derived.any (fun f => f.entry.conditions == cond &&
+        f.bwd.map edgeLabel == [toString ``wlem_of_lem]) do
+      throwError "conditional: the R2 consequence LLPO does not imply LEM is not carried under C"
+    if (r.seps.facts.any (·.entry.isConditional)) ||
+        (r.seps.notImplies ++ r.seps.notImpliedBy).any (·.fact.entry.isConditional) then
+      throwError "conditional: a conditional entry fed an unconditional conclusion"
+    if r.seps.notImplies.any (·.other == "WLEM") then
+      throwError "conditional: LLPO does not imply WLEM reported unconditionally"
+    let text ← (← r.render).toString
+    unless (text.splitOn "Conditional separations (hold only if: the scratch condition C").length > 1 do
+      throwError "conditional: no conditional subsection in the text:\n{text}"
+    let j ← r.json
+    let cj := (j.getObjValD "separations").getObjValD "conditional"
+    unless (cj.compress.splitOn "the scratch condition C").length > 1 do
+      throwError "conditional: not in the JSON's conditional key"
+    let uncond := ((j.getObjValD "separations").getObjValD "not_implies").compress
+    if (uncond.splitOn "zz_conditional").length > 1 then
+      throwError "conditional: the entry appears in the unconditional JSON"
+    logInfo m!"PASS conditional: consequences carried under the condition only: \
+      {r.seps.condNotImplies.map fun c => s!"LLPO does not imply {c.other} via {c.via}"}"
+  finally
+    IO.FS.removeDirAll tmp
+
+#eval expectConditional
+
+/-! ## The default directory does not depend on the working directory
+
+A fresh `lean` process (this very executable), started in an empty temporary directory with this
+build's search path, must locate the package's `separations/` by default. -/
+
+def expectFromOtherCwd : MetaM Unit := do
+  let tmp ← IO.FS.createTempDir
+  try
+    IO.FS.writeFile (tmp / "Probe.lean") ("\n".intercalate [
+      "import LeanMindMap",
+      "#eval show Lean.MetaM Unit from do",
+      "  let (d, es?) ← LeanMindMap.loadSeparationsFor \"\"",
+      "  let some es := es? | throwError \"NOT LOADED from {d}\"",
+      "  IO.println s!\"LOADED {es.size}\"", ""])
+    let sp ← searchPathRef.get
+    let leanPath := System.SearchPath.separator.toString.intercalate (sp.map toString)
+    let exe ← IO.appPath
+    let cfg : IO.Process.SpawnArgs :=
+      { cmd := exe.toString, args := #["Probe.lean"], cwd := some tmp,
+        env := #[("LEAN_PATH", some leanPath)] }
+    let out ← IO.Process.output cfg
+    unless out.exitCode == 0 && (out.stdout.splitOn "LOADED ").length > 1 do
+      throwError "from another working directory: exit {out.exitCode}\n{out.stdout}\n{out.stderr}"
+    logInfo m!"PASS default directory from another working directory: \
+      {(out.stdout.splitOn "\n")[0]!}"
+  finally
+    IO.FS.removeDirAll tmp
+
+#eval expectFromOtherCwd
 
 end LeanMindMapTest.Separations

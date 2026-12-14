@@ -21,6 +21,14 @@ theorem lpo_of_lem (h : LEM) : LPO := fun a =>
 theorem wlpo_of_lpo (h : LPO) : WLPO := fun a =>
   (h a).elim (fun ⟨n, hn⟩ => Or.inr fun hall => by rw [hall n] at hn; cases hn) Or.inl
 
+/-- WLEM at `p := ∀ n, a n = false` gives `¬p ∨ ¬¬p`; in the second case each `a n` is `false`,
+since `a n = true` would refute `p`. -/
+theorem wlpo_of_wlem (h : WLEM) : WLPO := fun a =>
+  (h (∀ n, a n = false)).elim Or.inr fun hnn => Or.inl fun n => by
+    cases hr : a n
+    · rfl
+    · exact absurd (fun hall => by rw [hall n] at hr; cases hr) hnn
+
 theorem llpo_of_wlpo (h : WLPO) : LLPO := by
   intro a hone
   rcases h (fun n => a (2 * n)) with he | hne

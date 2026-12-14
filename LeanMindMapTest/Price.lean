@@ -44,12 +44,14 @@ def expectPrice (n : Name) (exact : List String) (floorHas : List String := [])
 /-! ## The principles against each other -/
 
 #eval expectPrice ``LEM ["LEM"] (floorHas := ["WLEM", "LPO", "WLPO", "LLPO", "MP"])
-#eval expectPrice ``WLEM ["WLEM"] (floorNot := ["LEM"]) (upperHas := ["LEM"])
+#eval expectPrice ``WLEM ["WLEM"] (floorHas := ["WLPO", "LLPO"]) (floorNot := ["LEM", "LPO", "MP"])
+  (upperHas := ["LEM"])
 #eval expectPrice ``LPO ["LPO"] (floorHas := ["WLPO", "LLPO", "MP"]) (floorNot := ["LEM"])
   (upperHas := ["LEM"])
 #eval expectPrice ``WLPO ["WLPO"] (floorHas := ["LLPO"]) (floorNot := ["LPO", "MP"])
-  (upperHas := ["LPO", "LEM"])
-#eval expectPrice ``LLPO ["LLPO"] (floorNot := ["WLPO", "LPO"]) (upperHas := ["WLPO", "LPO", "LEM"])
+  (upperHas := ["LPO", "LEM", "WLEM"])
+#eval expectPrice ``LLPO ["LLPO"] (floorNot := ["WLPO", "LPO"])
+  (upperHas := ["WLPO", "LPO", "LEM", "WLEM"])
 #eval expectPrice ``MP ["MP"] (floorNot := ["LPO"]) (upperHas := ["LPO", "LEM"])
 #eval expectPrice ``FanD ["FAN_D"]
 #eval expectPrice ``BarInductionD ["BI_D"]
