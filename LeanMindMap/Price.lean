@@ -1,0 +1,741 @@
+import LeanMindMap.Mine
+import LeanMindMap.Arrows
+
+/-!
+# `#mindmap_price`
+
+`#mindmap_price S` places the statement `S` against the principles:
+
+* the **floor**: principles `P` with a located chain `S → … → P`;
+* the **upper bounds**: principles `P` with a located chain `P → … → S`;
+* **exact**: a principle in both, where both composed proofs elaborated and passed the kernel.
+
+Every chain is assembled into a proof term and sent to the kernel; an answer whose term fails is
+reported as failed, never as found. Every empty answer is a search null: it reports that no path
+was located within the search bounds, which is not a proof that none exists.
+
+`mindmap_principle "label" decl` adds a principle (any closed `Prop` constant) to the registry.
+`#mindmap_graph "file.json"` writes the principle-to-principle edges located in scope.
+-/
+
+open Lean Meta Elab Command
+
+namespace LeanMindMap
+
+/-- The built-in principles, labelled. -/
+def builtinPrinciples : Array (String × Name) := #[
+  ("LEM", ``LEM), ("WLEM", ``WLEM), ("LPO", ``LPO), ("WLPO", ``WLPO), ("LLPO", ``LLPO),
+  ("MP", ``MP), ("FAN_D", ``FanD), ("BI_D", ``BarInductionD), ("ACC", ``CountableChoice),
+  ("DC", ``DependentChoice)]
+
+/-- Built-in principles followed by registered ones. -/
+def allPrinciples : CoreM (Array (String × Name)) := do
+  return builtinPrinciples ++ principleExt.getState (← getEnv)
+
+/-- The principle constant as a closed statement over its own level parameters. -/
+def principleStmt (n : Name) : CoreM (Expr × List Name) := do
+  let ci ← getConstInfo n
+  return (mkConst n (ci.levelParams.map .param), ci.levelParams)
+
+/-- Closed binder domains in `e` that are types (not propositions), outermost first. -/
+partial def closedTypesIn (e : Expr) : MetaM (Array Expr) := do
+  let rec go (e : Expr) (acc : Array Expr) : MetaM (Array Expr) := do
+    match e with
+    | .forallE _ d b _ | .lam _ d b _ =>
+      let mut acc := acc
+      if !d.hasLooseBVars && !d.hasMVar && !d.hasFVar && !acc.contains d then
+        let isTy ← try
+            let s ← whnfD (← inferType d)
+            pure (s.isSort && !(← isProp d))
+          catch _ => pure false
+        if isTy then acc := acc.push d
+      go b (← go d acc)
+    | .app f a => go a (← go f acc)
+    | .mdata _ x => go x acc
+    | _ => return acc
+  go e #[]
+
+/-- The types type-quantified theorems and statements are instantiated at: `Prop`, `Bool`, `Nat`,
+`Nat → Bool`, then the closed types in the principles' statements, without repeats. -/
+def instanceTypes : MetaM (Array Expr) := do
+  let natBool := mkForall `n .default (mkConst ``Nat) (mkConst ``Bool)
+  let mut acc : Array Expr := #[mkSort .zero, mkConst ``Bool, mkConst ``Nat, natBool]
+  for (_, n) in ← allPrinciples do
+    let ci ← getConstInfo n
+    let some v := ci.value? | continue
+    unless ci.levelParams.isEmpty do continue
+    for d in ← closedTypesIn v do
+      -- a universe (Type) is not a useful instance: its elements are types, which would invite
+      -- instantiating the statement's next binders as well
+      if d.isSort then continue
+      unless acc.contains d do acc := acc.push d
+  return acc
+
+/-- A statement visited by a search, with the edge that reached it. -/
+structure Node where
+  e : Expr
+  lps : List Name
+  /-- `(index of the previous node, index of the edge)`. -/
+  parent : Option (Nat × Nat) := none
+  /-- Shape key of `e` (the wildcard when the index is off). -/
+  key : String := wildKey
+  deriving Inhabited
+
+/-- Shape keys of the single-hypothesis edges, bucketed. With `enabled = false` every key is the
+wildcard and every edge is a candidate: the reference path. -/
+structure SearchIndex where
+  enabled : Bool
+  hypKey : Array String
+  conclKey : Array String
+  byHyp : Std.HashMap String (Array Nat)
+  byConcl : Std.HashMap String (Array Nat)
+  deriving Inhabited
+
+def buildIndex (single : Array Edge) (enabled : Bool) : MetaM SearchIndex := do
+  if !enabled then
+    let w := Array.replicate single.size wildKey
+    return { enabled, hypKey := w, conclKey := w, byHyp := {}, byConcl := {} }
+  let mut hk : Array String := #[]
+  let mut ck : Array String := #[]
+  let mut byHyp : Std.HashMap String (Array Nat) := {}
+  let mut byConcl : Std.HashMap String (Array Nat) := {}
+  for j in [0:single.size] do
+    let ed := single[j]!
+    let h ← shapeKeySafe ed.hyps[0]! ed.lps
+    let c ← shapeKeySafe ed.concl ed.lps
+    hk := hk.push h
+    ck := ck.push c
+    byHyp := byHyp.insert h ((byHyp.getD h #[]).push j)
+    byConcl := byConcl.insert c ((byConcl.getD c #[]).push j)
+  return { enabled, hypKey := hk, conclKey := ck, byHyp, byConcl }
+
+/-- Merge two ascending index arrays. -/
+def mergeAsc (a b : Array Nat) : Array Nat := Id.run do
+  let mut out : Array Nat := Array.mkEmpty (a.size + b.size)
+  let mut i := 0
+  let mut j := 0
+  while i < a.size || j < b.size do
+    if j ≥ b.size || (i < a.size && a[i]! < b[j]!) then
+      out := out.push a[i]!; i := i + 1
+    else
+      out := out.push b[j]!; j := j + 1
+  return out
+
+/-- Candidate edges for a statement with key `k`, in ascending order, so the search visits them in
+the same order as the reference path. -/
+def SearchIndex.candidates (idx : SearchIndex) (forward : Bool) (k : String) (n : Nat) :
+    Array Nat :=
+  if !idx.enabled || k == wildKey then Array.range n
+  else
+    let m := if forward then idx.byHyp else idx.byConcl
+    mergeAsc (m.getD k #[]) (m.getD wildKey #[])
+
+/-- Breadth-first search over single-hypothesis edges, from `S` forward (`hyp → concl`) or
+backward (`concl → hyp`), within the depth and node bounds. The index only skips pairs whose
+shape keys differ; the order of visits is the reference order. -/
+def search (S : Expr) (Sps : List Name) (single : Array Edge) (idx : SearchIndex)
+    (forward : Bool) (maxDepth maxNodes : Nat) (types : Array Expr := #[]) :
+    MetaM (Array Node × Array Nat × Array Edge) := do
+  let sk ← if idx.enabled then shapeKeySafe S Sps else pure wildKey
+  let mut nodes : Array Node := #[{ e := S, lps := Sps, key := sk }]
+  let mut frontier : Array Nat := #[0]
+  -- edges that matched but whose witness is outside the base axioms: recorded, never traversed
+  let mut outside : Array Nat := #[]
+  -- instantiation steps created during this search, indexed after `single`
+  let mut edges := single
+  let instOn := forward && !types.isEmpty && mindmap.instantiate.get (← getOptions)
+  for _ in [0:maxDepth] do
+    if frontier.isEmpty then break
+    let mut next : Array Nat := #[]
+    for i in frontier do
+      let n := nodes[i]!
+      for j in idx.candidates forward n.key single.size do
+        if nodes.size ≥ maxNodes then break
+        let ed := single[j]!
+        let (src, dst) := if forward then (ed.hyps[0]!, ed.concl) else (ed.concl, ed.hyps[0]!)
+        let dk := if forward then idx.conclKey[j]! else idx.hypKey[j]!
+        unless ← stmtMatch src ed.lps n.e n.lps do continue
+        unless (← edgeStatus ed).1 do
+          unless outside.contains j do outside := outside.push j
+          continue
+        let mut seen := false
+        for m in nodes do
+          unless keysCompatible dk m.key do continue
+          if ← stmtMatch dst ed.lps m.e m.lps then seen := true; break
+        unless seen do
+          next := next.push nodes.size
+          nodes := nodes.push { e := dst, lps := ed.lps, parent := some (i, j), key := dk }
+      -- forward only: a type-quantified statement implies each of its instances (never the
+      -- converse, so an answer through an instance is never generalized)
+      unless instOn do continue
+      for inst in ← (try leadingInstances n.e n.lps types catch _ => pure #[]) do
+        if nodes.size ≥ maxNodes then break
+        let Sv := n.e.instantiateLevelParams n.lps inst.levels
+        let head := Expr.lam `h Sv (mkAppN (.bvar 0) inst.args) .default
+        let ed : Edge := { src := instantiateStep, lps := inst.lps, hyps := #[Sv],
+                           concl := inst.ty, head? := some head, note := inst.note }
+        edges := edges.push ed
+        let j := edges.size - 1
+        unless (← edgeStatus ed).1 do
+          outside := outside.push j
+          continue
+        let dk ← if idx.enabled then shapeKeySafe inst.ty inst.lps else pure wildKey
+        let mut seen := false
+        for m in nodes do
+          unless keysCompatible dk m.key do continue
+          if ← stmtMatch inst.ty inst.lps m.e m.lps then seen := true; break
+        unless seen do
+          next := next.push nodes.size
+          nodes := nodes.push { e := inst.ty, lps := inst.lps, parent := some (i, j), key := dk }
+    frontier := next
+  return (nodes, outside, edges)
+
+/-- Edge indices from node `k` back to the start node, nearest first. -/
+partial def pathBack (nodes : Array Node) (k : Nat) : List Nat :=
+  match nodes[k]!.parent with
+  | none => []
+  | some (i, j) => j :: pathBack nodes i
+
+/-- Apply one edge's witness to a proof `p` of its single hypothesis. -/
+def applyEdge (p : Expr) (ed : Edge) : MetaM Expr := do
+  let us ← mkFreshLevelMVars ed.lps.length
+  let thm := ed.headTerm us
+  let hyp := ed.hyps[0]!.instantiateLevelParams ed.lps us
+  unless ← withTransparency .default (isDefEq (← inferType p) hyp) do
+    throwError "witness {ed.src}: the hypothesis does not match"
+  match ed.kind with
+  | .apply => return mkApp thm p
+  | k =>
+    let ty ← whnfR (← instantiateMVars (← inferType thm))
+    let some (a, b) := ty.iff? | throwError "witness {ed.src}: not an iff"
+    return mkApp4 (mkConst (if k == .iffMp then ``Iff.mp else ``Iff.mpr)) a b thm p
+
+/-- Replace every unassigned universe metavariable by `0`. -/
+def zeroLevelMVars (e : Expr) : Expr :=
+  e.replaceLevel fun l => match l with
+    | .mvar _ => some .zero
+    | _ => none
+
+/-- Compose a chain of edges into a term of type `src → tgt`. Universe metavariables are left for
+the caller to settle. -/
+def compose (src tgt : Expr) (chain : List Edge) : MetaM Expr :=
+  withLocalDeclD `h src fun h => do
+    let mut p := h
+    for ed in chain do p ← applyEdge p ed
+    unless ← withTransparency .default (isDefEq (← inferType p) tgt) do
+      throwError "the chain does not end at the target"
+    instantiateMVars (← mkLambdaFVars #[h] p)
+
+/-- Send `value : type` to the kernel as an auxiliary theorem, without keeping it.
+`none` means the kernel accepted it. -/
+def kernelCheck (type value : Expr) : MetaM (Option MessageData) := do
+  let st := CollectLevelParams.main value (CollectLevelParams.main type {})
+  let decl := Declaration.thmDecl
+    { name := `_leanMindMap_kernel_check, levelParams := st.params.toList, type, value }
+  let t0 ← IO.monoNanosNow
+  let r := (← getEnv).toKernelEnv.addDecl (← getOptions) decl
+  -- branch on the result before stopping the clock, so the check is inside the timing
+  let t1 ← match r with
+    | .ok _ => IO.monoNanosNow
+    | .error _ => IO.monoNanosNow
+  kernelStats.modify fun (c, t) => (c + 1, t + (t1 - t0))
+  match r with
+  | .ok _ => return none
+  | .error ex => return some (ex.toMessageData (← getOptions))
+
+/-- Time of one stage, with the matching and kernel work done inside it. -/
+structure StageTime where
+  name : String
+  ms : Nat
+  matchCalls : Nat
+  matchMs : Nat
+  kernelCalls : Nat
+  kernelMs : Nat
+  deriving Inhabited, Repr
+
+/-- Run `x`, recording wall time and the matcher and kernel counters it moved. -/
+def timed {α : Type} (name : String) (x : MetaM α) : MetaM (α × StageTime) := do
+  let (m0c, m0t) ← matchStats.get
+  let (k0c, k0t) ← kernelStats.get
+  let t0 ← IO.monoNanosNow
+  let a ← x
+  let t1 ← IO.monoNanosNow
+  let (m1c, m1t) ← matchStats.get
+  let (k1c, k1t) ← kernelStats.get
+  return (a, { name, ms := (t1 - t0) / 1000000, matchCalls := m1c - m0c,
+               matchMs := (m1t - m0t) / 1000000, kernelCalls := k1c - k0c,
+               kernelMs := (k1t - k0t) / 1000000 })
+
+/-- The axioms used by the witnesses of a chain (the union of their footprints). -/
+def chainAxioms (chain : List Edge) : MetaM (List Name) := do
+  let mut acc : Array Name := #[]
+  for ed in chain do
+    for a in ← edgeFootprint ed do
+      unless acc.contains a do acc := acc.push a
+  return (acc.qsort (·.toString < ·.toString)).toList
+
+/-- The axiom footprint of a composed term: the union of the footprints of every constant in it. -/
+def termFootprint (t : Expr) : MetaM (List Name) := do
+  let mut acc : Array Name := #[]
+  for c in t.getUsedConstants do
+    for a in ← footprint c do
+      unless acc.contains a do acc := acc.push a
+  return (acc.qsort (·.toString < ·.toString)).toList
+
+def edgeLabel (ed : Edge) : String :=
+  if ed.src == instantiateStep then s!"instantiated {ed.note}" else
+  let base := match ed.kind with
+    | .apply => toString ed.src
+    | .iffMp => s!"{ed.src}.mp"
+    | .iffMpr => s!"{ed.src}.mpr"
+  if ed.note.isEmpty then base else s!"{base} (instantiated {ed.note})"
+
+def chainLabel (chain : List Edge) : String :=
+  if chain.isEmpty then "(the statement unfolds to the principle itself)"
+  else " → ".intercalate (chain.map edgeLabel)
+
+/-- One located answer: a principle and a composed, kernel-checked (or failed) proof. -/
+structure Answer where
+  label : String
+  princ : Name
+  chain : List Edge
+  term? : Option Expr
+  failure? : Option MessageData
+  /-- The statement as the checked proof uses it: its universe parameters, possibly specialized. -/
+  stmtInst : Expr
+  /-- Universe parameters of the statement that the chain specialized, with their values. -/
+  spec : List (Name × Level) := []
+
+/-- For each principle matched by a visited node, compose its chain and kernel-check it.
+The statement's own universe parameters may be specialized by the chain (a universe-polymorphic
+statement implies a principle stated at `Type` only through its `Type` instance); any such
+specialization is recorded and reported. -/
+def answers (S : Expr) (Sps : List Name) (nodes : Array Node) (single : Array Edge)
+    (forward : Bool) : MetaM (Array Answer) := do
+  let mut out : Array Answer := #[]
+  for (label, pn) in ← allPrinciples do
+    let (P, Pps) ← principleStmt pn
+    let some k ← nodes.size.foldM (init := none) (fun i _ acc => do
+        if acc.isSome then return acc
+        if ← stmtMatch nodes[i]!.e nodes[i]!.lps P Pps then return some i else return none)
+      | continue
+    let back := (pathBack nodes k).map (single[·]!)
+    let chain := if forward then back.reverse else back
+    let attempt : MetaM (Expr × Expr × List (Name × Level)) := do
+      let us ← mkFreshLevelMVars Sps.length
+      let Si := S.instantiateLevelParams Sps us
+      let (src, tgt) := if forward then (Si, P) else (P, Si)
+      let t ← compose src tgt chain
+      -- an unconstrained statement universe stays a parameter; a constrained one is recorded
+      let mut spec : List (Name × Level) := []
+      for (u, p) in us.zip Sps do
+        if ← isLevelMVarAssigned u.mvarId! then
+          let l ← instantiateLevelMVars u
+          spec := spec ++ [(p, (zeroLevelMVars (mkSort l)).sortLevel!)]
+        else assignLevelMVar u.mvarId! (.param p)
+      return (zeroLevelMVars (← instantiateMVars t), zeroLevelMVars (← instantiateMVars Si), spec)
+    try
+      let (t, Si, spec) ← attempt
+      let ty := if forward then mkForall `h .default Si P else mkForall `h .default P Si
+      let fail ← kernelCheck ty t
+      out := out.push { label, princ := pn, chain, term? := if fail.isNone then some t else none,
+                        failure? := fail, stmtInst := Si, spec }
+    catch ex =>
+      out := out.push
+        { label, princ := pn, chain, term? := none, failure? := some ex.toMessageData, stmtInst := S }
+  return out
+
+def nullLine (nEdges maxDepth maxNodes : Nat) : MessageData :=
+  m!"search null (no path located in {nEdges} edges; depth ≤ {maxDepth}, ≤ {maxNodes} statements)"
+
+def answerLine (a : Answer) : MetaM MessageData := do
+  match a.failure? with
+  | some f => return m!"  {a.label}: FAILED to check ({f}); chain: {chainLabel a.chain}"
+  | none =>
+    let ax ← chainAxioms a.chain
+    let tax ← match a.term? with
+      | some t => termFootprint t
+      | none => pure []
+    let spec : MessageData := if a.spec.isEmpty then m!"" else
+      m!" (statement specialized at {a.spec.map fun (p, l) => m!"{p} := {l}"})"
+    return m!"  {a.label}: kernel-checked{spec}; chain axioms {ax}; composed term axioms {tax}; \
+      chain: {chainLabel a.chain}"
+
+/-- Everything `#mindmap_price` computes, before rendering. -/
+structure PriceResult where
+  stmt : Expr
+  nEdges : Nat
+  maxDepth : Nat
+  maxNodes : Nat
+  fwdSize : Nat
+  bwdSize : Nat
+  floor : Array Answer
+  upper : Array Answer
+  /-- Labels whose assembled `S ↔ P` passed the kernel. -/
+  exact : Array String
+  exactNotes : Array MessageData
+  condFloor : Array MessageData
+  condUpper : Array MessageData
+  /-- The named proof (if any), then outright proofs located, each with its axioms. -/
+  proofs : Array (Name × Array Name)
+  mineStats : MineStats := {}
+  /-- For a type-quantified statement, its price at each instantiation: the instantiation, floor
+  labels, upper-bound labels, and outright proofs located with their axioms. These answers hold
+  for that instance only. -/
+  instances : Array (String × Array String × Array String × Array (Name × Array Name)) := #[]
+  /-- Matches or shape keys that exhausted their heartbeat budget during this query. -/
+  timeouts : Nat := 0
+  /-- Edges that matched during the search but were not traversed because their witness uses
+  axioms outside the base set; each with those axioms. -/
+  outsideBase : Array (String × Array Name) := #[]
+  stages : Array StageTime := #[]
+
+/-- Labels of the answers whose composed proof passed the kernel. -/
+def PriceResult.floorLabels (r : PriceResult) : Array String :=
+  (r.floor.filter (·.term?.isSome)).map (·.label)
+
+def PriceResult.upperLabels (r : PriceResult) : Array String :=
+  (r.upper.filter (·.term?.isSome)).map (·.label)
+
+/-- Exact answers: a principle on both sides, each side kernel-checked, then the iff checked. -/
+def exactOf (floor upper : Array Answer) : MetaM (Array String × Array MessageData) := do
+  let mut exact : Array String := #[]
+  let mut exactNotes : Array MessageData := #[]
+  for f in floor do
+    let some u := upper.find? (·.label == f.label) | continue
+    let (some tf, some tu) := (f.term?, u.term?) | continue
+    let (P, _) ← principleStmt f.princ
+    -- both directions must speak about the same universe instance of the statement
+    unless f.stmtInst == u.stmtInst do
+      exactNotes := exactNotes.push
+        m!"  {f.label}: the two directions specialize the statement's universes differently"
+      continue
+    let Si := f.stmtInst
+    let iffTy := mkApp2 (mkConst ``Iff) Si P
+    let iffTm := mkApp4 (mkConst ``Iff.intro) Si P tf tu
+    match ← kernelCheck iffTy iffTm with
+    | none =>
+      exact := exact.push f.label
+      unless f.spec.isEmpty do
+        exactNotes := exactNotes.push
+          m!"  note: {f.label} is exact for the statement specialized at {f.spec.map fun (p, l) => m!"{p} := {l}"}"
+    | some e => exactNotes := exactNotes.push m!"  {f.label}: FAILED to check the iff ({e})"
+  return (exact, exactNotes)
+
+/-- Conditional answers from multi-hypothesis edges. -/
+def conditionals (edges : Array Edge) (fwd bwd : Array Node) :
+    MetaM (Array MessageData × Array MessageData) := do
+  let princs ← allPrinciples
+  let isPrinciple (e : Expr) (lps : List Name) : MetaM (Option String) := do
+    for (l, n) in princs do
+      let (P, Pps) ← principleStmt n
+      if ← stmtMatch e lps P Pps then return some l
+    return none
+  let mut condFloor : Array MessageData := #[]
+  let mut condUpper : Array MessageData := #[]
+  for ed in edges do
+    if ed.hyps.size < 2 then continue
+    unless (← edgeStatus ed).1 do continue
+    if let some q ← isPrinciple ed.concl ed.lps then
+      for i in [0:ed.hyps.size] do
+        let mut hit := false
+        for n in fwd do
+          if ← stmtMatch ed.hyps[i]! ed.lps n.e n.lps then hit := true; break
+        if hit then
+          let side := (ed.hyps.eraseIdx! i).toList.map fun h => m!"{h}"
+          condFloor := condFloor.push m!"  {q} by {edgeLabel ed} given {side}"
+          break
+    let mut reaches := false
+    for n in bwd do
+      if ← stmtMatch ed.concl ed.lps n.e n.lps then reaches := true; break
+    if reaches then
+      let hp ← ed.hyps.mapM (isPrinciple · ed.lps)
+      if hp.any Option.isSome then
+        let named := hp.filterMap id
+        let side := ((ed.hyps.zip hp).filter (·.2.isNone)).toList.map fun (h, _) => m!"{h}"
+        condUpper := condUpper.push m!"  {named.toList} by {edgeLabel ed} given {side}"
+  return (condFloor, condUpper)
+
+/-- The named proof, then up to five outright proofs located, each with its axioms. -/
+def outrightProofs (S : Expr) (Sps : List Name) (proof? : Option Name) (edges : Array Edge)
+    (useIndex : Bool) : MetaM (Array (Name × Array Name)) := do
+  let sk ← if useIndex then shapeKeySafe S Sps else pure wildKey
+  let mut proofs : Array (Name × Array Name) := #[]
+  if let some n := proof? then proofs := proofs.push (n, ← collectAxioms n)
+  let mut found : Nat := 0
+  for ed in edges do
+    if found ≥ 5 then break
+    -- an instantiated theorem is named with its instantiation, and priced with its instances
+    let nm := if ed.note.isEmpty then ed.src else Name.mkSimple (edgeLabel ed)
+    if ed.hyps.isEmpty && !proofs.any (·.1 == nm) && (proof? != some ed.src) then
+      if sk != wildKey then
+        unless keysCompatible sk (← shapeKeySafe ed.concl ed.lps) do continue
+      if ← stmtMatch ed.concl ed.lps S Sps then
+        let ax ← if ed.head?.isNone then collectAxioms ed.src else edgeFootprint ed
+        proofs := proofs.push (nm, ax)
+        found := found + 1
+  return proofs
+
+/-- Price statement `S` (with optional named proof). -/
+def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes : Array Name) :
+    MetaM PriceResult := withPerStepBudgets do
+  let opts ← getOptions
+  let maxDepth := mindmap.maxDepth.get opts
+  let maxNodes := mindmap.maxNodes.get opts
+  let useIndex := mindmap.index.get opts
+  let timeouts0 ← timeoutStats.get
+  let mine0 ← mineTimeoutStats.get
+  let inst0 ← instTimeoutStats.get
+  let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
+  let ((edges, mineStats), tMine) ← timed "a. scan + mine" (mineEdgesStats prefixes types)
+  let single := edges.filter (·.hyps.size == 1)
+  let (idx, tIdx) ← timed "e. shape-key index build" (buildIndex single useIndex)
+  let (((fwd, fOut, fEdges), (bwd, bOut, bEdges)), tClose) ← timed "c. closure (fwd + bwd search)" do
+    return (← search S Sps single idx true maxDepth maxNodes types,
+            ← search S Sps single idx false maxDepth maxNodes types)
+  let mut outsideBase : Array (String × Array Name) := #[]
+  for ed in fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!) do
+    let l := edgeLabel ed
+    unless outsideBase.any (·.1 == l) do
+      outsideBase := outsideBase.push (l, (← edgeStatus ed).2)
+  let ((floor, upper), tAns) ← timed "d. principle match + compose + kernel" do
+    return (← answers S Sps fwd fEdges true, ← answers S Sps bwd bEdges false)
+  let ((exact, exactNotes), tExact) ← timed "d'. exact iff + kernel" (exactOf floor upper)
+  let ((condFloor, condUpper), tCond) ← timed "b. conditional matching" (conditionals edges fwd bwd)
+  let (proofs, tOut) ← timed "b'. outright-proof matching"
+    (outrightProofs S Sps proof? edges useIndex)
+  -- each instance of a type-quantified statement, priced on its own
+  let (instances, tInst) ← timed "f. instances of the statement" do
+    let mut out := #[]
+    for i in ← (try leadingInstances S Sps types catch _ => pure #[]) do
+      let (fn, _, fe) ← search i.ty i.lps single idx true maxDepth maxNodes types
+      let (bn, _, be) ← search i.ty i.lps single idx false maxDepth maxNodes types
+      let fl := ((← answers i.ty i.lps fn fe true).filter (·.term?.isSome)).map (·.label)
+      let ul := ((← answers i.ty i.lps bn be false).filter (·.term?.isSome)).map (·.label)
+      -- the statement's own proof, instantiated, is not news about the instance
+      let pr ← (← outrightProofs i.ty i.lps none edges useIndex).filterM fun (n, _) =>
+        return !(proof?.any fun p => (toString n).startsWith (toString p ++ " (instantiated"))
+      out := out.push (i.note, fl, ul, pr)
+    return out
+  let timeouts := (← timeoutStats.get) - timeouts0 + ((← mineTimeoutStats.get) - mine0) +
+    ((← instTimeoutStats.get) - inst0)
+  return { stmt := S, nEdges := edges.size, maxDepth, maxNodes, fwdSize := fwd.size,
+           bwdSize := bwd.size, floor, upper, exact, exactNotes, condFloor, condUpper, proofs,
+           mineStats, timeouts, outsideBase, instances,
+           stages := #[tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst] }
+
+/-- Render a result. Every empty section is labelled a search null. -/
+def PriceResult.render (r : PriceResult) : MetaM MessageData := do
+  let null := nullLine r.nEdges r.maxDepth r.maxNodes
+  let section_ (title : String) (xs : Array MessageData) : MessageData :=
+    m!"{title}\n" ++ (if xs.isEmpty then m!"  {null}" else MessageData.joinSep xs.toList "\n")
+  let proofLines := r.proofs.map fun (n, ax) => m!"  {n}: {ax}"
+  let floorLines ← r.floor.mapM answerLine
+  let upperLines ← r.upper.mapM answerLine
+  let exactLines := r.exact.map (fun l => m!"  {l}: both chains and the assembled iff kernel-checked")
+    ++ r.exactNotes
+  let warn : MessageData := if r.timeouts == 0 then m!"" else
+    m!"WARNING: {r.timeouts} statement matches, theorem minings or instance syntheses exhausted their heartbeat budget \
+      (mindmap.matchHeartbeats) and were treated as no match; every search null below may be \
+      incomplete\n"
+  return m!"mind map price of {r.stmt}\n" ++ warn ++
+    section_ "proof axioms (the named proof, then outright proofs located):" proofLines ++ "\n" ++
+    section_ "floor (principles the statement implies):" floorLines ++ "\n" ++
+    section_ "upper bounds (principles that imply the statement):" upperLines ++ "\n" ++
+    section_ "exact:" exactLines ++ "\n" ++
+    section_ "conditional floor (with side hypotheses):" r.condFloor ++ "\n" ++
+    section_ "conditional upper bounds (with side hypotheses):" r.condUpper ++ "\n" ++
+    (if r.instances.isEmpty then m!"" else
+      m!"instances (each answer holds for that instance only, never for the statement):\n" ++
+      MessageData.joinSep (r.instances.toList.map fun (note, fl, ul, pr) =>
+        m!"  {note}: floor {fl}; upper bounds {ul}; outright proofs \
+          {pr.toList.map fun (n, ax) => m!"{n} {ax}"}") "\n" ++ "\n") ++
+    m!"base axioms: {baseAxioms (← getOptions)}" ++
+    (if mindmap.allowOutsideBase.get (← getOptions) then m!" (outside-base edges ALLOWED)" else m!"") ++
+    (if r.outsideBase.isEmpty then m!"; no matched edge was outside the base\n" else
+      m!"; matched edges NOT used (witness outside the base):\n" ++
+      MessageData.joinSep (r.outsideBase.toList.map fun (l, ax) => m!"  {l}: uses {ax}") "\n" ++ "\n") ++
+    m!"visited: {r.fwdSize} statements forward, {r.bwdSize} backward" ++
+    (if mindmap.profile.get (← getOptions) then
+      m!"\nprofile: scan visited {r.mineStats.visited} constants, inspected \
+        {r.mineStats.inspected} theorems, kept {r.mineStats.edges} edges\n" ++
+      MessageData.joinSep (r.stages.toList.map fun s =>
+        m!"  {s.name}: {s.ms} ms (matching {s.matchCalls} calls / {s.matchMs} ms; \
+          kernel {s.kernelCalls} calls / {s.kernelMs} ms)") "\n"
+    else m!"")
+
+/-- Resolve an identifier to the statement it names or proves. -/
+def statementOf (n : Name) : MetaM (Expr × List Name × Option Name) := do
+  let ci ← getConstInfo n
+  if ci.type == .sort .zero then
+    return (mkConst n (ci.levelParams.map .param), ci.levelParams, none)
+  else if ← isProp ci.type then
+    return (ci.type, ci.levelParams, some n)
+  else
+    throwError "{n} is neither a statement (a constant of type Prop) nor a proof of one"
+
+/-- Price the statement named or proved by `n`. -/
+def priceOf (n : Name) (prefixes : Array Name := #[]) : MetaM PriceResult := do
+  let (S, Sps, proof?) ← statementOf n
+  priceCompute S Sps proof? prefixes
+
+/-- `#mindmap_price S` or `#mindmap_price S in Mod.Prefix …`. -/
+syntax (name := mindmapPrice) "#mindmap_price " ident (" in " ident+)? : command
+
+@[command_elab mindmapPrice] def elabMindmapPrice : CommandElab := fun stx => do
+  let id := stx[1]
+  let prefixes : Array Name :=
+    if stx[2].getNumArgs > 0 then stx[2][1].getArgs.map (·.getId) else #[]
+  let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+  liftTermElabM do
+    logInfo (← (← priceOf n prefixes).render)
+
+/-- `mindmap_principle "label" decl` registers `decl : Prop` as a principle. -/
+syntax (name := mindmapPrinciple) "mindmap_principle " str ident : command
+
+@[command_elab mindmapPrinciple] def elabMindmapPrinciple : CommandElab := fun stx => do
+  let label := stx[1].isStrLit?.getD ""
+  let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo stx[2]
+  let ci ← getConstInfo n
+  unless ci.type == .sort .zero do throwError "{n} is not a constant of type Prop"
+  modifyEnv (principleExt.addEntry · (label, n))
+
+/-! ## Slice reports
+
+A slice report prices a whole library slice at once, from the principles' side: for each
+principle `P`, the statements located that imply `P` (P is in their floor) and the statements
+located that `P` implies (P is one of their upper bounds), each with its chain. Its text is
+deterministic (no timings), so a saved copy serves as a golden baseline for regression diffs. -/
+
+/-- One statement on one line, whitespace collapsed. -/
+def oneLine (e : Expr) : MetaM String := do
+  let s := toString (← ppExpr e)
+  return " ".intercalate ((s.splitOn "\n").map (fun l => l.replace "  " " ")) |>.replace "  " " "
+
+/-- The deterministic report lines for the slice given by `prefixes`. -/
+def sliceReport (prefixes : Array Name) : MetaM (Array String) := withPerStepBudgets do
+  let opts ← getOptions
+  let maxDepth := mindmap.maxDepth.get opts
+  let maxNodes := mindmap.maxNodes.get opts
+  let timeouts0 ← timeoutStats.get
+  let keyTimeouts0 ← keyTimeoutStats.get
+  let instTimeouts0 ← instTimeoutStats.get
+  let mineTimeouts0 ← mineTimeoutStats.get
+  let mineNames0 := (← mineTimeoutNames.get).size
+  let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
+  let (edges, ms) ← mineEdgesStats prefixes types
+  let single := edges.filter (·.hyps.size == 1)
+  let base := baseAxioms opts
+  -- witnesses by footprint
+  let mut seenSrc : Std.HashSet Name := {}
+  let (nBase, nChoice, nOther) ← do
+    let mut b : Nat := 0
+    let mut c : Nat := 0
+    let mut o : Nat := 0
+    for ed in edges do
+      if seenSrc.contains ed.src then continue
+      seenSrc := seenSrc.insert ed.src
+      let fp ← footprint ed.src
+      if fp.contains ``Classical.choice then c := c + 1
+      else if fp.all base.contains then b := b + 1
+      else o := o + 1
+    pure (b, c, o)
+  let countIn (p : Edge → Bool) : MetaM (Nat × Nat) := do
+    let mut inB : Nat := 0
+    let mut outB : Nat := 0
+    for ed in edges do
+      unless p ed do continue
+      if (← edgeStatus ed).1 then inB := inB + 1 else outB := outB + 1
+    return (inB, outB)
+  let (eIn, eOut) ← countIn fun _ => true
+  let (sIn, sOut) ← countIn (·.hyps.size == 1)
+  let idx ← buildIndex single (mindmap.index.get opts)
+  let mut lines : Array String := #[
+    s!"slice: {prefixes.toList}",
+    s!"base axioms: {base}; outside-base edges allowed: {mindmap.allowOutsideBase.get opts}",
+    s!"search bounds: depth <= {maxDepth}, <= {maxNodes} statements per closure",
+    s!"constants visited {ms.visited}; theorems inspected {ms.inspected}; edges {edges.size} (of which instantiated {ms.instantiated})",
+    s!"instantiation types: {(← types.mapM fun T => return toString (← ppExpr T)).toList}",
+    s!"witnesses (distinct): within base {nBase}; use Classical.choice {nChoice}; other axioms {nOther}",
+    s!"edges usable (witness within base): {eIn}; not usable: {eOut}",
+    s!"single-hypothesis edges usable: {sIn}; not usable: {sOut}"]
+  -- statements located that imply a principle, with the principle and the chain from there
+  let mut floorNodes : Array (String × Node × String) := #[]
+  for (label, pn) in ← allPrinciples do
+    let (P, Pps) ← principleStmt pn
+    for forward in [false, true] do
+      let (nodes, outside, all) ← search P Pps single idx forward maxDepth maxNodes types
+      let title := if forward then s!"{label} implies (statements with upper bound {label})"
+        else s!"implies {label} (statements with {label} in their floor)"
+      lines := lines.push s!"{title}: {nodes.size - 1} located"
+      for k in [1:nodes.size] do
+        let path := pathBack nodes k
+        let chain := (if forward then path.reverse else path).map (edgeLabel all[·]!)
+        let st ← oneLine nodes[k]!.e
+        unless forward do floorNodes := floorNodes.push (label, nodes[k]!, " → ".intercalate chain)
+        lines := lines.push s!"  {st}  via {" → ".intercalate chain}"
+      let outs := outside.toList.map (edgeLabel all[·]!)
+      unless outs.isEmpty do
+        lines := lines.push s!"  matched but not used (witness outside the base): {outs}"
+  -- a THEOREM of the slice lands when its statement (or an instance of it) is one of the
+  -- statements located that imply a principle: the principle is then in its floor
+  let sliceThm (ed : Edge) : Bool := ed.hyps.isEmpty && ed.src != instantiateStep &&
+    !(`LeanMindMap).isPrefixOf ed.src && !(`LeanMindMapArrows).isPrefixOf ed.src
+  let mut hits : Array String := #[]
+  let mut thms : Std.HashSet Name := {}
+  if !floorNodes.isEmpty then
+    for ed in edges do
+      unless sliceThm ed do continue
+      let k ← if idx.enabled then shapeKeySafe ed.concl ed.lps else pure wildKey
+      for (label, nd, chain) in floorNodes do
+        unless keysCompatible k nd.key do continue
+        if ← stmtMatch ed.concl ed.lps nd.e nd.lps then
+          hits := hits.push s!"  {edgeLabel ed}: {label} in its floor via {chain}"
+          thms := thms.insert ed.src
+  lines := lines.push s!"slice theorems with a principle in their floor: {thms.size}"
+  lines := lines ++ hits
+  lines := lines.push s!"budget exhaustions: matches {(← timeoutStats.get) - timeouts0}; \
+    shape keys {(← keyTimeoutStats.get) - keyTimeouts0}; instance syntheses \
+    {(← instTimeoutStats.get) - instTimeouts0}; theorems mined {(← mineTimeoutStats.get) - mineTimeouts0}"
+  let names := ((← mineTimeoutNames.get).extract mineNames0).qsort (·.toString < ·.toString)
+  for n in names do
+    lines := lines.push s!"  theorem not mined (budget exhausted): {n}"
+  return lines
+
+/-- `#mindmap_slice Mod.Prefix …` prints the slice report; `#mindmap_slice … to "file"` also
+writes it to a file. -/
+syntax (name := mindmapSlice) "#mindmap_slice " ident+ (" to " str)? : command
+
+@[command_elab mindmapSlice] def elabMindmapSlice : CommandElab := fun stx => do
+  let prefixes := stx[1].getArgs.map (·.getId)
+  let path? := if stx[2].getNumArgs > 0 then stx[2][1].isStrLit? else none
+  liftTermElabM do
+    let lines ← sliceReport prefixes
+    let text := "\n".intercalate lines.toList ++ "\n"
+    if let some p := path? then IO.FS.writeFile p text
+    logInfo text
+
+/-- `#mindmap_graph "file.json"` writes every single-hypothesis edge in scope whose hypothesis and
+conclusion are both principles, as a JSON array of `{from, to, witness}`. -/
+syntax (name := mindmapGraph) "#mindmap_graph " str : command
+
+@[command_elab mindmapGraph] def elabMindmapGraph : CommandElab := fun stx => do
+  let path := stx[1].isStrLit?.getD "graph.json"
+  liftTermElabM do
+    let princs ← allPrinciples
+    let which (e : Expr) (lps : List Name) : MetaM (Option String) := do
+      for (l, n) in princs do
+        let (P, Pps) ← principleStmt n
+        if ← stmtMatch e lps P Pps then return some l
+      return none
+    let mut rows : Array Json := #[]
+    for ed in ← mineEdges do
+      unless ed.hyps.size == 1 do continue
+      let some a ← which ed.hyps[0]! ed.lps | continue
+      let some b ← which ed.concl ed.lps | continue
+      if a == b then continue
+      rows := rows.push (Json.mkObj [("from", a), ("to", b), ("witness", edgeLabel ed)])
+    IO.FS.writeFile path ((Json.arr rows).pretty ++ "\n")
+    logInfo m!"wrote {rows.size} principle edges to {path}"
+
+end LeanMindMap

@@ -1,0 +1,15 @@
+{
+  "hash": "d7234bce72b2a07e",
+  "theorem": "LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt",
+  "from_statement": "eq_bot_or_bot_lt",
+  "from_module": "Mathlib.Order.BoundedOrder.Basic",
+  "to": "WLEM",
+  "axioms": [
+    "propext"
+  ],
+  "source": "misses/eq_bot_or_bot_lt.json",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}

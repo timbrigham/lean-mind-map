@@ -1,0 +1,15 @@
+{
+  "hash": "c77fb6883b3476f4",
+  "theorem": "LeanMindMapArrows.lem_of_lt_or_eq_of_le",
+  "from_statement": "lt_or_eq_of_le",
+  "from_module": "Mathlib.Order.Defs.PartialOrder",
+  "to": "LEM",
+  "axioms": [
+    "propext"
+  ],
+  "source": "misses/lt_or_eq_of_le.json",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}

@@ -1,0 +1,23 @@
+{
+  "statement": "WellFounded.has_min",
+  "module": "Mathlib.Order.WellFounded",
+  "environment": {
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "library": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679",
+    "slice": "Mathlib.Order",
+    "options": "defaults"
+  },
+  "got": "floor: search null (no path located in 18502 edges; depth <= 6, <= 200 statements); proof axioms [propext, Classical.choice, Quot.sound]",
+  "expected": {
+    "section": "floor",
+    "principle": "LEM"
+  },
+  "evidence": {
+    "kind": "lean-proof",
+    "lean": "theorem lem_of_has_min\n    (H : ∀ {α : Type} {r : α → α → Prop}, WellFounded r →\n      ∀ s : Set α, s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬ r x a) :\n    LeanMindMap.LEM := by\n  intro p\n  obtain ⟨m, hm, hmin⟩ := H Nat.lt_wfRel.wf {n | (n = 0 ∧ p) ∨ n = 1} ⟨1, Or.inr rfl⟩\n  cases hm with\n  | inl h => exact Or.inl h.2\n  | inr h =>\n    subst h\n    exact Or.inr fun hp => hmin 0 (Or.inl ⟨rfl, hp⟩) Nat.zero_lt_one",
+    "axioms": []
+  },
+  "cause": "No declaration in the slice states an implication from this statement to LEM: the library proves the statement classically and does not record the reverse reduction. The tool does not derive implications. Confirmed: with lem_of_has_min declared, #mindmap_price reports a kernel-checked floor LEM (statement specialized at universe 0).",
+  "submitted_by": "LeanMindMap maintainers; drafted by an AI assistant (Claude); proofs kernel-checked",
+  "resolved_by": "arrows/75ceb64a5178cbc3.lean"
+}

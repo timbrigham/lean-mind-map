@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lean-mind-map/separations/schema.json",
+  "title": "LeanMindMap cited non-implication",
+  "description": "One non-implication between two principles: 'from' does not imply 'to' over the stated base theory. Entries are citations, not proofs; the tool never derives a non-implication by itself.",
+  "type": "object",
+  "required": ["from", "to", "base", "citation", "located"],
+  "additionalProperties": false,
+  "properties": {
+    "from": {
+      "description": "Label of the principle that does NOT imply the other, as in LeanMindMap/Principles.lean (e.g. \"LLPO\").",
+      "type": "string"
+    },
+    "to": {
+      "description": "Label of the principle that is not implied (e.g. \"LPO\").",
+      "type": "string"
+    },
+    "base": {
+      "description": "The base theory over which the non-implication holds, as the source states it (e.g. \"BISH\", \"IZF\", \"HA^omega\").",
+      "type": "string"
+    },
+    "citation": {
+      "type": "object",
+      "required": ["authors", "title", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "authors": { "type": "string" },
+        "title": { "type": "string" },
+        "year": { "type": "integer" },
+        "venue": { "type": "string" },
+        "doi": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "located": {
+      "description": "Where in the source the separation is stated: theorem, section or page number. Required: an entry whose location was never read is not accepted.",
+      "type": "string"
+    },
+    "model": {
+      "description": "The model or method that witnesses the separation, if the source names one (e.g. a realizability or topological model).",
+      "type": "string"
+    },
+    "formalized": {
+      "description": "Name of a Lean declaration proving the separation, if one exists. Usually absent: separations are rarely provable inside the theory itself.",
+      "type": "string"
+    },
+    "submitted_by": {
+      "description": "Contributor handle, and whether an AI assistant drafted the entry (disclosure).",
+      "type": "string"
+    }
+  }
+}

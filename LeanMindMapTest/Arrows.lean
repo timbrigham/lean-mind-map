@@ -1,0 +1,27 @@
+import LeanMindMap
+
+/-! Every proved arrow between principles, with its axiom footprint locked by `#guard_msgs`.
+None uses `Classical.choice`. -/
+
+open LeanMindMap
+
+/-- info: 'LeanMindMap.wlem_of_lem' does not depend on any axioms -/
+#guard_msgs in #print axioms wlem_of_lem
+/-- info: 'LeanMindMap.lpo_of_lem' does not depend on any axioms -/
+#guard_msgs in #print axioms lpo_of_lem
+/-- info: 'LeanMindMap.wlpo_of_lpo' does not depend on any axioms -/
+#guard_msgs in #print axioms wlpo_of_lpo
+/-- info: 'LeanMindMap.llpo_of_wlpo' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms llpo_of_wlpo
+/-- info: 'LeanMindMap.llpo_of_lpo' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms llpo_of_lpo
+/-- info: 'LeanMindMap.mp_of_lpo' does not depend on any axioms -/
+#guard_msgs in #print axioms mp_of_lpo
+/-- info: 'LeanMindMap.mp_of_lem' does not depend on any axioms -/
+#guard_msgs in #print axioms mp_of_lem
+/-- info: 'LeanMindMap.lpo_of_wlpo_of_mp' does not depend on any axioms -/
+#guard_msgs in #print axioms lpo_of_wlpo_of_mp
+/-- info: 'LeanMindMap.lpo_iff_wlpo_and_mp' does not depend on any axioms -/
+#guard_msgs in #print axioms lpo_iff_wlpo_and_mp
+/-- info: 'LeanMindMap.countableChoice_of_dependentChoice' does not depend on any axioms -/
+#guard_msgs in #print axioms countableChoice_of_dependentChoice

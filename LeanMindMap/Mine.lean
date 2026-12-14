@@ -1,0 +1,491 @@
+import Lean
+
+/-!
+# The miner
+
+Reads every theorem in scope as one or more implication edges `H₁ → … → Hₖ → C`, where the `Hᵢ`
+are hypotheses that no later part of the statement depends on. An `Iff` conclusion contributes
+an edge in each direction. Edges carry the name of the theorem that witnesses them.
+
+Also holds the registry of principles (built-in ones are added in `LeanMindMap.Price`, users add
+their own with `mindmap_principle`) and the search options.
+-/
+
+open Lean Meta
+
+namespace LeanMindMap
+
+/-- How an edge's witness is applied to its hypotheses. -/
+inductive EdgeKind where
+  /-- `thm h₁ … hₖ : C`. -/
+  | apply
+  /-- `Iff.mp (thm h₁ … hₖ₋₁) hₖ`. -/
+  | iffMp
+  /-- `Iff.mpr (thm h₁ … hₖ₋₁) hₖ`. -/
+  | iffMpr
+  deriving Inhabited, BEq, Repr
+
+/-- One implication mined from one theorem. `hyps` and `concl` are closed terms over the level
+parameters `lps` of the witness theorem `src`. -/
+structure Edge where
+  src : Name
+  lps : List Name
+  hyps : Array Expr
+  concl : Expr
+  kind : EdgeKind := .apply
+  /-- The witness term the hypotheses are applied to, over `lps`, when it is not the bare
+  constant `src`: the theorem applied to the types and instances it was instantiated at, or (for
+  an instantiation step of a searched statement) `fun h => h T …`. -/
+  head? : Option Expr := none
+  /-- The instantiation, e.g. `α := Nat`; empty for an edge read off a theorem as stated. -/
+  note : String := ""
+  deriving Inhabited
+
+/-- The `src` of an edge that instantiates a searched statement (no theorem witnesses it; the
+witness is `fun h => h T …`). -/
+def instantiateStep : Name := `LeanMindMap.«instantiated»
+
+/-- The witness term of an edge at universe levels `us` for its `lps`. -/
+def Edge.headTerm (ed : Edge) (us : List Level) : Expr :=
+  match ed.head? with
+  | some h => h.instantiateLevelParams ed.lps us
+  | none => mkConst ed.src us
+
+def EdgeKind.idx : EdgeKind → Nat
+  | .apply => 0
+  | .iffMp => 1
+  | .iffMpr => 2
+
+/-- A total order on the edges of distinct splits: by witness name, then kind, then arity, then
+instantiation. -/
+def Edge.lt (a b : Edge) : Bool :=
+  let sa := a.src.toString
+  let sb := b.src.toString
+  if sa != sb then sa < sb
+  else if a.kind.idx != b.kind.idx then a.kind.idx < b.kind.idx
+  else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
+  else a.note < b.note
+
+register_option mindmap.maxDepth : Nat := {
+  defValue := 6
+  descr := "LeanMindMap: the longest chain of implications searched, in edges" }
+
+register_option mindmap.maxNodes : Nat := {
+  defValue := 200
+  descr := "LeanMindMap: the most distinct statements visited by one search direction" }
+
+/-- User-registered principles: `(label, declaration)`. -/
+initialize principleExt : SimplePersistentEnvExtension (String × Name) (Array (String × Name)) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := Array.push
+    addImportedFn := fun as => as.foldl (· ++ ·) #[] }
+
+/-- The module a constant comes from; `none` for the module being elaborated. -/
+def moduleOf? (env : Environment) (n : Name) : Option Name :=
+  (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
+
+/-- Module roots that are never mined unless asked for by prefix: the toolchain itself. -/
+def toolchainRoots : List Name := [`Init, `Lean, `Std, `Lake]
+
+/-- The tool's own modules that are always mined: the principles and the arrows between them.
+The rest of `LeanMindMap` is the tool's implementation, and is never mined. -/
+def alwaysMined : List Name := [`LeanMindMap.Principles, `LeanMindMap.Arrows]
+
+/-- Whether module `m` (or the current module, `none`) is in scope. The current module and
+`alwaysMined` are always in scope. With no prefixes, every module outside the toolchain and the
+tool's implementation is in scope; otherwise exactly the modules named by one of the prefixes. -/
+def moduleInScope (prefixes : Array Name) : Option Name → Bool
+  | none => true
+  | some m =>
+    alwaysMined.contains m ||
+      (if prefixes.isEmpty then
+         !toolchainRoots.contains m.getRoot && !Name.isPrefixOf `LeanMindMap m
+       else prefixes.any (·.isPrefixOf m))
+
+/-- Whether constant `n` is in the mining scope (see `moduleInScope`). -/
+def inScope (env : Environment) (prefixes : Array Name) (n : Name) : Bool :=
+  moduleInScope prefixes (moduleOf? env n)
+
+register_option mindmap.matchHeartbeats : Nat := {
+  defValue := 20000
+  descr := "LeanMindMap: heartbeat budget (in thousands, like maxHeartbeats) for ONE statement \
+    match or shape key. A match that exhausts it is counted and reported, never hidden" }
+
+register_option mindmap.index : Bool := {
+  defValue := true
+  descr := "LeanMindMap: pre-filter candidate edges by shape key before definitional matching \
+    (false: try every edge, the reference path)" }
+
+/-- Statement matches that exhausted their budget. Each one may hide a true match. -/
+initialize timeoutStats : IO.Ref Nat ← IO.mkRef 0
+/-- Shape keys that exhausted their budget. Each falls back to the wildcard, which hides nothing. -/
+initialize keyTimeoutStats : IO.Ref Nat ← IO.mkRef 0
+
+/-- Run `x` under its own heartbeat budget. Exhausting it gives `none` and bumps `counter`; it does
+not abort the whole report. Interrupts and ordinary errors propagate. -/
+def withBudget {α : Type} (counter : IO.Ref Nat) (x : MetaM α) : MetaM (Option α) := do
+  let hb := mindmap.matchHeartbeats.get (← getOptions)
+  tryCatchRuntimeEx
+    (withCurrHeartbeats <|
+      withTheReader Core.Context
+        (fun c => { c with toCold := { c.toCold with maxHeartbeats := hb * 1000 } })
+        (some <$> x))
+    (fun ex => do
+      if ex.isRuntime && !ex.isInterrupt then
+        counter.modify (· + 1)
+        return none
+      throw ex)
+
+
+/-- Every split of a statement `ty` (over level parameters `lps`) into non-dependent hypotheses and
+a conclusion, as edges witnessed by `src` (or by `head?` applied to the hypotheses). -/
+def splitEdges (n : Name) (lps : List Name) (ty : Expr) (head? : Option Expr := none)
+    (note : String := "") : MetaM (Array Edge) :=
+  forallTelescope ty fun xs body => do
+    let mut acc : Array Edge := #[]
+    for k in [0:xs.size + 1] do
+      let pre := xs.extract 0 k
+      let rest := xs.extract k xs.size
+      let concl ← mkForallFVars rest body
+      let isPre (f : FVarId) := pre.any (·.fvarId! == f)
+      if concl.hasAnyFVar isPre then continue
+      let mut ok := true
+      let mut hs : Array Expr := #[]
+      for x in pre do
+        let t ← inferType x
+        -- a binder over a type is not a hypothesis; data hypotheses (a function into `Bool`,
+        -- a subtype) are kept, since they can be supplied as arguments
+        if t.hasAnyFVar isPre || t.isSort then ok := false; break
+        hs := hs.push t
+      unless ok do continue
+      acc := acc.push { src := n, lps, hyps := hs, concl, head?, note }
+      if k == xs.size then
+        if let some (a, b) := body.iff? then
+          unless a.hasAnyFVar isPre || b.hasAnyFVar isPre do
+            acc := acc.push
+              { src := n, lps, hyps := hs.push a, concl := b, kind := .iffMp, head?, note }
+            acc := acc.push
+              { src := n, lps, hyps := hs.push b, concl := a, kind := .iffMpr, head?, note }
+    return acc
+
+/-- Every split of one theorem's statement, as stated. -/
+def edgesOf (n : Name) (ci : ConstantInfo) : MetaM (Array Edge) :=
+  splitEdges n ci.levelParams ci.type
+
+/-! ## Instantiation at concrete types
+
+A theorem that first quantifies over a type, `∀ {α : Type u} [inst : C α], …`, has no split into
+closed hypotheses. It is instantiated ON DEMAND at the types the principles mention (`Prop`,
+`Bool`, `Nat`, `Nat → Bool`, and the closed types in the registered principles' statements), with
+its instance arguments synthesized. Each instance is a separate edge, labelled with its
+instantiation; an answer through it holds for that instance only. Its witness is the theorem
+applied to the types and instances, and the base-axiom rule applies to that whole term (an
+instance can use `Classical.choice` even when the theorem does not). -/
+
+register_option mindmap.instantiate : Bool := {
+  defValue := true
+  descr := "LeanMindMap: instantiate type-quantified theorems and statements at the principles' \
+    types (Prop, Bool, Nat, Nat → Bool, and those in registered principles)" }
+
+/-- Instance syntheses that exhausted their budget during instantiation. -/
+initialize instTimeoutStats : IO.Ref Nat ← IO.mkRef 0
+/-- Theorems whose mining (as stated and instantiated) exhausted its budget; they give no edge. -/
+initialize mineTimeoutStats : IO.Ref Nat ← IO.mkRef 0
+/-- Their names, so a report can list them. -/
+initialize mineTimeoutNames : IO.Ref (Array Name) ← IO.mkRef #[]
+
+/-- Run a whole tool command without the global heartbeat limit. Every unit of work inside it
+(one theorem mined, one match, one shape key, one synthesis) runs under its own budget, which is
+counted and reported when exhausted. Under the global limit, the sum over a large library
+aborted the command (egression_slice_commandHeartbeats). -/
+def withPerStepBudgets {α : Type} (x : MetaM α) : MetaM α :=
+  withTheReader Core.Context
+    (fun c => { c with toCold := { c.toCold with maxHeartbeats := 0 } }) x
+
+/-- One instantiation of the leading type binders of a statement. -/
+structure Inst where
+  /-- Values of the statement's original level parameters, over `lps`. -/
+  levels : List Level
+  /-- Level parameters still free in the instance. -/
+  lps : List Name
+  /-- The types and instance arguments supplied, in binder order. -/
+  args : Array Expr
+  /-- The statement that remains. -/
+  ty : Expr
+  /-- E.g. `α := Nat`. -/
+  note : String
+  deriving Inhabited
+
+/-- The instantiations of the LEADING type binders of `ty` (at most three of them, interleaved
+instance binders synthesized) at each of `types`, up to `maxInst` combinations. A binder over
+propositions (`p : Prop`) is never instantiated: no candidate type has type `Prop`. -/
+def leadingInstances (ty : Expr) (lps : List Name) (types : Array Expr) (maxInst : Nat := 32) :
+    MetaM (Array Inst) := withNewMCtxDepth do
+  let us ← mkFreshLevelMVars lps.length
+  let out ← IO.mkRef (#[] : Array Inst)
+  let finish (t : Expr) (args : Array Expr) (notes : Array String) : MetaM Unit := do
+    let t ← instantiateMVars t
+    let args ← args.mapM instantiateMVars
+    -- an unconstrained level stays a parameter; any other leftover level metavariable becomes 0
+    let mut free : List Name := []
+    let mut subst : List (LMVarId × Name) := []
+    for (u, p) in us.zip lps do
+      if !(← isLevelMVarAssigned u.mvarId!) then
+        free := free ++ [p]
+        subst := subst ++ [(u.mvarId!, p)]
+    let fix (e : Expr) : Expr := e.replaceLevel fun l => match l with
+      | .mvar m => some ((subst.lookup m).map Level.param |>.getD .zero)
+      | _ => none
+    let levels ← us.mapM fun u => do
+      return (fix (mkSort (← instantiateLevelMVars u))).sortLevel!
+    out.modify (·.push { levels, lps := free, args := args.map fix, ty := fix t,
+                         note := ", ".intercalate notes.toList })
+  let rec go (fuel : Nat) (t : Expr) (args : Array Expr) (notes : Array String) (nTypes : Nat) :
+      MetaM Unit := do
+    if (← out.get).size ≥ maxInst then return
+    match fuel, t with
+    | 0, _ => return
+    | fuel + 1, .forallE nm dom body bi =>
+      let dom ← instantiateMVars dom
+      -- a binder over types (`Sort u`, `u` not literally zero); `p : Prop` ranges over propositions
+      let overTypes := match dom with
+        | .sort l => !l.isZero
+        | _ => false
+      if overTypes && nTypes < 3 then
+        for T in types do
+          let s ← saveState
+          let ok ← try isDefEq (← inferType T) dom catch _ => pure false
+          if ok then
+            let note := s!"{nm} := {← ppExpr T}"
+            go fuel (body.instantiate1 T) (args.push T) (notes.push note) (nTypes + 1)
+          s.restore
+        return
+      if bi.isInstImplicit && nTypes > 0 then
+        let r ← withBudget instTimeoutStats (try synthInstance? dom catch _ => pure none)
+        let some (some inst) := r | return
+        go fuel (body.instantiate1 inst) (args.push inst) notes nTypes
+        return
+      if nTypes > 0 then finish t args notes
+    | _, _ => if nTypes > 0 then finish t args notes
+  let ty0 := ty.instantiateLevelParams lps us
+  go 16 (← whnfD ty0) #[] #[] 0
+  out.get
+
+/-- Edges of a type-quantified theorem at each instantiation, including the outright proof of each
+instance (with no hypotheses), which lets a statement be found to imply a principle through one of
+its instances. -/
+def instEdgesOf (n : Name) (ci : ConstantInfo) (types : Array Expr) : MetaM (Array Edge) := do
+  let mut acc : Array Edge := #[]
+  for i in ← leadingInstances ci.type ci.levelParams types do
+    let head := mkAppN (mkConst n i.levels) i.args
+    acc := acc ++ (← splitEdges n i.lps i.ty (some head) i.note)
+  return acc
+
+register_option mindmap.scanByModule : Bool := {
+  defValue := true
+  descr := "LeanMindMap: enumerate constants module by module, skipping out-of-scope modules \
+    before looking at any constant (false: walk the whole constant table, then filter)" }
+
+register_option mindmap.profile : Bool := {
+  defValue := false
+  descr := "LeanMindMap: print per-stage timings with each price report" }
+
+/-- Counters for profiling: `(calls, nanoseconds)`. -/
+initialize matchStats : IO.Ref (Nat × Nat) ← IO.mkRef (0, 0)
+initialize kernelStats : IO.Ref (Nat × Nat) ← IO.mkRef (0, 0)
+
+/-- What one mining pass looked at. -/
+structure MineStats where
+  /-- Constants enumerated. -/
+  visited : Nat := 0
+  /-- Theorems in scope whose statements were inspected. -/
+  inspected : Nat := 0
+  edges : Nat := 0
+  /-- Of `edges`, those read off an instantiation of a type-quantified theorem. -/
+  instantiated : Nat := 0
+  deriving Inhabited, Repr
+
+/-- Mine every theorem in scope, with statistics. With `types` non-empty (and
+`mindmap.instantiate` on), type-quantified theorems are also instantiated at them. -/
+def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
+    MetaM (Array Edge × MineStats) := do
+  let env ← getEnv
+  let inst := !types.isEmpty && mindmap.instantiate.get (← getOptions)
+  let mut out : Array Edge := #[]
+  let mut st : MineStats := {}
+  let mut nInst := 0
+  let mut cands : Array (Name × ConstantInfo) := #[]
+  if mindmap.scanByModule.get (← getOptions) then
+    -- skip whole modules before touching any constant
+    for i in [0:env.header.moduleNames.size] do
+      unless moduleInScope prefixes (some env.header.moduleNames[i]!) do continue
+      for n in env.header.moduleData[i]!.constNames do
+        if let some ci := env.find? n then cands := cands.push (n, ci)
+    cands := env.constants.foldStage2 (fun acc n ci => acc.push (n, ci)) cands
+  else
+    for (n, ci) in env.constants.toList do
+      if inScope env prefixes n then cands := cands.push (n, ci)
+      else st := { st with visited := st.visited + 1 }
+  for (n, ci) in cands do
+    st := { st with visited := st.visited + 1 }
+    let .thmInfo _ := ci | continue
+    if n.isInternal then continue
+    st := { st with inspected := st.inspected + 1 }
+    -- each theorem under its own budget: one pathological statement cannot exhaust the command
+    let r ← withBudget mineTimeoutStats do
+      let base ← try edgesOf n ci catch _ => pure #[]
+      let es ← if inst then (try instEdgesOf n ci types catch _ => pure #[]) else pure #[]
+      return (base, es)
+    if r.isNone then mineTimeoutNames.modify (·.push n)
+    let (base, es) := r.getD (#[], #[])
+    nInst := nInst + es.size
+    out := out ++ base ++ es
+  -- a fixed order, so the chain the search reports never depends on how constants were enumerated
+  let sorted := out.qsort Edge.lt
+  return (sorted, { st with edges := sorted.size, instantiated := nInst })
+
+/-- Mine every theorem in scope. -/
+def mineEdges (prefixes : Array Name := #[]) (types : Array Expr := #[]) : MetaM (Array Edge) :=
+  return (← mineEdgesStats prefixes types).1
+
+/-- Two closed statements are definitionally equal (default transparency), each read at fresh
+universe levels. A match that exhausts its budget counts as no match AND is recorded in
+`timeoutStats`, which the report prints. -/
+def stmtMatch (a : Expr) (aps : List Name) (b : Expr) (bps : List Name) : MetaM Bool := do
+  let t0 ← IO.monoNanosNow
+  let r ← withBudget timeoutStats <| withNewMCtxDepth do
+    let la ← mkFreshLevelMVars aps.length
+    let lb ← mkFreshLevelMVars bps.length
+    try
+      withTransparency .default <|
+        isDefEq (a.instantiateLevelParams aps la) (b.instantiateLevelParams bps lb)
+    catch _ => pure false
+  let t1 ← IO.monoNanosNow
+  matchStats.modify fun (c, t) => (c + 1, t + (t1 - t0))
+  return r.getD false
+
+/-- The wildcard shape key: compatible with every key. -/
+def wildKey : String := "*"
+
+/-- A coarse shape of a closed statement, meant to be preserved by definitional equality at
+default transparency: the number of binders after reducing every binder telescope, and the head of
+the weak-head-normal body (a constant, a bound variable by position, or a sort). Anything else,
+or a key whose computation fails or runs out of budget, is the wildcard. Used only to SKIP
+definitional matching for pairs with different keys; whether that never skips a true match is
+checked by running the index-free reference path and comparing reports. -/
+def shapeKey (e : Expr) (lps : List Name) : MetaM String := do
+  let r ← withBudget keyTimeoutStats <| withTransparency .default do
+    let e := e.instantiateLevelParams lps (lps.map fun _ => .zero)
+    forallTelescopeReducing e fun xs body => do
+      let b ← whnfD body
+      match b.getAppFn with
+      | .const n _ => return s!"{xs.size}|{n}"
+      | .fvar f =>
+        match xs.findIdx? (·.fvarId! == f) with
+        | some i => return s!"{xs.size}|#{i}"
+        | none => return wildKey
+      | .sort _ => return s!"{xs.size}|sort"
+      | _ => return wildKey
+  return (r.getD wildKey)
+
+/-- `shapeKey`, with any ordinary error mapped to the wildcard. -/
+def shapeKeySafe (e : Expr) (lps : List Name) : MetaM String :=
+  try shapeKey e lps catch _ => pure wildKey
+
+/-- Two shape keys may belong to definitionally equal statements. -/
+def keysCompatible (a b : String) : Bool := a == wildKey || b == wildKey || a == b
+
+/-! ## Axiom footprints and the base set
+
+An edge is only as cheap as its witness. In a library where excluded middle is itself a theorem
+(proved from `Classical.choice`), an edge whose witness uses `Classical.choice` can make any
+statement imply excluded middle. Such edges are kept apart: by default an edge is used in a
+chain only when its witness's axioms lie within the BASE set. -/
+
+register_option mindmap.baseAxioms : String := {
+  defValue := "propext,Quot.sound"
+  descr := "LeanMindMap: comma-separated axioms an edge's witness may use and still count. \
+    Edges whose witness uses any other axiom (Classical.choice, sorryAx, a user axiom) are \
+    recorded as outside-base and never used in a chain" }
+
+register_option mindmap.allowOutsideBase : Bool := {
+  defValue := false
+  descr := "LeanMindMap: also use outside-base edges in chains (unsafe in a classical library: \
+    excluded middle becomes reachable from anything)" }
+
+/-- The base axioms from the options. -/
+def baseAxioms (opts : Options) : List Name :=
+  ((mindmap.baseAxioms.get opts).splitOn ",").filterMap fun s =>
+    let t := s.replace " " ""
+    if t.isEmpty then none else some t.toName
+
+/-- Memoized axiom footprints, by constant. A constant's meaning never changes once declared, so
+entries stay valid for the life of the process. -/
+initialize footprintMemo : IO.Ref (Std.HashMap Name (Array Name)) ← IO.mkRef {}
+
+/-- The constants a declaration's axiom footprint depends on, mirroring `collectAxioms`: the type
+and value, and for an inductive type the types of its constructors (inlined, so an inductive and
+its constructors do not form a cycle). -/
+def footprintRefs (ci : ConstantInfo) : Array Name :=
+  let base := ci.type.getUsedConstants ++ ((ci.value? true).map (·.getUsedConstants)).getD #[]
+  base
+
+/-- Axiom footprint of `c`, memoized. A dependency cycle (mutual inductives) is cut; a result
+computed across a cut is not memoized. Checked against `collectAxioms` by the test
+`expectFootprintAgrees`. -/
+partial def footprintGo (env : Environment) (onStack : Std.HashSet Name) (c : Name) :
+    StateT (Std.HashMap Name (Array Name)) IO (Array Name × Bool) := do
+  if let some r := (← get)[c]? then return (r, false)
+  if onStack.contains c then return (#[], true)
+  let some ci := env.find? c | return (#[], false)
+  let onStack := onStack.insert c
+  let mut acc : Array Name := if ci matches .axiomInfo _ then #[c] else #[]
+  let mut cut := false
+  let mut refs := footprintRefs ci
+  if let .inductInfo iv := ci then
+    for k in iv.ctors do
+      if let some cc := env.find? k then refs := refs ++ cc.type.getUsedConstants
+  for r in refs do
+    if r == c then continue
+    let (a, t) ← footprintGo env onStack r
+    cut := cut || t
+    for x in a do
+      unless acc.contains x do acc := acc.push x
+  unless cut do modify (·.insert c acc)
+  return (acc, cut)
+
+/-- Axiom footprint of a constant (memoized across calls). -/
+def footprint (c : Name) : MetaM (Array Name) := do
+  let env ← getEnv
+  let memo ← footprintMemo.get
+  let ((a, _), memo') ← (footprintGo env {} c).run memo
+  footprintMemo.set memo'
+  return a
+
+/-- Whether a witness counts under the base-axiom rule, and the axioms outside the base. -/
+def witnessStatus (c : Name) : MetaM (Bool × Array Name) := do
+  let opts ← getOptions
+  let base := baseAxioms opts
+  let outside := (← footprint c).filter (!base.contains ·)
+  return (outside.isEmpty || mindmap.allowOutsideBase.get opts, outside)
+
+/-- Axiom footprint of an edge's whole witness: the theorem, plus any types and synthesized
+instances it was instantiated at. -/
+def edgeFootprint (ed : Edge) : MetaM (Array Name) := do
+  match ed.head? with
+  | none => footprint ed.src
+  | some h =>
+    let mut acc : Array Name := #[]
+    for c in h.getUsedConstants do
+      for a in ← footprint c do
+        unless acc.contains a do acc := acc.push a
+    return acc
+
+/-- Whether an edge counts under the base-axiom rule, and its axioms outside the base. -/
+def edgeStatus (ed : Edge) : MetaM (Bool × Array Name) := do
+  let opts ← getOptions
+  let base := baseAxioms opts
+  let outside := (← edgeFootprint ed).filter (!base.contains ·)
+  return (outside.isEmpty || mindmap.allowOutsideBase.get opts, outside)
+
+end LeanMindMap

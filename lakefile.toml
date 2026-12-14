@@ -1,0 +1,9 @@
+name = "LeanMindMap"
+version = "0.0.1"
+defaultTargets = ["LeanMindMap", "LeanMindMapTest"]
+
+[[lean_lib]]
+name = "LeanMindMap"
+
+[[lean_lib]]
+name = "LeanMindMapTest"

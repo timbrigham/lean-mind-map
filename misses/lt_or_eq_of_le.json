@@ -1,0 +1,25 @@
+{
+  "statement": "lt_or_eq_of_le",
+  "module": "Mathlib.Order.Defs.PartialOrder",
+  "environment": {
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "library": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679",
+    "slice": "Mathlib.Order",
+    "options": "defaults"
+  },
+  "got": "floor: search null (no path located in 18502 edges; depth <= 6, <= 200 statements); proof axioms [propext, Classical.choice, Quot.sound]",
+  "expected": {
+    "section": "floor",
+    "principle": "LEM"
+  },
+  "evidence": {
+    "kind": "lean-proof",
+    "lean": "-- in the order on Prop, p ≤ True; splitting it decides p\ntheorem lem_of_lt_or_eq_of_le\n    (H : ∀ {α : Type} [PartialOrder α] {a b : α}, a ≤ b → a < b ∨ a = b) :\n    LeanMindMap.LEM := by\n  intro p\n  rcases H (α := Prop) (a := p) (b := True) (fun _ => trivial) with h | h\n  · exact Or.inr fun hp => h.2 fun _ => hp\n  · exact Or.inl (h ▸ trivial)",
+    "axioms": [
+      "propext"
+    ]
+  },
+  "cause": "No declaration in the slice states an implication from this statement to LEM: the library proves the statement classically and does not record the reverse reduction. The tool does not derive implications. Confirmed: with lem_of_lt_or_eq_of_le declared, #mindmap_price reports a kernel-checked floor LEM (statement specialized at universe 0).",
+  "submitted_by": "LeanMindMap maintainers; drafted by an AI assistant (Claude); proofs kernel-checked",
+  "resolved_by": "arrows/c77fb6883b3476f4.lean"
+}

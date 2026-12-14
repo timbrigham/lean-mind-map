@@ -1,0 +1,13 @@
+{
+  "hash": "0ec9946460d4334f",
+  "theorem": "LeanMindMapArrows.lem_of_wellFounded_iff_has_min",
+  "from_statement": "WellFounded.wellFounded_iff_has_min",
+  "from_module": "Mathlib.Order.WellFounded",
+  "to": "LEM",
+  "axioms": [],
+  "source": "misses/WellFounded.wellFounded_iff_has_min.json",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}

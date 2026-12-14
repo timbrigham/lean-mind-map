@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lean-mind-map/misses/schema.json",
+  "title": "LeanMindMap miss",
+  "description": "One case where a price report is wrong or incomplete: a search null where a chain exists, a chain that should not exist, or a bridge that fails to match. The expectation must be backed by a Lean proof (preferred) or a located citation.",
+  "type": "object",
+  "required": ["statement", "module", "environment", "got", "expected", "evidence", "submitted_by"],
+  "additionalProperties": false,
+  "properties": {
+    "statement": {
+      "description": "Fully qualified Lean name of the statement or theorem priced.",
+      "type": "string"
+    },
+    "module": { "description": "Module declaring it.", "type": "string" },
+    "environment": {
+      "type": "object",
+      "required": ["toolchain"],
+      "additionalProperties": false,
+      "properties": {
+        "toolchain": { "type": "string" },
+        "library": { "description": "Library and commit, e.g. \"mathlib 56a0058...\".", "type": "string" },
+        "slice": { "description": "Module prefixes mined, if the report was restricted.", "type": "string" },
+        "options": { "description": "Non-default mindmap.* options in force.", "type": "string" }
+      }
+    },
+    "got": {
+      "description": "What the report said, for the affected section (e.g. \"floor: search null\").",
+      "type": "string"
+    },
+    "expected": {
+      "type": "object",
+      "required": ["section", "principle"],
+      "additionalProperties": false,
+      "properties": {
+        "section": { "enum": ["floor", "upper", "exact", "no-chain", "bridge"] },
+        "principle": { "description": "Principle label, as in LeanMindMap/Principles.lean.", "type": "string" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["lean-proof", "citation"] },
+        "lean": { "description": "Lean source of the proof (statement as hypothesis, principle as conclusion, or the reverse).", "type": "string" },
+        "axioms": { "description": "#print axioms of that proof, as printed.", "type": "array", "items": { "type": "string" } },
+        "citation": { "description": "Authors, title, year, and the located theorem/section/page.", "type": "string" }
+      }
+    },
+    "cause": {
+      "description": "Why the tool missed it, if known (e.g. no edge in the library; a definitional mismatch the matcher does not see).",
+      "type": "string"
+    },
+    "resolved_by": {
+      "description": "Path of the arrow that resolves the miss, e.g. \"arrows/<hash>.lean\" (metadata in the sibling .json).",
+      "type": "string"
+    },
+    "submitted_by": {
+      "description": "Contributor handle, and whether an AI assistant drafted the entry (disclosure).",
+      "type": "string"
+    }
+  }
+}

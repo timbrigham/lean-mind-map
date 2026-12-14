@@ -1,0 +1,25 @@
+{
+  "statement": "eq_bot_or_bot_lt",
+  "module": "Mathlib.Order.BoundedOrder.Basic",
+  "environment": {
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "library": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679",
+    "slice": "Mathlib.Order",
+    "options": "defaults"
+  },
+  "got": "floor: search null (no path located in 18502 edges; depth <= 6, <= 200 statements); proof axioms [propext, Classical.choice, Quot.sound]",
+  "expected": {
+    "section": "floor",
+    "principle": "WLEM"
+  },
+  "evidence": {
+    "kind": "lean-proof",
+    "lean": "-- in the order on Prop, the least element is False: p = ⊥ refutes p, ⊥ < p refutes ¬p\ntheorem wlem_of_eq_bot_or_bot_lt\n    (H : ∀ {α : Type} [PartialOrder α] [OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a) :\n    LeanMindMap.WLEM := by\n  intro p\n  rcases H (α := Prop) p with h | h\n  · exact Or.inl fun hp => (h ▸ hp : (⊥ : Prop))\n  · exact Or.inr fun hn => h.2 fun hp => (hn hp).elim",
+    "axioms": [
+      "propext"
+    ]
+  },
+  "cause": "No declaration in the slice states an implication from this statement to WLEM: the library proves the statement classically and does not record the reverse reduction. The tool does not derive implications. Confirmed: with wlem_of_eq_bot_or_bot_lt declared, #mindmap_price reports a kernel-checked floor WLEM (statement specialized at universe 0).",
+  "submitted_by": "LeanMindMap maintainers; drafted by an AI assistant (Claude); proofs kernel-checked",
+  "resolved_by": "arrows/d7234bce72b2a07e.lean"
+}
