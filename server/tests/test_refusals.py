@@ -165,3 +165,27 @@ def test_elaborate_refuses(tools, text, reason):
 def test_unknown_identifier_is_an_error_not_sorry(tools):
     r = tools["elaborate"]("fooBarNotAThing = 1")
     assert r["ok"] is False and "Unknown identifier" in r["reason"], r
+
+
+# -- price and graph against the core's JSON entry points ------------------------------------
+
+def test_price_by_name_and_by_statement_agree(tools):
+    by_name = tools["price"](name="LeanMindMap.WLPO")
+    by_stmt = tools["price"](statement="∀ a : Nat → Bool, (∀ n, a n = false) ∨ ¬ ∀ n, a n = false")
+    assert by_name["lmm_schema"] == 1 and by_name["exact"] == ["WLPO"]
+    assert by_stmt["exact"] == ["WLPO"]
+
+
+def test_price_refuses_tactic_statement(tools):
+    with pytest.raises(Exception, match="byTactic"):
+        tools["price"](statement="by trivial")
+
+
+def test_price_refuses_bad_name(tools):
+    with pytest.raises(Exception, match="not a constant name"):
+        tools["price"](name="x; #eval 1")
+
+
+def test_graph_has_principles_and_separations(tools):
+    g = tools["graph"]()
+    assert g["lmm_schema"] == 1 and len(g["principles"]) >= 10 and g["separations"]
