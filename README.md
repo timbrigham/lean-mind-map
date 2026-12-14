@@ -211,12 +211,14 @@ repository's branch protection settings.
   auxiliary axiom that `native_decide` declares for its result. A test that needs an axiom or a
   `sorry` on purpose has to build it inside `withoutModifyingEnv`, as the controls in
   `LeanMindMapGuards.lean` do. Replay: every safe, non-partial constant is re-checked by the
-  kernel (constructors and recursors by comparison with the regenerated ones); unsafe and partial
-  constants are skipped, and no safe declaration can refer to them in the kernel. Each module is
-  replayed on top of its own imports (`Lean.Kernel.Environment.replay`), so a declaration that was
-  added with kernel checking switched off (`debug.skipKernelTC`) is rejected for real, not only by
-  the text scan. The count that the guard prints is of the constants actually replayed. The guard
-  also fails on any unsafe or partial constant declared in the core or the tests that is not on an
+  kernel (constructors and recursors by comparison with the regenerated ones); unsafe and partial constants are skipped, and no safe
+  declaration can refer to them in the kernel. All local modules are replayed in one pass, on top
+  of a single import of the toolchain's modules (`Lean.Kernel.Environment.replay`), so that memory
+  does not grow with the number of modules; a constant that refers to a name found neither in the
+  toolchain nor among the local constants is rejected, and a declaration that was added with
+  kernel checking switched off (`debug.skipKernelTC`) is rejected for real, not only by the text
+  scan. The count that the guard prints is of the constants actually replayed. The guard also
+  fails on any unsafe or partial constant declared in the core or the tests that is not on an
   explicit allow-list of names, and on a stale entry in that list; the list holds the compiler's
   `_unsafe_rec` companions of the `partial def`s, and the guard reports how many there are.
   `implemented_by` can still route compiled code to them, which only the text scan sees, and the

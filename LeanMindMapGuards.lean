@@ -18,9 +18,9 @@ unwalked. The guard lives outside both folders so that it can import everything 
 1. Axioms: no constant is an axiom declared there, and none depends on an axiom other than
    `propext`, `Classical.choice` and `Quot.sound` (so not `sorryAx`, and not the auxiliary axiom
    that a native-evaluation tactic declares for its result).
-2. Replay: every safe, non-partial constant is sent through the kernel again, each module on top
-   of its own imports (constructors and recursors are compared with the ones regenerated from
-   their inductive types). A declaration that was added with kernel checking switched off is
+2. Replay: every safe, non-partial constant is sent through the kernel again, all local modules in
+   one pass on top of a single import of the toolchain modules (constructors and recursors are
+   compared with the ones regenerated from their inductive types). A declaration that was added with kernel checking switched off is
    rejected. Unsafe and partial constants are skipped by the kernel replay, so the guard fails on
    any that is not in an explicit allow-list, which is reported by count.
 3. Coverage: every `.lean` file under `LeanMindMap/` and `LeanMindMapTest/` at any depth, and under
@@ -159,15 +159,20 @@ def kernelReplay (base : Environment) (consts : Array ConstantInfo) : IO Nat := 
   discard <| base.toKernelEnv.replay m
   return (consts.filter fun c => !c.isUnsafe && !c.isPartial).size
 
-/-- Replay every loaded module that is not the toolchain's, each on top of its own imports. Returns
-how many constants were actually sent through the kernel. -/
+/-- Replay the constants of every loaded module that is not the toolchain's, in one pass, on top of a
+single import of the toolchain's modules (one `importModules` call, whatever the number of local
+modules: an import per module held about 1.5 GB each and ran a Linux runner out of memory). A
+constant that mentions a name found neither in the toolchain nor among the local constants is
+rejected by the kernel. Returns how many constants were actually sent through the kernel. -/
 def replayScope (env : Environment) (flags : Array Bool) : IO Nat := do
-  let mut count := 0
+  let mut toolchain : Array Import := #[]
+  let mut consts : Array ConstantInfo := #[]
   for i in [0:env.header.moduleNames.size] do
-    if !flags[i]! then
-      let md := env.header.moduleData[i]!
-      count := count + (← kernelReplay (← importModules md.imports {} (trustLevel := 0)) md.constants)
-  return count
+    if flags[i]! then
+      toolchain := toolchain.push { module := env.header.moduleNames[i]! }
+    else
+      consts := consts ++ env.header.moduleData[i]!.constants
+  kernelReplay (← importModules toolchain {} (trustLevel := 0)) consts
 
 /-- The repository root: the nearest folder above this source file that holds `lakefile.toml`. -/
 def repoRoot : CoreM System.FilePath := do
