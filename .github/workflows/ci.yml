@@ -7,6 +7,13 @@ name: CI
 #   mathlib  contributed arrows against the pinned Mathlib: axiom allow-list, then the
 #            golden slice re-run. Needs a Mathlib build, so it runs after core passes.
 
+# `shell: bash` named explicitly makes GitHub run `bash -eo pipefail`. The unnamed default is
+# `bash -e`, with NO pipefail, so `lake build 2>&1 | tee build.log` exited with tee's 0: measured
+# 2026-12-14, run 49193343152 printed `error: build failed` in the core job and reported SUCCESS.
+defaults:
+  run:
+    shell: bash
+
 on:
   push:
     branches: [main]
