@@ -1,0 +1,19 @@
+{
+  "from": "MP",
+  "to": "FAN_D",
+  "base": "BISH, read informally as in Diener section 7.1, with RUSS taken as a model",
+  "citation": {
+    "authors": "Hannes Diener",
+    "title": "Constructive Reverse Mathematics",
+    "year": 2020,
+    "venue": "arXiv:1804.05495v3, version 1.3 (April 2020); originally a Habilitationsschrift, University of Siegen, 2018",
+    "url": "https://arxiv.org/abs/1804.05495v3"
+  },
+  "located": "Section 7.1, page 100: 'For example MP does not imply FAN_Δ, since the first one is true in RUSS, but the second one is false.'",
+  "model": "RUSS (Markov's recursive mathematics), in which a Kleene tree refutes FAN_Δ",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1804.05495v3 (printed page numbers)",
+  "conditions": [
+    "unique choice (a Bool-valued bar is equivalent to a decidable bar)"
+  ],
+  "notes": "FAN_D here is Diener's FAN_Δ: bar and uniform bar on page 50, 'every decidable bar is uniform' on page 51, with the same domain and quantifier order. The one encoding difference: LeanMindMap.FanD takes a Bool-valued bar, where Diener's bars are decidable in the sense 'x ∈ B or x ∉ B for every x'. Diener's form implies ours using only propext, but carrying this separation onto our FanD needs the converse (ours implies Diener's), which uses unique choice. So the entry applies to LeanMindMap.FanD only over a base with unique choice; whether RUSS as Diener uses it validates unique choice is not established here (no source in hand). Checked by an independent review against Diener pages 50 and 51."
+}

@@ -48,6 +48,11 @@
       "description": "Contributor handle, and whether an AI assistant drafted the entry (disclosure).",
       "type": "string"
     },
+    "conditions": {
+      "description": "Extra assumptions under which the separation carries to the principles as LeanMindMap states them (for example a choice principle needed to identify our form with the source's). Absent or empty means unconditional. The tool reports a conditional entry separately and never uses it unconditionally.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
     "notes": {
       "description": "Optional caveats a reader needs: for example where the source leaves the form of a principle unstated (real-number or sequential) and how that gap was closed, or a step the source asserts without proof.",
       "type": "string"
