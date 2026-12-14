@@ -1,0 +1,95 @@
+name: CI
+
+# Three jobs:
+#   content  fact files: names match content hashes, JSON matches each folder's schema
+#   core     lake build of the framework-free core and its tests (no Mathlib)
+#   mathlib  contributed arrows against the pinned Mathlib: axiom allow-list, then the
+#            golden slice re-run. Needs a Mathlib build, so it runs after core passes.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema
+      - run: python ci/check_content.py .
+
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan (toolchain comes from lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build core and tests
+        run: lake build 2>&1 | tee build.log
+      - name: No warnings
+        run: |
+          if grep -E "^(warning|.*: warning)" build.log; then
+            echo "the build printed warnings (the core is kept at 0)"; exit 1
+          fi
+
+  mathlib:
+    needs: [content, core]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Read the pinned Mathlib revision from the arrows
+        id: pin
+        run: |
+          revs=$(python3 -c "
+          import json, glob
+          r = {json.load(open(f))['requires'].split()[1] for f in glob.glob('repo/arrows/*.json')}
+          print(' '.join(sorted(r)))")
+          if [ "$(echo $revs | wc -w)" -ne 1 ]; then
+            echo "arrows must pin exactly one Mathlib revision, found: '$revs'"; exit 1
+          fi
+          echo "rev=$revs" >> "$GITHUB_OUTPUT"
+      - name: Environment project (Mathlib at the pin + this repository)
+        run: |
+          mkdir env && cp repo/lean-toolchain env/
+          cat > env/lakefile.toml <<EOF
+          name = "env"
+          [[require]]
+          name = "mathlib"
+          git = "https://github.com/leanprover-community/mathlib4"
+          rev = "${{ steps.pin.outputs.rev }}"
+          [[require]]
+          name = "LeanMindMap"
+          path = "../repo"
+          EOF
+          cd env && lake update && lake exe cache get && lake build LeanMindMap
+      - name: Axiom allow-list (propext, Quot.sound)
+        working-directory: env
+        run: lake env python3 ../repo/ci/check_axioms.py ../repo/arrows/*.lean
+      - name: Golden slice re-run
+        working-directory: env
+        shell: pwsh
+        run: |
+          $lp = (lake env printenv LEAN_PATH).Trim()
+          ../repo/LeanMindMapTest/golden/run-slice.ps1 -LeanPath $lp -MathlibRev ${{ steps.pin.outputs.rev }} -WorkDir $env:RUNNER_TEMP
