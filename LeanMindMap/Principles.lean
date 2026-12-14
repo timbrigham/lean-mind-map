@@ -6,8 +6,10 @@ playing the role of `1` and `false` the role of `0`.
 
 The forms of LEM, WLEM, LPO, WLPO, LLPO, Markov's principle, countable choice and dependent
 choice follow H. Diener, *Constructive Reverse Mathematics*, arXiv:1804.05495 (v3), sections 0.4,
-1.1 to 1.4 and 2.1. The decidable fan theorem and decidable bar induction are stated here in our
-own words, in their usual textbook shape; no source form is claimed for them.
+1.1 to 1.4 and 2.1. The decidable fan theorem follows Diener, section 3.3 (page 51), with bars
+and uniform bars as defined on page 50; decidable bar induction follows T. Kawai,
+arXiv:1808.04082, section 5.1 (page 12). Decidability of a bar is encoded as a `Bool`-valued
+predicate (see `FanD`).
 -/
 
 namespace LeanMindMap
@@ -44,17 +46,27 @@ def MP : Prop := ∀ a : Nat → Bool, ¬¬(∃ n, a n = true) → ∃ n, a n = 
 /-- The list of the first `n` terms of a sequence, `[a 0, …, a (n - 1)]`. -/
 def initSeg {β : Type} (a : Nat → β) (n : Nat) : List β := (List.range n).map a
 
-/-- **The decidable fan theorem (FAN for decidable bars).** Stated in our own words: if a
-decidable predicate `B` on finite binary words is a bar (every infinite binary sequence has an
-initial segment in `B`), then it is a uniform bar (one length bound `N` serves every sequence). -/
+/-- **The decidable fan theorem (FAN_Δ).** Every decidable bar is uniform: if a decidable
+predicate `B` on finite binary words is a bar (every infinite binary sequence has an initial
+segment in `B`), then it is a uniform bar (one length bound `N` serves every sequence).
+Diener, arXiv:1804.05495, section 3.3, page 51 ("FAN_Δ: every decidable bar is uniform"), with
+bar and uniform bar defined on page 50.
+
+Decidability is encoded as a `Bool`-valued predicate. That is equivalent to the reading
+"`x ∈ B ∨ x ∉ B` for every `x`" given unique choice: the principle with Diener's reading implies
+this one using only `propext` (take `B` to be the words where the predicate is `true`), and the
+converse must turn each `x ∈ B ∨ x ∉ B` into a `Bool`, which is unique choice. -/
 def FanD : Prop :=
   ∀ B : List Bool → Bool, (∀ a : Nat → Bool, ∃ n, B (initSeg a n) = true) →
     ∃ N, ∀ a : Nat → Bool, ∃ n, n ≤ N ∧ B (initSeg a n) = true
 
-/-- **Decidable bar induction (BI for decidable bars) on Baire space.** Stated in our own words:
-if a decidable predicate `B` on finite words of naturals is a bar, every word in `B` has property
-`Q`, and `Q` is inductive (a word has `Q` whenever all its one-step extensions do), then the empty
-word has `Q`. -/
+/-- **Decidable bar induction (BI_D) on Baire space.** If a decidable predicate `B` on finite
+words of naturals is a bar, every word in `B` has property `Q`, and `Q` is inductive (a word has
+`Q` whenever all its one-step extensions do), then the empty word has `Q`. T. Kawai,
+arXiv:1808.04082, section 5.1, page 12 (BI_D for a detachable bar, with no monotonicity
+hypothesis), definitions on page 4. Diener mentions bar induction only in passing
+(arXiv:1804.05495, section 8.2, page 116). Decidability is a `Bool`-valued predicate, as in
+`FanD`. -/
 def BarInductionD : Prop :=
   ∀ (B : List Nat → Bool) (Q : List Nat → Prop),
     (∀ a : Nat → Nat, ∃ n, B (initSeg a n) = true) →

@@ -1,5 +1,6 @@
 import LeanMindMap.Mine
 import LeanMindMap.Arrows
+import LeanMindMap.Separations
 
 /-!
 # `#mindmap_price`
@@ -8,7 +9,9 @@ import LeanMindMap.Arrows
 
 * the **floor**: principles `P` with a located chain `S → … → P`;
 * the **upper bounds**: principles `P` with a located chain `P → … → S`;
-* **exact**: a principle in both, where both composed proofs elaborated and passed the kernel.
+* **exact**: a principle in both, where both composed proofs elaborated and passed the kernel;
+* **separations**: cited non-implications from `separations/` (never kernel-checked), closed under
+  the kernel-checked arrows by two rules only (see `deriveSeparations`).
 
 Every chain is assembled into a proof term and sent to the kernel; an answer whose term fails is
 reported as failed, never as found. Every empty answer is a search null: it reports that no path
@@ -361,6 +364,213 @@ def answerLine (a : Answer) : MetaM MessageData := do
     return m!"  {a.label}: kernel-checked{spec}; chain axioms {ax}; composed term axioms {tax}; \
       chain: {chainLabel a.chain}"
 
+/-! ## Separations (cited, not kernel-checked)
+
+A cited entry says `X ↛ Z`: principle `X` does not imply principle `Z` (over the entry's base
+theory). Entries are closed under the kernel-checked arrows by exactly two rules:
+
+* **R1.** `X → Y` proved and `X ↛ Z` cited give `Y ↛ Z`. Sound: if `Y → Z` held, composing it with
+  `X → Y` would give `X → Z`, contradicting `X ↛ Z` (contrapositive of composition).
+* **R2.** `X ↛ Z` cited and `W → Z` proved give `X ↛ W`. Sound: if `X → W` held, composing it with
+  `W → Z` would give `X → Z`, contradicting `X ↛ Z` (contrapositive of composition).
+
+Arrows compose, so applying R1 and R2 repeatedly gives exactly the pairs `(Y, W)` with `X → … → Y`
+and `W → … → Z` for one cited `X ↛ Z`; each conclusion rests on ONE cited entry. A non-implication
+is never derived from anything else (never from a search null, never from a floor alone). The
+same two rules, with the statement `S` in place of a principle, give the report's conclusions:
+R1 through an upper bound `U → S`, and R2 through a floor principle `S → Z`. -/
+
+/-- Kernel-checked arrows from each principle: its floor (itself included, by the empty chain),
+keeping only answers that passed the kernel and did not specialize universes. -/
+def principleArrows (single : Array Edge) (idx : SearchIndex) (maxDepth maxNodes : Nat)
+    (types : Array Expr) : MetaM (Array (String × Array Answer)) := do
+  let mut out : Array (String × Array Answer) := #[]
+  for (l, pn) in ← allPrinciples do
+    let (P, Pps) ← principleStmt pn
+    let (nodes, _, es) ← search P Pps single idx true maxDepth maxNodes types
+    let as ← answers P Pps nodes es true
+    out := out.push (l, as.filter fun a => a.term?.isSome && a.spec.isEmpty)
+  return out
+
+/-- A non-implication `y ↛ w` between principles, from one cited entry. -/
+structure SepFact where
+  y : String
+  w : String
+  entry : Separation
+  /-- The kernel-checked chain `entry.src → … → y` used by R1 (empty when `y` is `entry.src`). -/
+  fwd : List Edge
+  /-- The kernel-checked chain `w → … → entry.tgt` used by R2 (empty when `w` is `entry.tgt`). -/
+  bwd : List Edge
+  deriving Inhabited
+
+/-- The fact is the cited entry itself, with no rule applied. -/
+def SepFact.isCited (f : SepFact) : Bool := f.y == f.entry.src && f.w == f.entry.tgt
+
+def SepFact.size (f : SepFact) : Nat := f.fwd.length + f.bwd.length
+
+def SepFact.provenance (f : SepFact) : String :=
+  let e := f.entry
+  s!"cited entry {e.id} ({e.src} does not imply {e.tgt}, {e.authors} {e.year}, see below)" ++
+    (if f.y == e.src then "" else s!"; R1 with {e.src} → {f.y} by {chainLabel f.fwd}") ++
+    (if f.w == e.tgt then "" else s!"; R2 with {f.w} → {e.tgt} by {chainLabel f.bwd}")
+
+/-- Close the cited entries under R1 and R2 (one entry per conclusion, the shortest chains kept).
+Throws on an entry whose labels are not principles, and on any conclusion `y ↛ w` that a
+kernel-checked chain `y → w` contradicts. -/
+def deriveSeparations (entries : Array Separation) (arrows : Array (String × Array Answer)) :
+    MetaM (Array SepFact) := do
+  let mut out : Array SepFact := #[]
+  for e in entries do
+    let some (_, fromX) := arrows.find? (·.1 == e.src)
+      | throwError "separations: {e.path}: \"from\" is {e.src}, which is not a principle label"
+    unless arrows.any (·.1 == e.tgt) do
+      throwError "separations: {e.path}: \"to\" is {e.tgt}, which is not a principle label"
+    for y in fromX do
+      for (wl, fromW) in arrows do
+        let some z := fromW.find? (·.label == e.tgt) | continue
+        let f : SepFact := { y := y.label, w := wl, entry := e, fwd := y.chain, bwd := z.chain }
+        match out.findIdx? (fun g => g.y == f.y && g.w == f.w) with
+        | none => out := out.push f
+        | some i => if f.size < out[i]!.size then out := out.set! i f
+  for f in out do
+    let some (_, fromY) := arrows.find? (·.1 == f.y) | continue
+    if let some a := fromY.find? (·.label == f.w) then
+      throwError "separations: CONFLICT: {f.y} does not imply {f.w} ({f.provenance}), but a \
+        kernel-checked chain proves {f.y} → {f.w}: {chainLabel a.chain}"
+  let labels := (← allPrinciples).map (·.1)
+  let pos (l : String) : Nat := (labels.findIdx? (· == l)).getD labels.size
+  return out.qsort fun a b => pos a.y < pos b.y || (pos a.y == pos b.y && pos a.w < pos b.w)
+
+/-- One conclusion about the statement. -/
+structure SepConclusion where
+  /-- The principle the statement does not imply (R1), or that does not imply it (R2). -/
+  other : String
+  /-- The upper bound (R1) or floor principle (R2) the conclusion goes through. -/
+  via : String
+  /-- The kernel-checked chain between `via` and the statement. -/
+  viaChain : List Edge
+  /-- Universe specialization of the statement in that chain, if any. -/
+  spec : List (Name × Level)
+  fact : SepFact
+  deriving Inhabited
+
+/-- The separations section of a price report. -/
+structure SepSection where
+  dir : String := ""
+  /-- `none`: the directory does not exist (distinct from a directory with no entries). -/
+  entries : Option (Array Separation) := none
+  facts : Array SepFact := #[]
+  /-- The statement does not imply `other` (R1 through an upper bound). -/
+  notImplies : Array SepConclusion := #[]
+  /-- `other` does not imply the statement (R2 through a floor principle). -/
+  notImpliedBy : Array SepConclusion := #[]
+  deriving Inhabited
+
+/-- Add `c` unless a conclusion about the same principle with chains no longer is present. On a
+tie, the shorter chain to the statement wins (a principle exact with the statement first). -/
+def addConclusion (xs : Array SepConclusion) (c : SepConclusion) : Array SepConclusion :=
+  let sz (c : SepConclusion) := c.viaChain.length + c.fact.size
+  match xs.findIdx? (·.other == c.other) with
+  | none => xs.push c
+  | some i =>
+    let d := xs[i]!
+    if sz c < sz d || (sz c == sz d && c.viaChain.length < d.viaChain.length) then xs.set! i c
+    else xs
+
+/-- Load the cited entries, close them under R1 and R2, and draw the statement's conclusions from
+its kernel-checked upper bounds (R1) and floor (R2). A floor principle's own separations are
+never carried to the statement: the statement may be stronger than its floor. -/
+def separationSection (floor upper : Array Answer) (single : Array Edge) (idx : SearchIndex)
+    (maxDepth maxNodes : Nat) (types : Array Expr) : MetaM SepSection := do
+  let dir := mindmap.separationsDir.get (← getOptions)
+  let some entries ← loadSeparations dir | return { dir }
+  if entries.isEmpty then return { dir, entries := some #[] }
+  let arrows ← principleArrows single idx maxDepth maxNodes types
+  let facts ← deriveSeparations entries arrows
+  let fl := floor.filter (·.term?.isSome)
+  let ul := upper.filter (·.term?.isSome)
+  let mut notImplies : Array SepConclusion := #[]
+  let mut notImpliedBy : Array SepConclusion := #[]
+  for u in ul do
+    for f in facts do
+      unless f.y == u.label do continue
+      if let some a := fl.find? fun a => a.label == f.w && a.spec == u.spec then
+        throwError "separations: CONFLICT: the statement does not imply {f.w} (R1 through {u.label}; \
+          {f.provenance}), but it is kernel-checked to imply it: {chainLabel a.chain}"
+      notImplies := addConclusion notImplies
+        { other := f.w, via := u.label, viaChain := u.chain, spec := u.spec, fact := f }
+  for z in fl do
+    for f in facts do
+      unless f.w == z.label do continue
+      if let some a := ul.find? fun a => a.label == f.y && a.spec == z.spec then
+        throwError "separations: CONFLICT: {f.y} does not imply the statement (R2 through \
+          {z.label}; {f.provenance}), but it is kernel-checked to imply it: {chainLabel a.chain}"
+      notImpliedBy := addConclusion notImpliedBy
+        { other := f.y, via := z.label, viaChain := z.chain, spec := z.spec, fact := f }
+  let labels := (← allPrinciples).map (·.1)
+  let pos (l : String) : Nat := (labels.findIdx? (· == l)).getD labels.size
+  return { dir, entries := some entries, facts,
+           notImplies := notImplies.qsort (pos ·.other < pos ·.other),
+           notImpliedBy := notImpliedBy.qsort (pos ·.other < pos ·.other) }
+
+/-- Upper bounds `B` with "the statement does not imply `B`": the statement is strictly below. -/
+def SepSection.strictlyBelow (s : SepSection) (upperLabels : Array String) : Array String :=
+  (s.notImplies.filter (upperLabels.contains ·.other)).map (·.other)
+
+/-- Floor principles `A` with "`A` does not imply the statement": the statement is strictly above. -/
+def SepSection.strictlyAbove (s : SepSection) (floorLabels : Array String) : Array String :=
+  (s.notImpliedBy.filter (floorLabels.contains ·.other)).map (·.other)
+
+def specNote (spec : List (Name × Level)) : String :=
+  if spec.isEmpty then "" else
+    s!" (for the statement specialized at {spec.map fun (p, l) => s!"{p} := {l}"})"
+
+/-- The rendered section, one line per string. -/
+def SepSection.lines (s : SepSection) (floorLabels upperLabels exact : Array String) :
+    Array String := Id.run do
+  let mut ls : Array String := #["separations (CITED, not kernel-checked):"]
+  let some entries := s.entries
+    | return ls.push s!"  not loaded: {s.dir} is not a directory (option mindmap.separationsDir); \
+        no separation is reported"
+  ls := ls.push s!"  {entries.size} cited entries in {s.dir}; {s.facts.size} non-implications \
+    between principles after closing under R1 (X → Y proved, X does not imply Z: Y does not \
+    imply Z) and R2 (X does not imply Z, W → Z proved: X does not imply W). Each conclusion rests \
+    on ONE cited entry, over that entry's base theory, plus kernel-checked chains"
+  ls := ls.push "  the statement does not imply (R1 through an upper bound U, since U → statement):"
+  if s.notImplies.isEmpty then ls := ls.push "    none derived (not evidence of an implication)"
+  for c in s.notImplies do
+    ls := ls.push s!"    {c.other}: R1 with {c.via} → statement by {chainLabel c.viaChain}\
+      {specNote c.spec}; {c.via} does not imply {c.other}: {c.fact.provenance}"
+  ls := ls.push "  principles that do not imply the statement (R2 through a floor principle Z, \
+    since statement → Z):"
+  if s.notImpliedBy.isEmpty then ls := ls.push "    none derived (not evidence of an implication)"
+  for c in s.notImpliedBy do
+    ls := ls.push s!"    {c.other}: R2 with statement → {c.via} by {chainLabel c.viaChain}\
+      {specNote c.spec}; {c.other} does not imply {c.via}: {c.fact.provenance}"
+  let below := s.strictlyBelow upperLabels
+  let above := s.strictlyAbove floorLabels
+  ls := ls.push s!"  strictly below upper bounds {below.toList}; strictly above floor principles \
+    {above.toList}"
+  for a in above do
+    for b in below do
+      ls := ls.push s!"  strictly between {a} and {b}"
+  for p in exact do
+    ls := ls.push s!"  exact at {p}: {p} is an upper bound and in the floor, so {p}'s separations \
+      are the statement's (listed above)"
+  ls := ls.push "  never used: a floor principle's own separations (the statement may be stronger \
+    than its floor)"
+  let mut used : Array Separation := #[]
+  for c in s.notImplies ++ s.notImpliedBy do
+    unless used.any (·.id == c.fact.entry.id) do used := used.push c.fact.entry
+  unless used.isEmpty do
+    ls := ls.push "  cited entries used:"
+    for e in used.qsort (·.id < ·.id) do
+      let venue := (e.venue.map (", " ++ ·)).getD ""
+      let notes := (e.notes.map (" NOTES: " ++ ·)).getD ""
+      ls := ls.push s!"    {e.id}: {e.src} does not imply {e.tgt}; base: {e.base}; {e.authors}, \
+        {e.title} ({e.year}){venue}; located: {e.located}{notes}"
+  return ls
+
 /-- Everything `#mindmap_price` computes, before rendering. -/
 structure PriceResult where
   stmt : Expr
@@ -388,6 +598,8 @@ structure PriceResult where
   /-- Edges that matched during the search but were not traversed because their witness uses
   axioms outside the base set; each with those axioms. -/
   outsideBase : Array (String × Array Name) := #[]
+  /-- Cited separations and what R1 and R2 give for the statement. -/
+  seps : SepSection := {}
   stages : Array StageTime := #[]
 
 /-- Labels of the answers whose composed proof passed the kernel. -/
@@ -517,12 +729,14 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
         return !(proof?.any fun p => (toString n).startsWith (toString p ++ " (instantiated"))
       out := out.push (i.note, fl, ul, pr)
     return out
+  let (seps, tSep) ← timed "g. separations (cited)"
+    (separationSection floor upper single idx maxDepth maxNodes types)
   let timeouts := (← timeoutStats.get) - timeouts0 + ((← mineTimeoutStats.get) - mine0) +
     ((← instTimeoutStats.get) - inst0)
   return { stmt := S, nEdges := edges.size, maxDepth, maxNodes, fwdSize := fwd.size,
            bwdSize := bwd.size, floor, upper, exact, exactNotes, condFloor, condUpper, proofs,
-           mineStats, timeouts, outsideBase, instances,
-           stages := #[tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst] }
+           mineStats, timeouts, outsideBase, instances, seps,
+           stages := #[tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst, tSep] }
 
 /-- Render a result. Every empty section is labelled a search null. -/
 def PriceResult.render (r : PriceResult) : MetaM MessageData := do
@@ -550,7 +764,8 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
       MessageData.joinSep (r.instances.toList.map fun (note, fl, ul, pr) =>
         m!"  {note}: floor {fl}; upper bounds {ul}; outright proofs \
           {pr.toList.map fun (n, ax) => m!"{n} {ax}"}") "\n" ++ "\n") ++
-    m!"base axioms: {baseAxioms (← getOptions)}" ++
+    m!"{"\n".intercalate (r.seps.lines r.floorLabels r.upperLabels r.exact).toList}\n" ++
+    m!"base axioms:{baseAxioms (← getOptions)}" ++
     (if mindmap.allowOutsideBase.get (← getOptions) then m!" (outside-base edges ALLOWED)" else m!"") ++
     (if r.outsideBase.isEmpty then m!"; no matched edge was outside the base\n" else
       m!"; matched edges NOT used (witness outside the base):\n" ++
@@ -737,5 +952,99 @@ syntax (name := mindmapGraph) "#mindmap_graph " str : command
       rows := rows.push (Json.mkObj [("from", a), ("to", b), ("witness", edgeLabel ed)])
     IO.FS.writeFile path ((Json.arr rows).pretty ++ "\n")
     logInfo m!"wrote {rows.size} principle edges to {path}"
+
+/-! ## The principle graph as JSON, for CI
+
+Deterministic: object keys are sorted (Lean's `Json` objects are sorted maps), arrays follow the
+principle registry order and file-name order, and no timestamp, timing or path outside the
+repository appears. Separations are labelled CITED; none is kernel-checked. -/
+
+def separationJson (e : Separation) : Json :=
+  Json.mkObj <| [("id", Json.str e.id), ("file", Json.str (e.id ++ ".json")),
+    ("from", Json.str e.src), ("to", Json.str e.tgt), ("base", Json.str e.base),
+    ("located", Json.str e.located), ("status", Json.str "cited, not kernel-checked"),
+    ("citation", Json.mkObj <| [("authors", Json.str e.authors), ("title", Json.str e.title),
+      ("year", (e.year : Json))] ++ (e.venue.toList.map fun v => ("venue", Json.str v)))] ++
+    (e.notes.toList.map fun n => ("notes", Json.str n))
+
+def chainJson (chain : List Edge) : Json := Json.arr (chain.toArray.map (Json.str ∘ edgeLabel))
+
+def namesJson (ns : List Name) : Json := Json.arr (ns.toArray.map (Json.str ∘ toString))
+
+/-- The principles, every kernel-checked arrow between them (with the witnesses of its chain and
+their axioms), and the cited separations with those derived by R1 and R2. -/
+def principleGraphJson (prefixes : Array Name := #[]) : MetaM Json := withPerStepBudgets do
+  let opts ← getOptions
+  let maxDepth := mindmap.maxDepth.get opts
+  let maxNodes := mindmap.maxNodes.get opts
+  let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
+  let edges ← mineEdges prefixes types
+  let single := edges.filter (·.hyps.size == 1)
+  let idx ← buildIndex single (mindmap.index.get opts)
+  let arrows ← principleArrows single idx maxDepth maxNodes types
+  let principles := (← allPrinciples).map fun (l, n) =>
+    Json.mkObj [("label", Json.str l), ("decl", Json.str (toString n))]
+  let mut arrowRows : Array Json := #[]
+  for (x, as) in arrows do
+    for a in as do
+      if a.label == x then continue
+      let some t := a.term? | continue
+      arrowRows := arrowRows.push <| Json.mkObj [("from", Json.str x), ("to", Json.str a.label),
+        ("chain", chainJson a.chain), ("witness_axioms", namesJson (← chainAxioms a.chain)),
+        ("term_axioms", namesJson (← termFootprint t)), ("status", Json.str "kernel-checked")]
+  let dir := mindmap.separationsDir.get opts
+  let sepJ ← match ← loadSeparations dir with
+    | none => pure <| Json.mkObj [("loaded", Json.bool false)]
+    | some entries => do
+      let facts ← deriveSeparations entries arrows
+      let rows := facts.map fun f =>
+        let rule := (if f.y == f.entry.src then [] else ["R1"]) ++
+          (if f.w == f.entry.tgt then [] else ["R2"])
+        Json.mkObj [("from", Json.str f.y), ("to", Json.str f.w), ("entry", Json.str f.entry.id),
+          ("status", Json.str (if f.isCited then "cited, not kernel-checked"
+            else "derived from a cited entry by R1/R2, not kernel-checked")),
+          ("rules", Json.arr (rule.toArray.map Json.str)),
+          ("r1_chain", chainJson f.fwd), ("r2_chain", chainJson f.bwd)]
+      pure <| Json.mkObj [("loaded", Json.bool true),
+        ("entries", Json.arr (entries.map separationJson)), ("non_implications", Json.arr rows)]
+  return Json.mkObj [
+    ("search_bounds", Json.mkObj [("max_depth", (maxDepth : Json)), ("max_nodes", (maxNodes : Json))]),
+    ("base_axioms", namesJson (baseAxioms opts)),
+    ("scope", Json.arr (prefixes.map (Json.str ∘ toString))),
+    ("principles", Json.arr principles), ("arrows", Json.arr arrowRows),
+    ("separations", sepJ)]
+
+/-- JSON text with object keys in ascending order, one key or element per line, two-space indent
+(`Json.pretty` lists keys in descending order, and `Json.compress` puts all on one line). -/
+partial def jsonSortedText (j : Json) (ind : String := "") : String :=
+  let ind' := ind ++ "  "
+  match j with
+  | .arr xs =>
+    if xs.isEmpty then "[]" else
+      "[\n" ++ ",\n".intercalate (xs.toList.map fun x => ind' ++ jsonSortedText x ind') ++
+        "\n" ++ ind ++ "]"
+  | .obj kvs =>
+    let fs := jsonFields kvs
+    if fs.isEmpty then "{}" else
+      "{\n" ++ ",\n".intercalate (fs.toList.map fun (k, v) =>
+        ind' ++ (Json.str k).compress ++ ": " ++ jsonSortedText v ind') ++ "\n" ++ ind ++ "}"
+  | x => x.compress
+
+/-- Write `principleGraphJson prefixes` to `path` (`jsonSortedText`, with a final newline). -/
+def writePrincipleGraph (path : System.FilePath) (prefixes : Array Name := #[]) : MetaM Unit := do
+  let j ← principleGraphJson prefixes
+  IO.FS.writeFile path (jsonSortedText j ++ "\n")
+
+/-- `#mindmap_graph_json "file.json"` (optionally `in Mod.Prefix …`) writes the principle graph:
+principles, kernel-checked arrows, cited and derived separations. -/
+syntax (name := mindmapGraphJson) "#mindmap_graph_json " str (" in " ident+)? : command
+
+@[command_elab mindmapGraphJson] def elabMindmapGraphJson : CommandElab := fun stx => do
+  let path := stx[1].isStrLit?.getD "principles.json"
+  let prefixes : Array Name :=
+    if stx[2].getNumArgs > 0 then stx[2][1].getArgs.map (·.getId) else #[]
+  liftTermElabM do
+    writePrincipleGraph path prefixes
+    logInfo m!"wrote the principle graph to {path}"
 
 end LeanMindMap

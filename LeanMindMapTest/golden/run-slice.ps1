@@ -14,25 +14,36 @@
   or an improvement to be accepted with -Update and explained in the pull request.
 
 .PARAMETER LeanPath
-  LEAN_PATH entries (semicolon-separated) for this repository's build and a Mathlib build at the
-  same toolchain, with Mathlib's own dependencies.
+  LEAN_PATH entries for this repository's build and a Mathlib build at the same toolchain, with
+  Mathlib's own dependencies, separated by the platform's path separator (";" on Windows, ":" on
+  Linux and macOS).
 
 .PARAMETER MathlibRev
   The Mathlib commit the LeanPath build is at; written into the header.
 
+.PARAMETER GraphDir
+  Optional. When given, the driver also writes the principle graph over the slice's scope
+  (principles, kernel-checked arrows, cited and derived separations) to
+  <GraphDir>/slice-<Slice>.json: deterministic, sorted keys, no absolute paths.
+
 .EXAMPLE
   ./run-slice.ps1 -LeanPath $lp -MathlibRev 56a005855ea17e0b0958f73ec801ae140b0a1679
+
+.NOTES
+  Runs under Windows PowerShell 5.1 and under pwsh on Linux: every path is built with Join-Path,
+  and LEAN_PATH with [IO.Path]::PathSeparator.
 #>
 param(
   [Parameter(Mandatory)] [string] $LeanPath,
   [Parameter(Mandatory)] [string] $MathlibRev,
   [string] $Slice = 'MathlibOrder',
   [string] $WorkDir = [IO.Path]::GetTempPath(),
+  [string] $GraphDir = '',
   [switch] $Update
 )
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repo = Resolve-Path (Join-Path $here '..\..')
+$repo = (Resolve-Path (Join-Path (Join-Path $here '..') '..')).Path
 $toolchain = (Get-Content (Join-Path $repo 'lean-toolchain') -Raw).Trim()
 $driver = Join-Path $here "$Slice.lean"
 $golden = Join-Path $here "$Slice.golden"
@@ -41,7 +52,7 @@ $log = Join-Path $WorkDir "slice-$Slice.log"
 
 $env:ELAN_TOOLCHAIN = $toolchain
 $build = Join-Path $WorkDir 'build'
-$env:LEAN_PATH = "$LeanPath;$build"
+$env:LEAN_PATH = $LeanPath + [IO.Path]::PathSeparator + $build
 Push-Location $WorkDir
 try {
   if (Test-Path $out) { Remove-Item $out }
@@ -55,12 +66,24 @@ try {
   foreach ($f in (Get-ChildItem (Join-Path $repo 'arrows') -Filter *.lean | Sort-Object Name)) {
     $m = "A$($f.BaseName)"
     Copy-Item $f.FullName (Join-Path $arrowSrc "$m.lean") -Force
-    $arrowLog += (& lean "LeanMindMapArrows\$m.lean" -o (Join-Path $arrowOut "$m.olean") 2>&1)
+    $arrowLog += (& lean (Join-Path 'LeanMindMapArrows' "$m.lean") -o (Join-Path $arrowOut "$m.olean") 2>&1)
     if ($LASTEXITCODE -ne 0) { $arrowLog | Out-File $log; Write-Output "arrow $($f.Name) FAILED; log: $log"; exit 2 }
     $imports += "import LeanMindMapArrows.$m"
   }
   $drv = Join-Path $WorkDir "driver-$Slice.lean"
   $text = (Get-Content $driver -Raw -Encoding utf8) -replace '(?m)^-- ARROWS.*$', ($imports -join "`n")
+  $graphTmp = Join-Path $WorkDir "graph-$Slice.json"
+  if ($GraphDir) {
+    # the slice's scope, read off the driver's #mindmap_slice line
+    $sm = [regex]::Match($text, '(?m)^#mindmap_slice\s+(.+?)\s+to\s+"')
+    if (-not $sm.Success) { Write-Output "no #mindmap_slice line in $driver"; exit 2 }
+    if (Test-Path $graphTmp) { Remove-Item $graphTmp }
+    # Lean string literals: forward slashes on every platform
+    $sepDir = (Join-Path $repo 'separations').Replace('\', '/')
+    $graphLean = $graphTmp.Replace('\', '/')
+    $text += "`nset_option mindmap.maxNodes 2000 in`nset_option mindmap.separationsDir `"$sepDir`" in`n" +
+      "#mindmap_graph_json `"$graphLean`" in $($sm.Groups[1].Value)`n"
+  }
   [IO.File]::WriteAllText($drv, $text, (New-Object Text.UTF8Encoding $false))
   & lean $drv *> $log
   $code = $LASTEXITCODE
@@ -72,6 +95,13 @@ if ($code -ne 0 -or -not (Test-Path $out)) {
   exit 2
 }
 Write-Output ("slice run: {0:N0} s; log: {1}" -f $sw.Elapsed.TotalSeconds, $log)
+if ($GraphDir) {
+  if (-not (Test-Path $graphTmp)) { Write-Output "graph not written; log: $log"; exit 2 }
+  New-Item -ItemType Directory -Force $GraphDir | Out-Null
+  $graphOut = Join-Path $GraphDir "slice-$Slice.json"
+  Copy-Item $graphTmp $graphOut -Force
+  Write-Output "graph written: $graphOut"
+}
 
 $header = @(
   "# LeanMindMap golden slice report",
