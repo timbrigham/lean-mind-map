@@ -6,11 +6,11 @@
 slice: [Mathlib.Order, LeanMindMapArrows]
 base axioms: [propext, Quot.sound]; outside-base edges allowed: false
 search bounds: depth <= 6, <= 2000 statements per closure
-constants visited 34967; theorems inspected 18496; edges 287724 (of which instantiated 269213)
+constants visited 34968; theorems inspected 18497; edges 287726 (of which instantiated 269213)
 instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ]
-witnesses (distinct): within base 9308; use Classical.choice 9168; other axioms 0
-edges usable (witness within base): 114560; not usable: 173164
-single-hypothesis edges usable: 939; not usable: 2040
+witnesses (distinct): within base 9309; use Classical.choice 9168; other axioms 0
+edges usable (witness within base): 114562; not usable: 173164
+single-hypothesis edges usable: 940; not usable: 2040
 implies LEM (statements with LEM in their floor): 5 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r → ∀ (s : Set α), s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a  via LeanMindMapArrows.lem_of_has_min
@@ -33,7 +33,10 @@ implies WLEM (statements with WLEM in their floor): 7 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b ↔ a < b ∨ a = b  via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.wlem_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a < b ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.wlem_of_lem
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.wlem_of_lem
-WLEM implies (statements with upper bound WLEM): 0 located
+WLEM implies (statements with upper bound WLEM): 3 located
+  LeanMindMap.WLPO  via LeanMindMap.wlpo_of_wlem
+  LeanMindMap.LLPO  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
+  LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.wlpo_of_wlem → LeanMindMap.lpo_of_wlpo_of_mp
 implies LPO (statements with LPO in their floor): 7 located
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem
@@ -48,10 +51,12 @@ LPO implies (statements with upper bound LPO): 5 located
   LeanMindMap.MP  via LeanMindMap.mp_of_lpo
   LeanMindMap.WLPO  via LeanMindMap.wlpo_of_lpo
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.wlpo_of_lpo → LeanMindMap.lpo_of_wlpo_of_mp
-implies WLPO (statements with WLPO in their floor): 8 located
+implies WLPO (statements with WLPO in their floor): 10 located
   LeanMindMap.LPO  via LeanMindMap.wlpo_of_lpo
+  LeanMindMap.WLEM  via LeanMindMap.wlpo_of_wlem
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.wlpo_of_lpo
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
+  ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r → ∀ (s : Set α), s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a  via LeanMindMapArrows.lem_of_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b ↔ a < b ∨ a = b  via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
@@ -60,16 +65,18 @@ implies WLPO (statements with WLPO in their floor): 8 located
 WLPO implies (statements with upper bound WLPO): 2 located
   LeanMindMap.LLPO  via LeanMindMap.llpo_of_wlpo
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.lpo_of_wlpo_of_mp
-implies LLPO (statements with LLPO in their floor): 9 located
+implies LLPO (statements with LLPO in their floor): 11 located
   LeanMindMap.LPO  via LeanMindMap.llpo_of_lpo
   LeanMindMap.WLPO  via LeanMindMap.llpo_of_wlpo
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.llpo_of_lpo
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
+  LeanMindMap.WLEM  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r → ∀ (s : Set α), s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a  via LeanMindMapArrows.lem_of_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b ↔ a < b ∨ a = b  via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a < b ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
+  ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
 LLPO implies (statements with upper bound LLPO): 0 located
 implies MP (statements with MP in their floor): 8 located
   LeanMindMap.LEM  via LeanMindMap.mp_of_lem
@@ -147,6 +154,8 @@ slice theorems with a principle in their floor: 8
   WellFounded.wellFounded_iff_has_min: LLPO in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   WellFounded.wellFounded_iff_has_min: MP in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem
   eq_bot_or_bot_lt: WLEM in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt
+  eq_bot_or_bot_lt: WLPO in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem
+  eq_bot_or_bot_lt: LLPO in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
   eq_or_lt_of_le: LEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   eq_or_lt_of_le: WLEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.wlem_of_lem
   eq_or_lt_of_le: LPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem
