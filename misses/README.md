@@ -5,7 +5,8 @@ search null where a chain exists, a chain that should not exist, or a bridge tha
 A wrong cited separation, conditional or not, is corrected in `separations/` by pull request
 instead; this folder covers the kernel-checked sections.
 
-Report one by pull request, with one JSON file per miss following `schema.json`. Required: the
+Report one in an issue (the "A result is wrong or missing" form), or add it by pull request
+as one JSON file per miss following `schema.json`. Required: the
 statement (fully qualified name) and its module, the environment (toolchain; library commit,
 slice and non-default options if any), the report you got, the answer you expected, the evidence
 (a Lean proof, preferred, or a located citation) and `submitted_by`, which discloses AI
