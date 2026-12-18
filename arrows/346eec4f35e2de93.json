@@ -1,0 +1,13 @@
+{
+  "hash": "346eec4f35e2de93",
+  "theorem": "LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty",
+  "from_statement": "Set.eq_empty_or_nonempty",
+  "from_module": "Mathlib.Data.Set.Basic",
+  "to": "LPO",
+  "axioms": [],
+  "source": "reduction generator (Mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679), re-proved by hand",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}

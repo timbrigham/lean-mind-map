@@ -1,0 +1,13 @@
+{
+  "hash": "b3209da846367771",
+  "theorem": "LeanMindMapArrows.mp_of_set_nonempty_iff_ne_empty",
+  "from_statement": "Set.nonempty_iff_ne_empty",
+  "from_module": "Mathlib.Data.Set.Basic",
+  "to": "MP",
+  "axioms": [],
+  "source": "reduction generator (Mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679), re-proved by hand",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}

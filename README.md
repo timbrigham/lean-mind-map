@@ -139,6 +139,7 @@ tests in `LeanMindMapTest/Regressions.lean`.
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
+| `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
 | `bridges/` | per-project iff files translating a project's principles into ours |
@@ -318,9 +319,28 @@ repository's branch protection settings.
 - **Rocq's `ChoiceFacts.v`** (standard library, `Logic/ChoiceFacts.v`) states choice and
   description principles in intuitionistic logic and proves implications and equivalences among
   them. `Arrows.lean` is the same kind of artifact, for a different set of principles.
+- **Mechanised constructive reverse mathematics in Rocq (formerly Coq).** Y. Forster, D. Kirst
+  and G. Smolka (CPP 2019, doi:10.1145/3293880.3294091) prove Post's theorem equivalent to
+  Markov's principle; Forster, Kirst and D. Wehr (J. Logic Comput. 2021, arXiv:2006.04399)
+  connect completeness theorems for first-order logic to Markov's principle and Weak König's
+  Lemma; and Forster (CSL 2021, arXiv:2009.00416) relates Church's thesis to several classes of
+  axioms in Coq's type theory. The `theories/CRM/principles.v` file of the synthetic computability
+  library (github.com/uds-psl/coq-synthetic-computability) defines LEM, LPO, WLPO, LLPO, variants
+  of Markov's principle and others, with hand-proved implications among them; it is the closest
+  counterpart to `Arrows.lean` we found.
+- **L. Cohen, Y. Forster, D. Kirst, B. da Rocha Paiva and V. Rahli**, *Separating Markov's
+  Principles* (LICS 2024, doi:10.1145/3661814.3662104), show that, over variants of
+  Martin-Löf type theory, Markov's principle for decidable predicates is strictly stronger than
+  for Boolean functions, which is strictly stronger than for primitive recursive Boolean
+  functions, with the equivalences checked in Coq and the separations in Agda; `MP` here is stated over Boolean sequences, `Nat → Bool`, so it is one
+  choice among them.
 - **`#print axioms` and `Lean.collectAxioms`** report which axioms a proof uses. That is a
   ceiling on the proof's cost. LeanMindMap adds the other side: what the statement itself
   implies, whatever its proof uses.
+- **Automated search.** The Rocq and Agda formalisations above prove their equivalences and separations by hand, one
+  theorem or principle at a time. A tool that searches a proof library automatically for the
+  principles a given statement implies, or is implied by, was not located as of 2026-12-14, in
+  English-language web search and GitHub code search over Lean, Coq/Rocq, Agda and Isabelle.
 
 ## Limits
 

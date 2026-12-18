@@ -19,8 +19,8 @@ namespace LeanMindMapTest
 /-- Throw unless the price of `n` meets every expectation. -/
 def expectPrice (n : Name) (exact : List String) (floorHas : List String := [])
     (floorNot : List String := []) (upperHas : List String := []) (floorNull := false)
-    (proofAxioms? : Option (List Name) := none) : MetaM Unit := do
-  let r ← priceOf n
+    (proofAxioms? : Option (List Name) := none) (prefixes : Array Name := #[]) : MetaM Unit := do
+  let r ← priceOf n prefixes
   let fl := r.floorLabels
   let ul := r.upperLabels
   unless r.exact.toList == exact do
