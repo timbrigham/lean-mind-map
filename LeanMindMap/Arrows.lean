@@ -75,4 +75,50 @@ theorem countableChoice_of_dependentChoice (h : DependentChoice) : CountableChoi
       exact ⟨e, h2⟩
   exact ⟨fun n => (s n).2, fun n => (key n).2⟩
 
+/-- Decidable bar induction gives the decidable fan theorem. Read each natural number as a bit
+(`0` as `false`, anything else as `true`), so the binary bar pulls back to a bar on Baire space,
+and carry a uniform bound up the tree of words. -/
+theorem fanD_of_barInductionD (h : BarInductionD) : FanD := by
+  intro B hbar
+  have hsucc : ∀ (a : Nat → Bool) (n : Nat), initSeg a (n + 1) = initSeg a n ++ [a n] := by
+    intro a n; simp [initSeg, List.range_succ]
+  have hcomp : ∀ (a : Nat → Nat) (n : Nat),
+      initSeg (fun i => a i != 0) n = (initSeg a n).map (fun k => k != 0) := by
+    intro a n; simp [initSeg, List.map_map, Function.comp_def]
+  -- the bar, pulled back to words of naturals
+  let B' : List Nat → Bool := fun u => B (u.map (fun k => k != 0))
+  -- a uniform bound for the binary sequences that extend the image of `u`
+  let Q : List Nat → Prop := fun u =>
+    ∃ N, ∀ a : Nat → Bool, initSeg a u.length = u.map (fun k => k != 0) →
+      ∃ n, n ≤ N ∧ B (initSeg a n) = true
+  have hbar' : ∀ a : Nat → Nat, ∃ n, B' (initSeg a n) = true := by
+    intro a
+    obtain ⟨n, hn⟩ := hbar (fun i => a i != 0)
+    refine ⟨n, ?_⟩
+    show B ((initSeg a n).map (fun k => k != 0)) = true
+    rw [← hcomp]; exact hn
+  have hBQ : ∀ u, B' u = true → Q u := by
+    intro u hu
+    refine ⟨u.length, fun a ha => ⟨u.length, Nat.le_refl _, ?_⟩⟩
+    rw [ha]; exact hu
+  have hind : ∀ u, (∀ k, Q (u ++ [k])) → Q u := by
+    intro u hk
+    obtain ⟨N0, h0⟩ := hk 0
+    obtain ⟨N1, h1⟩ := hk 1
+    refine ⟨max N0 N1, fun a ha => ?_⟩
+    have hext : ∀ k, (k != 0) = a u.length →
+        initSeg a (u ++ [k]).length = (u ++ [k]).map (fun k => k != 0) := by
+      intro k hk'
+      rw [List.length_append, List.length_singleton, hsucc, ha, List.map_append,
+        List.map_singleton, hk']
+    cases hb : a u.length with
+    | false =>
+      obtain ⟨n, hn, hB⟩ := h0 a (hext 0 (by rw [hb]; rfl))
+      exact ⟨n, Nat.le_trans hn (Nat.le_max_left _ _), hB⟩
+    | true =>
+      obtain ⟨n, hn, hB⟩ := h1 a (hext 1 (by rw [hb]; rfl))
+      exact ⟨n, Nat.le_trans hn (Nat.le_max_right _ _), hB⟩
+  obtain ⟨N, hN⟩ := h B' Q hbar' hBQ hind
+  exact ⟨N, fun a => hN a rfl⟩
+
 end LeanMindMap

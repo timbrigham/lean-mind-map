@@ -6,11 +6,11 @@
 slice: [Mathlib.Order, LeanMindMapArrows]
 base axioms: [propext, Quot.sound]; outside-base edges allowed: false
 search bounds: depth <= 6, <= 2000 statements per closure
-constants visited 34968; theorems inspected 18497; edges 287726 (of which instantiated 269213)
+constants visited 34970; theorems inspected 18499; edges 287739 (of which instantiated 269223)
 instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ]
-witnesses (distinct): within base 9309; use Classical.choice 9168; other axioms 0
-edges usable (witness within base): 114562; not usable: 173164
-single-hypothesis edges usable: 940; not usable: 2040
+witnesses (distinct): within base 9311; use Classical.choice 9168; other axioms 0
+edges usable (witness within base): 114575; not usable: 173164
+single-hypothesis edges usable: 941; not usable: 2040
 implies LEM (statements with LEM in their floor): 5 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r → ∀ (s : Set α), s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a  via LeanMindMapArrows.lem_of_has_min
@@ -88,10 +88,12 @@ implies MP (statements with MP in their floor): 8 located
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.mp_of_lpo
 MP implies (statements with upper bound MP): 0 located
-implies FAN_D (statements with FAN_D in their floor): 0 located
+implies FAN_D (statements with FAN_D in their floor): 1 located
+  LeanMindMap.BarInductionD  via LeanMindMap.fanD_of_barInductionD
 FAN_D implies (statements with upper bound FAN_D): 0 located
 implies BI_D (statements with BI_D in their floor): 0 located
-BI_D implies (statements with upper bound BI_D): 0 located
+BI_D implies (statements with upper bound BI_D): 1 located
+  LeanMindMap.FanD  via LeanMindMap.fanD_of_barInductionD
 implies ACC (statements with ACC in their floor): 1 located
   LeanMindMap.DependentChoice  via LeanMindMap.countableChoice_of_dependentChoice
 ACC implies (statements with upper bound ACC): 10 located
