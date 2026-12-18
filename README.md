@@ -8,6 +8,25 @@ is called its price, after the command `#mindmap_price`. The Lean package is `Le
 Lean Mind Map is an independent project and is not affiliated with or endorsed by the Lean FRO.
 Lean is a trademark of Lean Focused Research Organization (FRO), LLC.
 
+## Who this is for
+
+People who write Lean and care which non-constructive principles their results depend on: whether
+a lemma needs excluded middle, or only something weaker such as LPO or Markov's principle. That is
+a narrow group, on purpose.
+
+A worked result: `LeanMindMap/Examples/CReal.lean` defines choice-free real numbers and four
+statements about them (trichotomy, decidable equality, the sign split, and "nonzero implies
+apart"). The tool reports each one as exactly equivalent to LPO, WLPO, LLPO and MP, and `lake build`
+checks all four in the tests.
+
+It is a framework, not a finished tool. Most of the rules it needs (implications proved between
+statements and principles, and cited non-implications) are not written yet:
+[GAPS.md](GAPS.md) lists them, and [CONTRIBUTING.md](CONTRIBUTING.md) says how to add one or
+report a wrong result. This repository was written with an AI coding assistant (Claude), under
+the maintainer's direction; CONTRIBUTING.md says what that means for checking it.
+
+## What a report says
+
 ```lean
 import LeanMindMap
 import MyProject
@@ -97,9 +116,11 @@ at. `set_option mindmap.profile true` adds per-stage timings to the report.
 
 ## Principles
 
-`LeanMindMap/Principles.lean`, all in `Prop`, over `Nat → Bool` where they concern sequences:
-LEM, WLEM, LPO, WLPO, LLPO, Markov's principle, the decidable fan theorem, decidable bar
-induction, countable choice and dependent choice. The forms of the first six, of countable and
+`LeanMindMap/Principles.lean` states ten principles, all in `Prop`: LEM, WLEM, LPO, WLPO, LLPO,
+Markov's principle, the decidable fan theorem, decidable bar induction, countable choice and
+dependent choice. LEM and WLEM quantify over propositions; LPO, WLPO, LLPO, Markov's principle
+and the fan theorem over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
+principles over types in `Type`. The forms of the first six, of countable and
 dependent choice, and of the decidable fan theorem (section 3.3, page 51, with a Bool-valued bar)
 follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
 follows Kawai (arXiv:1808.04082, section 5.1). A project can register its own
@@ -373,4 +394,6 @@ repository's branch protection settings.
 ## Licence and contributions
 
 Apache-2.0. AI-assisted contributions are welcome, with disclosure in the pull request.
-Misses and new separations arrive by pull request only. The tool sends no telemetry.
+Misses and new separations are added by pull request; an issue is a welcome way to report one
+first. The tool sends no telemetry. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and [GAPS.md](GAPS.md).

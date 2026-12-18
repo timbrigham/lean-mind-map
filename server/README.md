@@ -46,8 +46,8 @@ as given and does **not** compile it: compiling a Lean file can run code the fil
 no text filter makes that safe. The repository's CI compiles each contributed arrow and checks
 its axioms on the pull request; maintainers should also check that a pull request does not
 change `ci/` or the workflow, since CI runs the pull request's own copy of both. A bridge needs
-its target project to build, so it is reviewed by hand. Read any Lean source before you compile
-it yourself.
+its target project to build, so CI does not build it; its pull request should include the
+`#print axioms` output instead. Read any Lean source before you compile it yourself.
 
 The git commands come back as lists of arguments (`git_argv`), so text from a payload is never
 part of a shell command line. Run them with a tool that starts a program without a shell (on

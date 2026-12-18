@@ -1,0 +1,41 @@
+name: Propose a rule, or point to a known result
+description: An implication or non-implication between principles, an arrow from a library statement, or a new principle.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GAPS.md lists the pairs of principles with no entry yet. If one of them is settled in the
+        literature, a citation with its location is enough. For a new principle, this issue is
+        where its exact Lean statement gets agreed before anything is built on it.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - A known result for a pair in GAPS.md
+        - An implication between principles
+        - An implication from a library statement to a principle
+        - A non-implication (separation)
+        - A new principle
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: The result
+      description: For example "LLPO does not imply WLPO", or the Lean statement of a principle.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A source with its location (theorem, section or page) and the base theory it works over, or a Lean proof or a sketch of one.
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: AI assistance (optional)
+      description: If an AI tool helped with this proposal, which one.
