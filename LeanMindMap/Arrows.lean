@@ -121,4 +121,53 @@ theorem fanD_of_barInductionD (h : BarInductionD) : FanD := by
   obtain ⟨N, hN⟩ := h B' Q hbar' hBQ hind
   exact ⟨N, fun a => hN a rfl⟩
 
+/-- Excluded middle and dependent choice give decidable bar induction. If `Q []` failed, every
+word failing `Q` would have a one-letter extension also failing `Q` (by the inductive step and
+excluded middle); dependent choice on the words failing `Q` then gives an infinite path from `[]`,
+a sequence all of whose initial segments fail `Q`. The bar meets one of them, where `Q` holds.
+Excluded middle is applied to propositions only, so no `Decidable` instance is built. -/
+theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarInductionD := by
+  intro B Q hbar hBQ hind
+  have hsucc : ∀ (a : Nat → Nat) (n : Nat), initSeg a (n + 1) = initSeg a n ++ [a n] := by
+    intro a n; simp [initSeg, List.range_succ]
+  have hlen : ∀ (a : Nat → Nat) (n : Nat), (initSeg a n).length = n := by
+    intro a n; simp [initSeg]
+  rcases hEM (Q []) with h0 | h0
+  · exact h0
+  · exfalso
+    -- the words failing `Q`, and one-letter extension between them
+    let A : Type := {u : List Nat // ¬ Q u}
+    let S : A → A → Prop := fun x y => ∃ k, y.1 = x.1 ++ [k]
+    have hstep : ∀ x : A, ∃ y : A, S x y := by
+      intro x
+      rcases hEM (∃ k, ¬ Q (x.1 ++ [k])) with ⟨k, hk⟩ | hno
+      · exact ⟨⟨x.1 ++ [k], hk⟩, k, rfl⟩
+      · exfalso
+        apply x.2
+        apply hind
+        intro k
+        rcases hEM (Q (x.1 ++ [k])) with hq | hq
+        · exact hq
+        · exact absurd ⟨k, hq⟩ hno
+    obtain ⟨s, hs0, hs⟩ := hDC A S hstep ⟨[], h0⟩
+    -- the sequence read off the path: its `n`-th letter is the last letter of `s (n + 1)`
+    let α : Nat → Nat := fun n => (s (n + 1)).1.getD n 0
+    have key : ∀ n, (s n).1 = initSeg α n := by
+      intro n
+      induction n with
+      | zero => rw [hs0]; rfl
+      | succ n ih =>
+        obtain ⟨k, hk⟩ := hs n
+        have hα : α n = k := by
+          show (s (n + 1)).1.getD n 0 = k
+          rw [hk, ih]
+          simp [List.getD_eq_getElem?_getD, hlen]
+        rw [hk, ih, hsucc, hα]
+    obtain ⟨n, hn⟩ := hbar α
+    exact (s n).2 (key n ▸ hBQ _ hn)
+
+/-- Excluded middle and dependent choice give the decidable fan theorem, through bar induction. -/
+theorem fanD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : FanD :=
+  fanD_of_barInductionD (barInductionD_of_lem_of_dc hEM hDC)
+
 end LeanMindMap
