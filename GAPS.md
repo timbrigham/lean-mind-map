@@ -16,9 +16,9 @@ principle), FAN_D (the decidable fan theorem, Diener's FAN_Δ, with a Bool-value
 quantify over propositions; LPO, WLPO, LLPO, MP and FAN_D over `Nat → Bool`; BI_D over
 `Nat → Nat` (Baire space); ACC and DC over types in `Type`.
 
-Of the 90 ordered pairs, 27 have an entry: 12 proved implications (some composed from shorter
-ones), 12 non-implications that are cited or follow from cited ones, and 3 non-implications that
-hold only under a stated condition. 63 have no entry yet.
+Of the 90 ordered pairs, 29 have an entry: 13 proved implications (some composed from shorter
+ones), 12 non-implications that are cited or follow from cited ones, and 4 non-implications that
+hold only under a stated condition. 61 have no entry yet.
 
 A non-implication follows from a cited one by two rules over the proved implications. R1: if
 X → Y is proved and X does not imply Z, then Y does not imply Z. R2: if X does not imply Z and
@@ -42,9 +42,11 @@ the cited source that has not been checked independently; the entry states the c
 
 ## The fan theorem and bar induction
 
-FAN_D and BI_D have no entry with any other principle, except one conditional entry, "MP does
-not imply FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
-(`separations/f08a18c91bf4e61f.json`). That leaves 33 pairs, among them BI_D → FAN_D.
+BI_D → FAN_D is proved (`fanD_of_barInductionD` in `LeanMindMap/Arrows.lean`). Otherwise FAN_D
+and BI_D have no entry with any other principle, except two conditional ones: "MP does not imply
+FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
+(`separations/f08a18c91bf4e61f.json`), and "MP does not imply BI_D", which follows from it by R2
+and carries the same condition. That leaves 31 pairs.
 
 ## Choice
 
