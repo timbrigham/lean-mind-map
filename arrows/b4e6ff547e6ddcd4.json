@@ -1,0 +1,15 @@
+{
+  "hash": "b4e6ff547e6ddcd4",
+  "theorem": "LeanMindMapArrows.lem_of_eq_or_lt_of_le'",
+  "from_statement": "eq_or_lt_of_le'",
+  "from_module": "Mathlib.Order.Basic",
+  "to": "LEM",
+  "axioms": [
+    "propext"
+  ],
+  "source": "reduction generator (Mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679), re-proved by hand",
+  "author": "AI-generated (Claude), disclosed",
+  "tool_version": "0.0.1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "requires": "mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679"
+}
