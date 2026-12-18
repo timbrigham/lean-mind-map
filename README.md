@@ -139,6 +139,7 @@ tests in `LeanMindMapTest/Regressions.lean`.
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
+| `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
 | `bridges/` | per-project iff files translating a project's principles into ours |
