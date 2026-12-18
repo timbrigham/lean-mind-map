@@ -27,3 +27,6 @@ open LeanMindMap
 #guard_msgs in #print axioms lpo_iff_wlpo_and_mp
 /-- info: 'LeanMindMap.countableChoice_of_dependentChoice' does not depend on any axioms -/
 #guard_msgs in #print axioms countableChoice_of_dependentChoice
+
+/-- info: 'LeanMindMap.fanD_of_barInductionD' depends on axioms: [propext] -/
+#guard_msgs in #print axioms fanD_of_barInductionD
