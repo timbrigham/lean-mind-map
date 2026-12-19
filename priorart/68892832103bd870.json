@@ -20,10 +20,10 @@
     "declarations": [
       "LeanMindMap.fanD_iff_ucDecBarred"
     ],
-    "status": "proved"
+    "status": "cited, not proved"
   },
   "located": "As reported in Diener, arXiv:1804.05495v3, Proposition 3.3.7 (page 63), reference [7]; and in Berger, arXiv:2001.00064v2, Proposition 7 (page 12), reference [1]",
   "read": "as reported in Diener arXiv:1804.05495v3 and Berger arXiv:2001.00064v2, both read at source 2026-12-19; the CiE 2005 paper itself was not retrieved",
   "submitted_by": "AI-drafted (Claude), disclosed",
-  "notes": "LeanMindMap's UCDecBarred is a Bool-valued form: the test reads the bit at the first hit rather than the first-hit index, so it stays Bool-valued."
+  "notes": "LeanMindMap proves a Bool-valued form (UCDecBarred, fanD_iff_ucDecBarred), not the N-valued MUC equivalence: its test reads the bit at the first hit rather than the first-hit index, so it stays Bool-valued."
 }

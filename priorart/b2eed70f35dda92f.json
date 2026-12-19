@@ -23,7 +23,7 @@
     "toolchain": "leanprover/lean4:v4.35.0"
   },
   "lean_mind_map": {
-    "relationship": "argument-followed",
+    "relationship": "ported",
     "declarations": [
       "LeanMindMap.fanD_iff_ucDecBarred",
       "LeanMindMap.fanD_of_ucDecBarred",
@@ -35,5 +35,5 @@
   "located": "ChoiceCantorTopology.lean section III: ucDecBarred_of_ftd, ftd_of_ucDecBarred, ftd_iff_ucDecBarred, ucDecBarred_of_ucBool, ftd_of_cantorContinuousIffSupports",
   "read": "at source, 2026-12-19 (local checkout of the illustrated branch)",
   "submitted_by": "AI-drafted (Claude), disclosed",
-  "notes": "lean-mind-map re-proves the argument in its core (no Mathlib, its own first-hit search) rather than copying the file. The commit was not on a public branch on 2026-12-19; recheck the pin once it is published. Statement names differ: ZeroParadox's FTD is LeanMindMap.FanD (bridges/ZeroParadox.lean, ftd_iff)."
+  "notes": "Adapted, not independently re-proved: LeanMindMap/Fan.lean's pastBar, barPast, barPast_succ, decBarredBy_pastBar, ucDecBarred_of_fanD, fanD_of_ucDecBarred and ucDecBarred_of_ucBool follow this file's code step by step, with Mathlib's Nat.find replaced by the core-only firstHit and seqPrefix by initSeg. Same license (Apache-2.0) and owner. The commit was not on a public branch on 2026-12-19 (checked against the local checkout's remote-tracking refs); recheck the pin once it is published. Statement names differ: ZeroParadox's FTD is LeanMindMap.FanD (bridges/ZeroParadox.lean, ftd_iff). LeanMindMap has the UCDecBarred part only: the statements over ZeroParadox's hand-built topologies (CantorContinuousIffSupports) are not in LeanMindMap."
 }

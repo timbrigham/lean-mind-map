@@ -6,8 +6,10 @@ and named by the first 16 hex digits of the SHA-256 of its bytes.
 
 The folder serves two purposes:
 
-- **Credit.** Every arrow or statement in lean-mind-map that was ported from, or follows the
-  argument of, an earlier proof names that proof here. `lean_mind_map.relationship` says which:
+- **Credit.** An arrow or statement in lean-mind-map that was ported from, or follows the
+  argument of, an earlier proof names that proof here. The folder starts with the fan family
+  (`LeanMindMap/Fan.lean`); the arrows that predate it (`LeanMindMap/Arrows.lean`) have no
+  entries yet. `lean_mind_map.relationship` says which:
   `ported` (code copied under the source's license), `argument-followed` (lean-mind-map's own
   proof follows the source's argument), or `cited-only` (nothing taken; the entry records that
   the result exists).
@@ -26,5 +28,12 @@ Rules for an entry:
   never read is not accepted.
 - `lean_mind_map.status` says whether lean-mind-map proves the relation itself, or only cites it.
 - Disclose AI assistance in `submitted_by`.
+
+`schema.json` enforces these rules where a schema can: a formal source must have a repository,
+a full commit, the `public` flag, a path, at least one declaration and a license; a paper must
+have a citation; `located`, `read` and `submitted_by` must be non-empty, and `read` must start
+with "at source" or "as reported in"; principle labels must be built-in ones; an entry marked
+`proved` must name a declaration, and a `ported` one a license. Whether the text of an entry is
+true is for review.
 
 The price report does not read this folder; `ci/check_content.py` validates it.

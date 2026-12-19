@@ -27,7 +27,7 @@
       "LeanMindMap.fanD_of_ucDecBarred",
       "LeanMindMap.fanD_iff_ucDecBarred"
     ],
-    "status": "proved"
+    "status": "cited, not proved"
   },
   "located": "Ski/FanReverse.lean: module docstring lines 5-49 (the first-hit bit flip), FB line 424, localO'_fanDelta line 478, fanDelta_iff line 521, fanDelta_iff' line 526; FanDelta is imported from Ski/Fan.lean",
   "read": "at source, 2026-12-19 (GitHub API, file at the pinned commit)",

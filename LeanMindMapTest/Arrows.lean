@@ -48,3 +48,5 @@ open LeanMindMap
 #guard_msgs in #print axioms ucDecBarred_of_ucBool
 /-- info: 'LeanMindMap.fanD_of_ucBool' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms fanD_of_ucBool
+/-- info: 'LeanMindMap.ucBool_of_fanC' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ucBool_of_fanC

@@ -45,7 +45,7 @@ the cited source that has not been checked independently; the entry states the c
 BI_D → FAN_D is proved (`fanD_of_barInductionD` in `LeanMindMap/Arrows.lean`). Otherwise FAN_D
 and BI_D have no entry with any other principle, except two conditional ones: "MP does not imply
 FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
-(`separations/f08a18c91bf4e61f.json`), and "MP does not imply BI_D", which follows from it by R2
+(`separations/cf69c683fdb8a6ef.json`), and "MP does not imply BI_D", which follows from it by R2
 and carries the same condition. That leaves 31 pairs.
 
 ## Choice

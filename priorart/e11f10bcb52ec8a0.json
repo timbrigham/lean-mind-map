@@ -24,7 +24,7 @@
     ],
     "status": "proved"
   },
-  "located": "Proposition 8, proof of 'c-FAN ⇒ FAN' (pages 14-15); c-FAN introduced in section 6 (page 13), credited to Berger, CiE 2006 (reference [2]); Diener arXiv:1804.05495v3 page 50 calls the implication 'mostly trivial'",
+  "located": "Proposition 8 (page 14), whose proof of 'c-FAN ⇒ FAN' is on page 15; c-FAN introduced in section 6 (page 13), credited to Berger, CiE 2006 (reference [2]); Diener arXiv:1804.05495v3 page 51 calls the implication 'mostly trivial'",
   "read": "at source, 2026-12-19",
   "submitted_by": "AI-drafted (Claude), disclosed",
   "notes": "LeanMindMap's proof does not assume the bar closed under extension: it takes the decidable set of words having a prefix in the bar."

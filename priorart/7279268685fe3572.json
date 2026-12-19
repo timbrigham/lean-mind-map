@@ -20,12 +20,13 @@
     "relationship": "cited-only",
     "declarations": [
       "LeanMindMap.UCBool",
-      "LeanMindMap.FanC"
+      "LeanMindMap.FanC",
+      "LeanMindMap.ucBool_of_fanC"
     ],
     "status": "cited, not proved"
   },
-  "located": "Section 3.4, Proposition 3.4.1, items 6 and 7 (page 65); item 6 credited to Berger [8] (CiE 2006); 7 -> 5 proved on pages 65-66; FAN_c and c-bars defined on page 50",
+  "located": "Section 3.4, Proposition 3.4.1, items 6 and 7 (page 65); item 6 credited to Berger [8] (CiE 2006); 7 -> 5 proved on page 66; c-bars defined on page 50 and FAN_c stated on page 51",
   "read": "at source, 2026-12-19 (printed page numbers)",
   "submitted_by": "AI-drafted (Claude), disclosed",
-  "notes": "LeanMindMap proves only UCBool -> FAN_D (fanD_of_ucBool) and FAN_c -> FAN_D (fanD_of_fanC). The equivalence with FAN_c is not proved: the cited proofs build a function from a bar whose stages are not decidable (proof of Proposition 3.4.2, page 66), which the Bool-valued encoding does not obviously allow without a choice principle."
+  "notes": "LeanMindMap proves FAN_c -> UCBool (ucBool_of_fanC), UCBool -> FAN_D (fanD_of_ucBool) and FAN_c -> FAN_D (fanD_of_fanC), but not UCBool -> FAN_c, so the equivalence is cited, not proved. Berger's proof for item 6 (CiE 2006) was not read. The one construction read here going from a c-bar to a function, in the proof of Proposition 3.4.2 (page 66), defines f(α) = max {n | ᾱn ∉ C}: each stage is decidable, but where the stages stop is known only from a point of the c-bar, whose membership is not decidable; no choice-free definition of such a function from a Bool-valued c-bar was found."
 }

@@ -25,7 +25,8 @@
       "properties": {
         "statement": {
           "description": "The result, in words, as the source states it.",
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "kind": {
           "enum": [
@@ -36,10 +37,22 @@
           ]
         },
         "principles": {
-          "description": "Principle labels involved, as in LeanMindMap/Principles.lean.",
+          "description": "Principle labels involved, as in LeanMindMap/Principles.lean (the built-in labels; update this list when a principle is added).",
           "type": "array",
           "items": {
-            "type": "string"
+            "enum": [
+              "LEM",
+              "WLEM",
+              "LPO",
+              "WLPO",
+              "LLPO",
+              "MP",
+              "FAN_D",
+              "FAN_C",
+              "BI_D",
+              "ACC",
+              "DC"
+            ]
           }
         }
       }
@@ -119,13 +132,75 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "lean",
+                  "agda",
+                  "coq",
+                  "isabelle",
+                  "metamath"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "repository",
+              "commit",
+              "public",
+              "path",
+              "declarations",
+              "license"
+            ],
+            "properties": {
+              "declarations": {
+                "minItems": 1
+              },
+              "path": {
+                "minLength": 1
+              },
+              "repository": {
+                "minLength": 1
+              },
+              "license": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "paper"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "citation"
+            ]
+          }
+        }
+      ]
     },
     "lean_mind_map": {
       "description": "How lean-mind-map relates to this source.",
       "type": "object",
       "required": [
-        "relationship"
+        "relationship",
+        "status"
       ],
       "additionalProperties": false,
       "properties": {
@@ -155,18 +230,85 @@
     },
     "located": {
       "description": "Where in the source the relation is: declaration and line, or theorem and page. Required: an entry whose location was never read is not accepted.",
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "read": {
-      "description": "How the entry was checked: 'at source' with the date, or 'as reported in' another source when the original was not retrieved.",
-      "type": "string"
+      "description": "How the entry was checked: starts with 'at source' (with the date), or 'as reported in' another source when the original was not retrieved.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(at source|as reported in)"
     },
     "submitted_by": {
       "description": "Contributor, and whether an AI assistant drafted the entry (disclosure).",
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "notes": {
       "type": "string"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "lean_mind_map": {
+            "properties": {
+              "relationship": {
+                "const": "ported"
+              }
+            },
+            "required": [
+              "relationship"
+            ]
+          }
+        },
+        "required": [
+          "lean_mind_map"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "required": [
+              "license"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lean_mind_map": {
+            "properties": {
+              "status": {
+                "const": "proved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "lean_mind_map"
+        ]
+      },
+      "then": {
+        "properties": {
+          "lean_mind_map": {
+            "required": [
+              "declarations"
+            ],
+            "properties": {
+              "declarations": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

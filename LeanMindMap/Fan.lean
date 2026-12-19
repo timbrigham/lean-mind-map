@@ -4,12 +4,12 @@ import LeanMindMap.Principles
 # The fan family: uniform continuity on Cantor space, and FAN_c
 
 Statements about Boolean tests `f : (Nat → Bool) → Bool` on Cantor space, and their relations to
-the fan theorems `FanD` and `FanC`. Every theorem here is proved without `Classical.choice`
-(`LeanMindMapTest/Arrows.lean` locks each footprint). The miner reads this module like
-`LeanMindMap.Arrows`.
+the fan theorems `FanD` and `FanC`. No theorem here uses `Classical.choice`;
+`LeanMindMapTest/Arrows.lean` locks the footprints of the seven results below. The miner reads
+this module like `LeanMindMap.Arrows`.
 
 Proved here:
-- `fanD_of_fanC`: FAN_c implies FAN_Δ (Diener, arXiv:1804.05495v3, page 50: "mostly trivial";
+- `fanD_of_fanC`: FAN_c implies FAN_Δ (Diener, arXiv:1804.05495v3, page 51: "mostly trivial";
   J. Berger, "Brouwer's fan theorem", arXiv:2001.00064v2, proof of Proposition 8, "c-FAN ⇒ FAN",
   page 15).
 - `fanD_iff_ucDecBarred`: FAN_Δ is equivalent to uniform continuity of every Boolean test that
@@ -18,8 +18,11 @@ Proved here:
   J. Berger, "The fan theorem and uniform continuity", CiE 2005, LNCS 3526, pp. 18–22, as stated
   in Diener, Proposition 3.3.7 (page 63) and in Berger, arXiv:2001.00064v2, Proposition 7 (page
   12). The converse direction reads the bit at the first stage where the sequence meets the bar,
-  and flips that bit; the argument follows ZeroParadox (Apache-2.0),
-  `ZeroParadox/Category/ChoiceCantorTopology.lean`, `ftd_of_ucDecBarred`. The same first-hit bit
+  and flips that bit. The code of this section (`pastBar`, `barPast`, `decBarredBy_pastBar`,
+  `fanD_of_ucDecBarred`, `ucDecBarred_of_fanD`, `ucDecBarred_of_ucBool`) is adapted from
+  ZeroParadox (Apache-2.0), `ZeroParadox/Category/ChoiceCantorTopology.lean`
+  (`barredBy_pastBar`, `ftd_of_ucDecBarred` and their neighbours), with `Nat.find` replaced by
+  `firstHit` and ZeroParadox's `seqPrefix` by `initSeg`. The same first-hit bit
   flip appears earlier in sigilante/lean-ski@8f8a64d4 `Ski/FanReverse.lean` (MIT; `FB`,
   `localO'_fanDelta`), over that project's oracle combinator calculus. An ℕ-valued
   formalization of the MUC equivalence is C. Xu's Agda, cj-xu/cj-xu.github.io@5acd5389
@@ -27,14 +30,18 @@ Proved here:
   `Prop[uc→CH-uc]`, and `Prop[Fanᴰ→MUC]`). `priorart/` holds these as pinned entries.
 - `fanD_of_ucBool`: uniform continuity of every pointwise continuous Boolean test (`UCBool`)
   implies FAN_Δ, through `ucDecBarred_of_ucBool`.
+- `ucBool_of_fanC`: FAN_c implies `UCBool` (one direction of Diener, Proposition 3.4.1, item 7,
+  page 65, which lists the two as equivalent; the equivalence of the ℕ-valued item 6 with FAN_c is
+  Berger's, CiE 2006, not read here). The proof was contributed by an AI-assisted adversarial
+  review of this module.
 
-Not proved here: `UCBool ↔ FanC`. Diener lists "every point-wise continuous function
-`f : 2^ℕ → 2` is uniformly continuous" as equivalent to FAN_c (Proposition 3.4.1, item 7, page
-65), the ℕ-valued item 6 being Berger's (CiE 2006). Both directions of the cited proofs define a
-function from a bar whose stages are not decidable (Diener, proof of Proposition 3.4.2, page 66:
-`f(α) = max {n | ᾱn ∉ C}`), which a `Bool`-valued encoding without choice does not obviously
-allow. FAN_Δ does not imply FAN_c over IZF (Lubarsky and Diener, `separations/`), so the floor
-`FAN_D` that the tool can give `UCBool` is not claimed to be exact.
+Not proved here: `UCBool → FanC`. The one construction read here that goes from a c-bar to a
+function, in Diener's proof that boundedness of pointwise continuous `f : 2^ℕ → ℕ` implies FAN_c
+(Proposition 3.4.2, page 66), defines `f(α) = max {n | ᾱn ∉ C}`. Each stage `ᾱn ∉ C` is
+decidable, but where the stages stop is known only from a point of the c-bar, whose membership is
+not decidable (Diener's footnote 8 on the same page makes the corresponding point for `min`); no
+choice-free definition of such a function from a `Bool`-valued c-bar was found here. FAN_Δ does not imply FAN_c over IZF (Lubarsky and Diener, `separations/`), so the tool gives
+`UCBool` the floor `FAN_D` and the upper bound `FAN_C`, and claims no exact principle.
 
 The form of continuity is the pointwise one, on `Nat → Bool` with the product topology: a test is
 pointwise continuous if each sequence has a prefix length fixing the test's value near it, and
@@ -164,7 +171,7 @@ theorem firstHit_eq (p : Nat → Bool) (h : ∃ n, p n = true) {m : Nat} (hm : p
 
 /-- **FAN_c implies FAN_Δ.** A decidable bar `B` gives the c-bar of words all of whose extensions
 have a prefix in `B`; a uniform bound for that c-bar bounds `B`. Diener, arXiv:1804.05495v3,
-page 50; Berger, arXiv:2001.00064v2, page 15 ("c-FAN ⇒ FAN"). -/
+page 51; Berger, arXiv:2001.00064v2, page 15 ("c-FAN ⇒ FAN"). -/
 theorem fanD_of_fanC (h : FanC) : FanD := by
   intro B hB
   let C : List Bool → Bool := fun x => (List.range (x.length + 1)).any fun m => B (x.take m)
@@ -276,5 +283,88 @@ theorem ucDecBarred_of_ucBool (hU : UCBool) : UCDecBarred := by
 
 /-- **UC for Boolean tests implies FAN_Δ.** The converse is not claimed (see the module note). -/
 theorem fanD_of_ucBool (hU : UCBool) : FanD := fanD_of_ucDecBarred (ucDecBarred_of_ucBool hU)
+
+/-! ## FAN_c gives UC for Boolean tests
+
+The c-bar of a pointwise continuous test `f` is induced by the decidable set of words `x` on which
+`f` does not change when the last letter of `x` is dropped, a word being read as the sequence that
+continues it with `false`. A uniform bound for that c-bar is a modulus for `f`. -/
+
+/-- A word read as a sequence: the word, then `false` forever. -/
+def padWord (x : List Bool) : Nat → Bool := fun i => x.getD i false
+
+theorem padWord_initSeg (β : Nat → Bool) {m i : Nat} (h : i < m) :
+    padWord (initSeg β m) i = β i := by
+  simp [padWord, initSeg, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range, h]
+
+theorem padWord_append_initSeg (β : Nat → Bool) (m : Nat) (w : List Bool) {i : Nat} (h : i < m) :
+    padWord (initSeg β m ++ w) i = β i := by
+  have hl : i < (initSeg β m).length := by rw [initSeg_length]; exact h
+  simp only [padWord, List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
+  have := padWord_initSeg β h
+  simpa [padWord, List.getD_eq_getElem?_getD] using this
+
+/-- The decidable set inducing the c-bar of `f`: words on which `f` is unchanged by dropping the
+last letter. -/
+def stableWords (f : (Nat → Bool) → Bool) (x : List Bool) : Bool :=
+  decide (f (padWord x) = f (padWord x.dropLast))
+
+theorem dropLast_initSeg_succ (β : Nat → Bool) (j : Nat) :
+    (initSeg β (j + 1)).dropLast = initSeg β j := by
+  rw [initSeg_succ]; exact List.dropLast_concat
+
+theorem initSeg_split (β : Nat → Bool) (m k : Nat) :
+    ∃ w, initSeg β (m + k) = initSeg β m ++ w :=
+  ⟨(initSeg β (m + k)).drop m, by
+    conv => lhs; rw [← List.take_append_drop m (initSeg β (m + k))]
+    rw [initSeg_take β (Nat.le_add_right m k)]⟩
+
+/-- A member of the c-bar fixes `f` along every sequence through it. -/
+theorem eq_of_mem_stableWords_cbar (f : (Nat → Bool) → Bool) (hf : CantorPointwiseContinuous f)
+    (β : Nat → Bool) (m : Nat) (hm : ∀ w, stableWords f (initSeg β m ++ w) = true) :
+    f β = f (padWord (initSeg β m).dropLast) := by
+  have step : ∀ k, f (padWord (initSeg β (m + k))) = f (padWord (initSeg β m).dropLast) := by
+    intro k
+    induction k with
+    | zero => have := hm []; simp [stableWords] at this; simpa using this
+    | succ k ih =>
+      obtain ⟨w, hw⟩ := initSeg_split β m (k + 1)
+      have h1 := hm w
+      rw [← hw] at h1
+      simp only [stableWords, decide_eq_true_eq] at h1
+      rw [show m + (k + 1) = (m + k) + 1 by omega] at h1 ⊢
+      rw [h1, dropLast_initSeg_succ]; exact ih
+  obtain ⟨n, hn⟩ := hf β
+  have := hn (padWord (initSeg β (m + n))) fun i hi => padWord_initSeg β (by omega)
+  rw [← this]; exact step n
+
+/-- **FAN_c implies UC for Boolean tests.** Proof contributed by an AI-assisted adversarial review
+of this module (Claude), disclosed. The literature lists the two as equivalent (Diener,
+Proposition 3.4.1, item 7, page 65); the converse is not proved here (see the module note). -/
+theorem ucBool_of_fanC (h : FanC) : UCBool := by
+  intro f hf
+  have hbar : ∀ a : Nat → Bool, ∃ n, ∀ w : List Bool, stableWords f (initSeg a n ++ w) = true := by
+    intro a
+    obtain ⟨n, hn⟩ := hf a
+    refine ⟨n + 1, fun w => ?_⟩
+    simp only [stableWords, decide_eq_true_eq]
+    have e1 := hn (padWord (initSeg a (n + 1) ++ w)) fun i hi =>
+      padWord_append_initSeg a (n + 1) w (by omega)
+    have hdl : (initSeg a (n + 1) ++ w).dropLast = initSeg a n ++ (a n :: w).dropLast := by
+      rw [initSeg_succ, List.append_assoc]
+      cases w with
+      | nil => simp
+      | cons x w => simp [List.dropLast_append_of_ne_nil]
+    have e2 := hn (padWord (initSeg a (n + 1) ++ w).dropLast) fun i hi => by
+      rw [hdl]; exact padWord_append_initSeg a n _ hi
+    rw [e1, e2]
+  obtain ⟨N, hN⟩ := h (stableWords f) hbar
+  refine ⟨N, fun a b hab => ?_⟩
+  obtain ⟨n, hnN, hw⟩ := hN a
+  have hs : initSeg b n = initSeg a n :=
+    initSeg_congr fun i hi => (hab i (Nat.lt_of_lt_of_le hi hnN)).symm
+  have ha := eq_of_mem_stableWords_cbar f hf a n hw
+  have hb := eq_of_mem_stableWords_cbar f hf b n (by rw [hs]; exact hw)
+  rw [ha, hb, hs]
 
 end LeanMindMap

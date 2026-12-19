@@ -56,9 +56,9 @@ def expectPrice (n : Name) (exact : List String) (floorHas : List String := [])
 #eval expectPrice ``FanD ["FAN_D"] (floorNot := ["FAN_C"]) (upperHas := ["FAN_C", "BI_D"])
 #eval expectPrice ``FanC ["FAN_C"] (floorHas := ["FAN_D"])
 -- The fan family (LeanMindMap/Fan.lean): decidably barred UC is exactly FAN_D; UC for Boolean
--- tests reaches FAN_D only, its literature equivalent FAN_C not being proved.
+-- tests lies between FAN_D (floor) and FAN_C (upper bound), UCBool -> FAN_C not being proved.
 #eval expectPrice ``UCDecBarred ["FAN_D"] (floorNot := ["FAN_C"])
-#eval expectPrice ``UCBool [] (floorHas := ["FAN_D"]) (floorNot := ["FAN_C"])
+#eval expectPrice ``UCBool [] (floorHas := ["FAN_D"]) (floorNot := ["FAN_C"]) (upperHas := ["FAN_C"])
 #eval expectPrice ``BarInductionD ["BI_D"]
 #eval expectPrice ``DependentChoice ["DC"] (floorHas := ["ACC"])
 #eval expectPrice ``CountableChoice ["ACC"] (floorNot := ["DC"]) (upperHas := ["DC"])

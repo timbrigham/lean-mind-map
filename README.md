@@ -135,8 +135,8 @@ LLPO, Markov's principle, the decidable fan theorem (FAN_D), the fan theorem for
 decidable bar induction, countable choice and dependent choice. LEM and WLEM quantify over
 propositions; LPO, WLPO, LLPO, Markov's principle and the fan theorems over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
 principles over types in `Type`. The forms of the first six, of countable and
-dependent choice, and of the fan theorems (section 3.3, page 51, and section 3, page 50, with
-Bool-valued bars) follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
+dependent choice, and of the fan theorems (introduction to chapter 3, page 51, with Bool-valued
+bars) follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
 follows Kawai (arXiv:1808.04082, section 5.1). A project can register its own
 principle with `mindmap_principle "label" Its.Decl`.
 
@@ -145,10 +145,11 @@ principle with `mindmap_principle "label" Its.Decl`.
 
 `LeanMindMap/Fan.lean` adds the fan family: FAN_C implies FAN_D; FAN_D is equivalent to uniform
 continuity of every Boolean test on Cantor space that is constant past a decidable bar
-(`UCDecBarred`, a Boolean form of Berger's MUC equivalence); and uniform continuity of every
-pointwise continuous Boolean test (`UCBool`) implies FAN_D. `UCBool` is listed as equivalent to
-FAN_C in the literature (Diener, Proposition 3.4.1); that equivalence is not proved here, so the
-tool reports `UCBool` with floor FAN_D and no exact principle. The earlier proofs these follow or
+(`UCDecBarred`, a Boolean form of Berger's MUC equivalence); and FAN_C implies uniform
+continuity of every pointwise continuous Boolean test (`UCBool`), which implies FAN_D. `UCBool`
+is listed as equivalent to FAN_C in the literature (Diener, Proposition 3.4.1); `UCBool → FAN_C`
+is not proved here, so the tool reports `UCBool` with floor FAN_D, upper bound FAN_C and no
+exact principle. The earlier proofs these follow or
 cite are in `priorart/`.
 
 ## Running it
@@ -227,7 +228,7 @@ about two hours after the previous run of that size. The cache was eight jobs of
 |---|---|
 | `LeanMindMap/Principles.lean` | the principles (the `principles/` of the design) |
 | `LeanMindMap/Arrows.lean` | proved implications between them (the `arrows/` of the design) |
-| `LeanMindMap/Fan.lean` | the fan family: FAN_C → FAN_D, FAN_D ↔ `UCDecBarred`, `UCBool` → FAN_D, all mined like the arrows |
+| `LeanMindMap/Fan.lean` | the fan family: FAN_C → FAN_D, FAN_D ↔ `UCDecBarred`, FAN_C → `UCBool` → FAN_D, all mined like the arrows |
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
