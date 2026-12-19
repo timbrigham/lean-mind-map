@@ -12,9 +12,9 @@ the repository) and this repository's toolchain, and runs each change in turn:
   3. a theorem added to a module, the project rebuilt but not the cache: refused; after
      `lake build MindMapCache`, read again;
   4. a module rebuilt by Lake to identical files: still read;
-  5. a module-system module whose change lands only in its `.olean.private` (the body of a
-     non-exposed definition): refused, and the price from live mining then finds the answer
-     that the stale cache would miss;
+  5. a module-system module whose change leaves its `.olean` unchanged (the body of a
+     non-exposed definition: it changes `.olean.private` and `.olean.server`): refused, and the
+     price from live mining then finds the answer that the stale cache would miss;
   6. a module rebuilt by hand (`lean -o`), so its `.olean` is newer than Lake's hash file:
      refused.
 
@@ -128,7 +128,7 @@ def main():
         append(a, "theorem a_extra : 3 = 3 := rfl\n")
         run(proj, "lake", "build", "Proj")
         r = price(proj, "Price.lean")
-        expect("3a", r[0] < n and r[1] > 0, "the changed module's dependants refused")
+        expect("3a", r[0] == 0 and r[1] == n, f"all {n} entries refused (one key for all)")
         run(proj, "lake", "build", "MindMapCache")
         r = price(proj, "Price.lean")
         expect("3b", r[0] == n and r[1] == 0, "read again after `lake build MindMapCache`")
@@ -152,14 +152,15 @@ def main():
         def read(f):
             with open(os.path.join(lib, f), encoding="utf-8") as h:
                 return h.read().strip()
-        hashes0 = (read("M.olean.hash"), read("M.olean.private.hash"))
+        parts = ("M.olean.hash", "M.olean.server.hash", "M.olean.private.hash")
+        hashes0 = tuple(read(p) for p in parts)
         replace(m, "public def D : Prop := True", "public def D : Prop := ∀ p : Prop, p ∨ ¬ p ∨ False")
         run(proj, "lake", "build", "Proj")
-        hashes1 = (read("M.olean.hash"), read("M.olean.private.hash"))
-        print(f"  M.olean.hash {hashes0[0]} -> {hashes1[0]}; "
-              f"M.olean.private.hash {hashes0[1]} -> {hashes1[1]}")
-        expect("5a", hashes0[0] == hashes1[0] and hashes0[1] != hashes1[1],
-               "the change is only in M.olean.private")
+        hashes1 = tuple(read(p) for p in parts)
+        for p, h0, h1 in zip(parts, hashes0, hashes1):
+            print(f"  {p} {h0} -> {h1}")
+        expect("5a", hashes0[0] == hashes1[0] and hashes0[2] != hashes1[2],
+               "M.olean unchanged, M.olean.private changed")
         r = price(proj, "Price.lean")
         expect("5b", r[1] > 0 and ("LEM", ["dOfLem"]) in r[2],
                "refused, and live mining finds the upper bound LEM through dOfLem")

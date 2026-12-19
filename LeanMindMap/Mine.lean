@@ -423,7 +423,10 @@ def cacheKeyOptions : List Name :=
   [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth,
    `maxSynthPendingDepth, `smartUnfolding, `backward.synthInstance.canonInstances,
    `backward.isDefEq.respectTransparency, `backward.isDefEq.lazyWhnfCore,
-   `backward.isDefEq.lazyProjDelta, `backward.whnf.reducibleClassField]
+   `backward.isDefEq.lazyProjDelta, `backward.isDefEq.implicitBump,
+   `backward.isDefEq.respectTransparency.types,
+   `backward.isDefEq.respectTransparency.instanceSearchTypes,
+   `backward.isDefEq.throwOnStuckAfterApp, `backward.whnf.reducibleClassField]
 
 /-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`):
 Lake's content hash from the `.hash` file beside it when that file is at least as new as the
@@ -453,7 +456,9 @@ def partStamp (f : System.FilePath) : IO (Option UInt64) := do
 `.error reason` when a module's `.olean` is not found where the search path says (e.g. it is
 loaded from Lake's artifact cache): then no entry can be checked and none is used.
 Not covered: other context of the current file that could change unification, such as
-unification hints declared in it or options not in `cacheKeyOptions`. Edge notes are printed in
+unification hints declared in it or options not in `cacheKeyOptions`; and an OLDER compiled part
+copied back into the build folder with its old modification time kept (`cp -p`, a restored
+backup), beside the newer `.hash` file: the hash then wins, as it does for Lake. Edge notes are printed in
 the job, so options of the pretty printer in the price file do not change them. -/
 def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   let env ← getEnv

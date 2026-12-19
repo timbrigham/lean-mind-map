@@ -172,13 +172,23 @@ instantiation types and unification and budget options. Otherwise the entry is r
 module mined live, and the report says how many modules it read from the cache and how many it
 refused. So when any imported module's compiled files change, every job is refused until
 `lake build MindMapCache` rebuilds it, and since every job imports the whole project, that
-re-mines every job. `set_option mindmap.useCache false` mines everything live.
+re-mines every job. The other remedies, which the report also names: `lake build --rehash` when
+compiled files were touched or copied without a change; `lake lean` instead of `lake env lean`
+when the lakefile sets options; regenerating the jobs when the price file imports other modules.
+Instances, options and `open`s of the price file itself always refuse the cache: put them in an
+imported module. `set_option mindmap.useCache false` mines everything live.
 `ci/run_cache_e2e.py` changes a fixture project after its cache was built and checks each case.
+
+Not covered by the key: unification hints declared in the price file, options outside the list
+in `cacheKeyOptions`, and an older compiled file copied back into the build folder with its old
+modification time kept (`cp -p`, a restored backup), which Lake's own hash files miss too. Near
+the per-step budget, whether a theorem exhausts it can depend on what was mined before it, so a
+cached result can differ from live mining there.
 
 Measured on one Mathlib-wide price (ZeroParadox plus Mathlib, about 163,000 theorems), before
 the key covered compiled files and the price file's own context: 24 s from the cache with every
 theorem instantiated, against 31 s live without instantiation. The key now adds about 3 s to a
-price. The cache was eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of
+price when the build files are in the disk cache (not measured with a cold disk cache). The cache was eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of
 `.olean` files.
 
 ## Layout
