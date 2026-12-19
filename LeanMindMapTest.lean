@@ -4,3 +4,4 @@ import LeanMindMapTest.Regressions
 import LeanMindMapTest.Separations
 import LeanMindMapTest.Json
 import LeanMindMapTest.Examples
+import LeanMindMapTest.Carrier

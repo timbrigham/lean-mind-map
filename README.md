@@ -26,7 +26,14 @@ The report has these parts:
 - the **witness chain** behind each answer (theorem names, with `.mp`/`.mpr` for iff steps),
   plus the axioms that chain uses;
 - **separations (CITED, not kernel-checked)**: principles the statement does not imply, or that
-  do not imply it, derived from the cited non-implications in `separations/` (see below).
+  do not imply it, derived from the cited non-implications in `separations/` (see below);
+- **carrier**: the axioms of the statement's own type (not of any proof), with one line per
+  constant they come through when they go outside the base; the JSON's `carrier` object lists the
+  same. The report's last line is a summary: floor, upper bounds, exact, and the carrier verdict,
+  with a `CARRIER:` call-out when the type goes outside the base. A statement over Mathlib's
+  `ℝ`, or over core `Rat` on this toolchain, uses `Classical.choice` in the statement itself, so
+  a search null for it may reflect the carrier rather than the statement.
+  `LeanMindMap/Examples/CReal.lean` is an example of a carrier that stays within the base.
 
 Floor, upper-bound and exact answers are kernel-checked: each comes from a composed proof term
 that the kernel accepts. The separations section is cited, never checked: each derived

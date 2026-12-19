@@ -618,9 +618,99 @@ def SepSection.lines (s : SepSection) (floorLabels upperLabels exact : Array Str
         {e.title} ({e.year}){venue}; located: {e.located}{conds}{notes}"
   return ls
 
+/-! ## The carrier call-out
+
+A proof's footprint says nothing about where a principle is needed if the STATEMENT already
+depends on `Classical.choice`: a statement about Mathlib's `ℝ` mentions constants (the field
+operations, `Real.pi`) whose definitions use choice. An edge whose witness states
+something about those constants is outside the base for the same reason, so a search null may
+say more about the carrier than about the statement. The call-out measures this: it collects the axiom footprint of the statement's
+TYPE (never its proof) and names the constants through which axioms outside the base enter. It
+reads definitions, not type names. -/
+
+/-- The axiom footprint of a statement's type, and the constants that carry axioms outside the
+base into it. -/
+structure CarrierReport where
+  /-- The footprint of the statement's type, sorted. -/
+  axioms : Array Name := #[]
+  /-- Those of `axioms` outside the base, sorted. -/
+  outside : Array Name := #[]
+  /-- Constants in the statement through which outside-base axioms enter, each with its
+  outside-base axioms, sorted by name. These are the entry points in the statement, not the lemmas
+  deep inside them where the axiom is used. Statement definitions (see `isStatementDef`)
+  are unfolded, so a named statement reports what it is about rather than its own name. -/
+  carriers : Array (Name × Array Name) := #[]
+  deriving Inhabited
+
+/-- A definition whose type is syntactically `… → Prop`: a statement or a predicate. Its value is
+unfolded. (A type such as `Set α`, which is `α → Prop` only after unfolding, does not count.) -/
+def isStatementDef (ci : ConstantInfo) : Bool :=
+  ci matches .defnInfo _ && ci.type.getForallBody == .sort .zero
+
+/-- Measure the carrier of statement `S` (see `CarrierReport`). -/
+def carrierOf (S : Expr) : MetaM CarrierReport := do
+  let base := baseAxioms (← getOptions)
+  let env ← getEnv
+  let axioms := ((← termFootprint S).toArray)
+  let outside := axioms.filter (!base.contains ·)
+  if outside.isEmpty then return { axioms, outside }
+  let mut carriers : Array (Name × Array Name) := #[]
+  let mut seen : Std.HashSet Name := {}
+  let mut queue : Array Name := S.getUsedConstants
+  let mut i := 0
+  while i < queue.size do
+    let c := queue[i]!
+    i := i + 1
+    if seen.contains c then continue
+    seen := seen.insert c
+    let out := ((← footprint c).filter (!base.contains ·)).qsort (·.toString < ·.toString)
+    if out.isEmpty then continue
+    match env.find? c with
+    | some ci =>
+      if isStatementDef ci then
+        if let some v := ci.value? then
+          queue := queue ++ v.getUsedConstants
+          continue
+      carriers := carriers.push (c, out)
+    | none => carriers := carriers.push (c, out)
+  return { axioms, outside, carriers := carriers.qsort (·.1.toString < ·.1.toString) }
+
+/-- A carrier constant as printed: a private name by its user-facing name (the JSON keeps the
+full name). -/
+def carrierName (n : Name) : Name := (privateToUserName? n).getD n
+
+/-- "1 constant", "2 constants". -/
+def constantsWord (n : Nat) : String := if n == 1 then "1 constant" else s!"{n} constants"
+
+/-- The detail lines of the carrier section: one line per carrier constant, with its axioms
+outside the base. -/
+def CarrierReport.lines (c : CarrierReport) : Array String :=
+  let head := "carrier (axioms of the statement's own type, not of any proof):"
+  if c.outside.isEmpty then #[head, s!"  within the base: {c.axioms.toList}"] else
+  #[head, s!"  the type uses {c.outside.toList} outside the base, through \
+    {constantsWord c.carriers.size}:"] ++
+    c.carriers.map fun (n, ax) => s!"    {carrierName n}: {ax.toList}"
+
+/-- The carrier's part of the summary line. -/
+def CarrierReport.summary (c : CarrierReport) : String :=
+  if c.outside.isEmpty then "carrier within the base" else
+  s!"CARRIER: the statement's type itself uses {c.outside.toList} through \
+    {constantsWord c.carriers.size} (listed above). A witness whose own statement mentions them is outside the base \
+    too, so a search null may reflect the carrier, not the statement; restating it over a carrier \
+    within the base may price it (cf. LeanMindMap/Examples/CReal.lean)"
+
+def CarrierReport.json (c : CarrierReport) : Json :=
+  Json.mkObj [("statement_axioms", Json.arr (c.axioms.map (Json.str ∘ toString))),
+    ("outside_base", Json.arr (c.outside.map (Json.str ∘ toString))),
+    ("carriers", Json.arr (c.carriers.map fun (n, ax) => Json.mkObj [
+      ("constant", Json.str (toString n)), ("axioms", Json.arr (ax.map (Json.str ∘ toString)))])),
+    ("called_out", Json.bool !c.outside.isEmpty)]
+
 /-- Everything `#mindmap_price` computes, before rendering. -/
 structure PriceResult where
   stmt : Expr
+  /-- The axiom footprint of the statement's type and its carriers (see `CarrierReport`). -/
+  carrier : CarrierReport := {}
   nEdges : Nat
   maxDepth : Nat
   maxNodes : Nat
@@ -750,6 +840,8 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
   let mine0 ← mineTimeoutStats.get
   let inst0 ← instTimeoutStats.get
   let mineNames0 := (← mineTimeoutNames.get).size
+  -- the statement's own footprint, measured first (footprints are memoized for the search)
+  let (carrier, tCarrier) ← timed "0. carrier (statement type footprint)" (carrierOf S)
   let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
   let ((edges, mineStats), tMine) ← timed "a. scan + mine" (mineEdgesStats prefixes types)
   let single := edges.filter (·.hyps.size == 1)
@@ -785,12 +877,12 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
     (separationSection floor upper single idx maxDepth maxNodes types)
   let timeouts := (← timeoutStats.get) - timeouts0 + ((← mineTimeoutStats.get) - mine0) +
     ((← instTimeoutStats.get) - inst0)
-  return { stmt := S, nEdges := edges.size, maxDepth, maxNodes, fwdSize := fwd.size,
+  return { stmt := S, carrier, nEdges := edges.size, maxDepth, maxNodes, fwdSize := fwd.size,
            bwdSize := bwd.size, floor, upper, exact, exactNotes, condFloor, condUpper, proofs,
            mineStats, timeouts, outsideBase, instances, seps, scope := prefixes,
            notMined := ((← mineTimeoutNames.get).extract mineNames0).qsort
              (·.toString < ·.toString),
-           stages := #[tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst, tSep] }
+           stages := #[tCarrier, tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst, tSep] }
 
 /-- Render a result. Every empty section is labelled a search null. -/
 def PriceResult.render (r : PriceResult) : MetaM MessageData := do
@@ -806,6 +898,10 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
     m!"WARNING: {r.timeouts} statement matches, theorem minings or instance syntheses exhausted their heartbeat budget \
       (mindmap.matchHeartbeats) and were treated as no match; every search null below may be \
       incomplete\n"
+  -- detail scrolls up; the last line is the summary
+  let labels (xs : Array String) : String := if xs.isEmpty then "none located" else s!"{xs.toList}"
+  let summary := s!"summary: floor {labels r.floorLabels}; upper bounds {labels r.upperLabels}; \
+    exact {labels r.exact}; {r.carrier.summary}"
   return m!"mind map price of {r.stmt}\n" ++ warn ++
     section_ "proof axioms (the named proof, then outright proofs located):" proofLines ++ "\n" ++
     section_ "floor (principles the statement implies):" floorLines ++ "\n" ++
@@ -831,7 +927,8 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
       MessageData.joinSep (r.stages.toList.map fun s =>
         m!"  {s.name}: {s.ms} ms (matching {s.matchCalls} calls / {s.matchMs} ms; \
           kernel {s.kernelCalls} calls / {s.kernelMs} ms)") "\n"
-    else m!"")
+    else m!"") ++
+    m!"\n{"\n".intercalate r.carrier.lines.toList}\n{summary}"
 
 /-- Resolve an identifier to the statement it names or proves. -/
 def statementOf (n : Name) : MetaM (Expr × List Name × Option Name) := do
@@ -1165,6 +1262,7 @@ def PriceResult.json (r : PriceResult) : MetaM Json := do
       return Json.str (String.join (((← m.toString).toList.dropWhile (· == ' ')).map toString)))
   return Json.mkObj [("lmm_schema", (lmmSchema : Json)), ("kind", Json.str "price"),
     ("statement", Json.str (← oneLine r.stmt)),
+    ("carrier", r.carrier.json),
     ("search_bounds", Json.mkObj [("max_depth", (r.maxDepth : Json)),
       ("max_nodes", (r.maxNodes : Json))]),
     ("base_axioms", namesJson (baseAxioms opts)),
