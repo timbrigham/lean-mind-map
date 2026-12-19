@@ -164,12 +164,13 @@ set in memory; to limit memory, build a few jobs at a time first
 (`lake build MindMapCache.J1 MindMapCache.J2`).
 
 A price reads a module's edges from the cache only when they were mined in the same context:
-the same imported modules with the same contents, the same instances (including those the price
-file declares or opens), the same reducibility settings, instantiation types and budget options.
-Otherwise the entry is refused and the module mined live, and the report says how many modules it
-read from the cache and how many it refused. So any change to the project refuses the cache until
-it is rebuilt, and since every job imports the whole project, `lake build MindMapCache` then
-re-mines every job. `set_option mindmap.useCache false` mines everything live.
+the same imported modules, with the same compiled `.olean` files (size and modification time),
+the same instances (including those the price file declares or opens), the same reducibility
+changes made outside a constant's own module, and the same instantiation types and budget
+options. Otherwise the entry is refused and the module mined live, and the report says how many
+modules it read from the cache and how many it refused. So rebuilding any imported module refuses
+the whole cache until it is rebuilt too, and since every job imports the whole project,
+`lake build MindMapCache` then re-mines every job. `set_option mindmap.useCache false` mines everything live.
 
 Measured before the key covered module contents and the price file's own context, on one
 Mathlib-wide price (ZeroParadox plus Mathlib, about 163,000 theorems): 24 s from

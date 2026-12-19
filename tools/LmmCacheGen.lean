@@ -33,8 +33,8 @@ def main (args : List String) : IO UInt32 := do
       target := k; rest := r
     | "--lib" :: n :: r =>
       -- a dotted name would be written as `Foo.Bar/J1.lean` but imported as `Foo/Bar/J1.lean`
-      if n.isEmpty || n.any (fun c => !(c.isAlphanum || c == '_')) then
-        IO.eprintln s!"--lib {n}: one name of letters, digits and _ (no dots)"; return 2
+      if n.isEmpty || !Lean.isIdFirst n.front || n.any (fun c => !Lean.isIdRest c) then
+        IO.eprintln s!"--lib {n}: one identifier (a letter or _ first; no dots)"; return 2
       lib := n; rest := r
     | "--scope" :: p :: r => scope := scope.push p.toName; rest := r
     | a :: r =>
@@ -50,7 +50,8 @@ def main (args : List String) : IO UInt32 := do
   -- overwrite or delete only files this command wrote (they start with its marker line)
   let ours (f : System.FilePath) : IO Bool := do
     if !(← f.pathExists) then return true
-    return (← IO.FS.readFile f).startsWith generatedMarker
+    -- the marker opens the file; generators before 2026-12-19 wrote it after the imports
+    return ((← IO.FS.readFile f).splitOn "\n").any (·.startsWith generatedMarker)
   let mut theirs : Array String := #[]
   for f in (#[s!"{lib}.lean"] ++ (List.range (jobs.size + 1)).toArray.map (s!"{lib}/J{· + 1}.lean")) do
     unless ← ours f do theirs := theirs.push f
@@ -65,7 +66,9 @@ def main (args : List String) : IO UInt32 := do
   -- job files from an earlier run with more jobs
   let mut j := jobs.size + 1
   while ← System.FilePath.pathExists s!"{lib}/J{j}.lean" do
-    unless ← ours s!"{lib}/J{j}.lean" do break
+    unless ← ours s!"{lib}/J{j}.lean" do
+      IO.eprintln s!"kept {lib}/J{j}.lean and any after it: not written by `lake exe mindmap-cache`"
+      break
     IO.FS.removeFile s!"{lib}/J{j}.lean"
     j := j + 1
   IO.FS.writeFile s!"{lib}.lean" (rootFileText libName jobs.size)

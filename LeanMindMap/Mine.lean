@@ -421,16 +421,20 @@ def cacheKeyOptions : List Name :=
   [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth]
 
 /-- What a module's mined edges depend on, in the environment where they are mined or read:
-- every imported module other than the cache's own, by CONTENT: each constant's name and type,
-  and the value of each definition (unfolding reads it). This also covers lean-mind-map's own
-  code, so a cache mined by another version of the tool is refused, and a module rebuilt without
-  rebuilding the cache is refused even when Lake is bypassed;
+- every imported module other than the cache's own, by its compiled `.olean` file (size and
+  modification time): rebuilding any of them, lean-mind-map included, refuses the entries, even
+  when Lake is bypassed (`lake env lean`). Whatever a rebuild changed (statements, attributes,
+  binder kinds, reducibility, instances, unification hints) is covered; a module rebuilt with no
+  change, or the same files restored with other times, is refused too. A module whose `.olean`
+  is not found on the search path is keyed on its constants' names and types instead;
 - the instances in effect (instances declared, erased or opened as scoped in the current file
-  change them), the default instances and the reducibility settings made in the current file or
-  opened as scoped;
-- the instantiation types and the options in `cacheKeyOptions`.
-Not covered: other scoped or local changes that could affect unification, such as unification
-hints declared in the current file. -/
+  change them), the default instances, and reducibility changes to imported constants made in
+  the current file or opened as scoped;
+- the instantiation types, and the options in `cacheKeyOptions` (an option set to its default
+  value counts as unset).
+Not covered: other context of the current file that could change unification, such as
+unification hints declared in it or other options. Edge notes are printed in the job, so options
+of the pretty printer in the price file do not change them. -/
 def cacheKey (types : Array Expr) : MetaM UInt64 := do
   let env ← getEnv
   let opts ← getOptions
@@ -440,10 +444,18 @@ def cacheKey (types : Array Expr) : MetaM UInt64 := do
   let idx := own.qsort fun a b => Name.quickLt env.header.moduleNames[a]! env.header.moduleNames[b]!
   let mut h : UInt64 := 1723
   for i in idx do
-    h := mixHash h (hash env.header.moduleNames[i]!)
-    for ci in env.header.moduleData[i]!.constants do
-      h := mixHash h (mixHash (hash ci.name) (hash ci.type))
-      if let .defnInfo d := ci then h := mixHash h (hash d.value)
+    let m := env.header.moduleNames[i]!
+    h := mixHash h (hash m)
+    let stamp? ← (do
+      let f ← findOLean m
+      let md ← f.metadata
+      return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat))))
+      <|> pure none
+    match stamp? with
+    | some st => h := mixHash h st
+    | none =>
+      for ci in env.header.moduleData[i]!.constants do
+        h := mixHash h (mixHash (hash ci.name) (hash ci.type))
   -- order-independent sums over the instance and reducibility tables
   let inst := Meta.instanceExtension.getState env
   let mut instH : UInt64 := 0
@@ -453,18 +465,21 @@ def cacheKey (types : Array Expr) : MetaM UInt64 := do
   let defaults := Meta.defaultInstanceExtension.getState env
   let mut defH : UInt64 := 0
   for p in defaults.priorities do defH := defH + hash p
-  for (c, is) in defaults.defaultInstances do defH := defH + mixHash (hash c) (hash (is.map (·.1)))
-  -- reducibility of IMPORTED constants only: an `abbrev` declared in the price file cannot change
-  -- how an imported theorem is mined
+  for (c, is) in defaults.defaultInstances do defH := defH + mixHash (hash c) (hash is)
+  -- changes to IMPORTED constants' reducibility made outside their own module (their own
+  -- module's settings are covered by its `.olean`); a constant declared in the price file
+  -- cannot change how an imported theorem is mined
   let imported (n : Name) : Bool := (env.getModuleIdxFor? n).isSome
   let mut redH : UInt64 := 0
   for (n, st) in (reducibilityExtraExt.getState env).toList do
     if imported n then redH := redH + mixHash (hash n) (hash (reprStr st))
-  for (n, st) in reducibilityCoreExt.getState env do
-    if imported n then redH := redH + mixHash (hash n) (hash (reprStr st))
   h := mixHash h (mixHash instH (mixHash erasedH (mixHash defH redH)))
   for T in types do h := mixHash h (hash T)
-  for o in cacheKeyOptions do h := mixHash h (hash (toString (opts.find? o)))
+  for o in cacheKeyOptions do
+    let v : Option DataValue := opts.find? o
+    let dflt : Option DataValue ← (do return some (← getOptionDefaultValue o)) <|> pure none
+    let eff : Option DataValue := if v == dflt then none else v
+    h := mixHash h (hash (toString eff))
   return h
 
 /-- The `module` of the entry that marks a cache library's root file (it imports the jobs and

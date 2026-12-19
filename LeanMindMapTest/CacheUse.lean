@@ -110,6 +110,13 @@ def expectRefusedHere (what : String) : MetaM Unit := withPerStepBudgets do
   logInfo m!"PASS cache refused: {what}; mined live"
 
 
+-- an option set explicitly to its default value is the same context
+set_option mindmap.matchHeartbeats 20000 in
+#eval show MetaM Unit from withPerStepBudgets do
+  let (_, st) ← mineEdgesStats scope (← instanceTypes)
+  unless st.cachedModules == 1 do throwError "an option set to its default refused the cache"
+  logInfo "PASS cache read with an option set explicitly to its default"
+
 section
 attribute [local irreducible] Function.comp
 #eval expectRefusedHere "a local reducibility change"
