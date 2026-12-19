@@ -1,4 +1,5 @@
 import LeanMindMap
+import LeanMindMapTest.Price
 
 /-!
 # Regressions from the `Mathlib.Order` golden slice
@@ -76,6 +77,55 @@ def expectTypeParamInstantiated : MetaM Unit := do
   logInfo m!"PASS regression_typeParam_instantiated: {edgeLabel inst[0]!}"
 
 #eval expectTypeParamInstantiated
+
+/-- regression_mathlibWide_instantiation: a price scoped to all of Mathlib mined for more than
+10 minutes without output (measured 2026-12-18: 99% of mining time was instantiating mined
+theorems, about 9 ms a theorem over 163,248). Above `mindmap.instantiateMinedMax` theorems in
+scope, mined theorems are mined as stated only, and the text report, its summary line and the
+JSON all say so. The limit is set to 1 here to reproduce that over the test's own scope. -/
+def expectInstLimit : MetaM Unit := do
+  let skipped ← withOptions (mindmap.instantiateMinedMax.set · 1) do
+    let (es, ms) ← mineEdgesStats #[] (← instanceTypes)
+    unless ms.instSkipped.isSome do throwError "limit 1: instantiation not reported as skipped"
+    unless ms.instantiated == 0 do throwError "limit 1: {ms.instantiated} instantiated edges"
+    if es.any (·.note == "α := Bool") then throwError "limit 1: an instantiated edge survived"
+    let r ← priceOf ``DecEqAll
+    let t ← (← r.render).toString
+    let last := (t.splitOn "\n").getLast!
+    unless last.startsWith "summary: " && (last.splitOn "mined theorems NOT instantiated").length > 1 do
+      throwError "limit 1: summary does not say so: {last}"
+    unless (t.splitOn "WARNING: mined theorems NOT instantiated").length > 1 do
+      throwError "limit 1: no warning in the report"
+    let j := (← r.json).compress
+    unless (j.splitOn "\"mined_instantiation_skipped\"").length > 1 do
+      throwError "limit 1: JSON has no mined_instantiation_skipped warning"
+    -- the graph JSON and the slice header say so too
+    let g := (← principleGraphJson).compress
+    unless (g.splitOn "\"mined_instantiation_skipped\"").length > 1 do
+      throwError "limit 1: graph JSON has no mined_instantiation_skipped warning"
+    let sl ← sliceReport #[]
+    unless sl.any (fun l => (l.splitOn "mined theorems NOT instantiated").length > 1) do
+      throwError "limit 1: the slice header does not say so"
+    -- the priced statement itself is still instantiated: its Prop instance reaches LEM
+    unless r.floorLabels.contains "LEM" do
+      throwError "limit 1: the statement's own instantiation was lost: floor {r.floorLabels}"
+    return ms.instSkipped
+  -- control: at the default limit (set explicitly, so the control does not depend on the default
+  -- or on the test scope's size) the test scope is instantiated and nothing is said
+  withOptions (mindmap.instantiateMinedMax.set · 20000) do
+  let (_, ms) ← mineEdgesStats #[] (← instanceTypes)
+  unless ms.instSkipped.isNone && ms.instantiated > 0 do
+    throwError "default limit: expected instantiation, got {ms.instantiated}, {repr ms.instSkipped}"
+  let r ← priceOf ``DecEqAll
+  if ((← (← r.render).toString).splitOn "NOT instantiated").length > 1 then
+    throwError "default limit: report claims a skip"
+  if (((← principleGraphJson).compress).splitOn "mined_instantiation_skipped").length > 1 then
+    throwError "default limit: graph JSON claims a skip"
+  logInfo m!"PASS regression_mathlibWide_instantiation: limit 1 skipped {repr skipped}, said so in \
+    the warning, the summary and the JSON, and kept the statement's own instances; default limit \
+    instantiated {ms.instantiated} edges and said nothing"
+
+#eval expectInstLimit
 
 /-- regression_slice_commandHeartbeats: the first slice run with instantiation on CRASHED with
 "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000)": every per-step

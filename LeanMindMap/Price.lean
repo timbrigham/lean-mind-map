@@ -884,6 +884,15 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
              (·.toString < ·.toString),
            stages := #[tCarrier, tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst, tSep] }
 
+/-- The JSON warning for mined theorems not instantiated (see `mindmap.instantiateMinedMax`). -/
+def instSkippedJson : Option (Nat × Nat) → Array Json
+  | none => #[]
+  | some (n, cap) => #[Json.mkObj [
+      ("kind", Json.str "mined_instantiation_skipped"), ("theorems_in_scope", (n : Json)),
+      ("limit", (cap : Json)), ("option", Json.str "mindmap.instantiateMinedMax"),
+      ("effect", Json.str "answers through an instance of a mined theorem are not searched; \
+        every search null may be incomplete")]]
+
 /-- Render a result. Every empty section is labelled a search null. -/
 def PriceResult.render (r : PriceResult) : MetaM MessageData := do
   let null := nullLine r.nEdges r.maxDepth r.maxNodes
@@ -898,10 +907,17 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
     m!"WARNING: {r.timeouts} statement matches, theorem minings or instance syntheses exhausted their heartbeat budget \
       (mindmap.matchHeartbeats) and were treated as no match; every search null below may be \
       incomplete\n"
+  let instNote : Option String := r.mineStats.instSkipped.map fun (n, cap) =>
+    s!"mined theorems NOT instantiated: {n} theorems in scope, above \
+      mindmap.instantiateMinedMax = {cap}; an answer through an instance of a mined theorem is \
+      not searched, so a search null may be incomplete (raise the option, or 0 for no limit)"
+  let warn := warn ++ (instNote.map (m!"WARNING: {·}\n")).getD m!""
   -- detail scrolls up; the last line is the summary
   let labels (xs : Array String) : String := if xs.isEmpty then "none located" else s!"{xs.toList}"
   let summary := s!"summary: floor {labels r.floorLabels}; upper bounds {labels r.upperLabels}; \
-    exact {labels r.exact}; {r.carrier.summary}"
+    exact {labels r.exact}; {r.carrier.summary}" ++
+    (if r.mineStats.instSkipped.isSome then "; mined theorems NOT instantiated (see the warning above)"
+     else "")
   return m!"mind map price of {r.stmt}\n" ++ warn ++
     section_ "proof axioms (the named proof, then outright proofs located):" proofLines ++ "\n" ++
     section_ "floor (principles the statement implies):" floorLines ++ "\n" ++
@@ -1020,7 +1036,11 @@ def sliceReport (prefixes : Array Name) : MetaM (Array String) := withPerStepBud
     s!"slice: {prefixes.toList}",
     s!"base axioms: {base}; outside-base edges allowed: {mindmap.allowOutsideBase.get opts}",
     s!"search bounds: depth <= {maxDepth}, <= {maxNodes} statements per closure",
-    s!"constants visited {ms.visited}; theorems inspected {ms.inspected}; edges {edges.size} (of which instantiated {ms.instantiated})",
+    s!"constants visited {ms.visited}; theorems inspected {ms.inspected}; edges {edges.size} (of which instantiated {ms.instantiated})" ++
+      (match ms.instSkipped with
+       | none => ""
+       | some (n, cap) => s!"; mined theorems NOT instantiated ({n} in scope > \
+          mindmap.instantiateMinedMax = {cap})"),
     s!"instantiation types: {(← types.mapM fun T => return toString (← ppExpr T)).toList}",
     s!"witnesses (distinct): within base {nBase}; use Classical.choice {nChoice}; other axioms {nOther}",
     s!"edges usable (witness within base): {eIn}; not usable: {eOut}",
@@ -1145,7 +1165,7 @@ def principleGraphJson (prefixes : Array Name := #[]) : MetaM Json := withPerSte
   let maxDepth := mindmap.maxDepth.get opts
   let maxNodes := mindmap.maxNodes.get opts
   let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
-  let edges ← mineEdges prefixes types
+  let (edges, ms) ← mineEdgesStats prefixes types
   let single := edges.filter (·.hyps.size == 1)
   let idx ← buildIndex single (mindmap.index.get opts)
   let arrows ← principleArrows single idx maxDepth maxNodes types
@@ -1173,7 +1193,7 @@ def principleGraphJson (prefixes : Array Name := #[]) : MetaM Json := withPerSte
     ("base_axioms", namesJson (baseAxioms opts)),
     ("scope", Json.arr (prefixes.map (Json.str ∘ toString))),
     ("principles", Json.arr principles), ("arrows", Json.arr arrowRows),
-    ("separations", sepJ)]
+    ("separations", sepJ), ("budget_warnings", Json.arr (instSkippedJson ms.instSkipped))]
 
 /-- JSON text with object keys in ascending order, one key or element per line, two-space indent
 (`Json.pretty` lists keys in descending order, and `Json.compress` puts all on one line). -/
@@ -1280,10 +1300,11 @@ def PriceResult.json (r : PriceResult) : MetaM Json := do
       ("status", Json.str "holds for this instance only")])),
     ("separations", r.seps.json r.floorLabels r.upperLabels),
     ("search_nulls", Json.arr nulls),
-    ("budget_warnings", Json.arr (if r.timeouts == 0 then #[] else #[Json.mkObj [
+    ("budget_warnings", Json.arr ((if r.timeouts == 0 then #[] else #[Json.mkObj [
       ("kind", Json.str "heartbeat_budget"), ("count", (r.timeouts : Json)),
       ("option", Json.str "mindmap.matchHeartbeats"),
-      ("effect", Json.str "treated as no match; every search null may be incomplete")]])),
+      ("effect", Json.str "treated as no match; every search null may be incomplete")]]) ++
+      instSkippedJson r.mineStats.instSkipped)),
     ("skipped", Json.mkObj [
       ("outside_base", Json.arr (r.outsideBase.map fun (l, ax) => Json.mkObj
         [("witness", Json.str l), ("axioms", namesJson ax.toList)])),
