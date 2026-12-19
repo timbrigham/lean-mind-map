@@ -1,5 +1,6 @@
 import LeanMindMap.Mine
 import LeanMindMap.Arrows
+import LeanMindMap.Fan
 import LeanMindMap.Separations
 
 /-!
@@ -28,7 +29,7 @@ namespace LeanMindMap
 /-- The built-in principles, labelled. -/
 def builtinPrinciples : Array (String × Name) := #[
   ("LEM", ``LEM), ("WLEM", ``WLEM), ("LPO", ``LPO), ("WLPO", ``WLPO), ("LLPO", ``LLPO),
-  ("MP", ``MP), ("FAN_D", ``FanD), ("BI_D", ``BarInductionD), ("ACC", ``CountableChoice),
+  ("MP", ``MP), ("FAN_D", ``FanD), ("FAN_C", ``FanC), ("BI_D", ``BarInductionD), ("ACC", ``CountableChoice),
   ("DC", ``DependentChoice)]
 
 /-- Built-in principles followed by registered ones. -/

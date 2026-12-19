@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lean-mind-map/priorart/schema.json",
+  "title": "LeanMindMap prior-art entry",
+  "description": "One earlier proof of a relation the tool knows about, in a formal library or a paper: who proved it, where (pinned), under which license, and how lean-mind-map relates to it (ported, argument followed, or cited only). Files are named by the first 16 hex digits of the SHA-256 of their bytes.",
+  "type": "object",
+  "required": [
+    "relation",
+    "source",
+    "lean_mind_map",
+    "located",
+    "read",
+    "submitted_by"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "relation": {
+      "description": "The relation proved, in the source's own terms, mapped to principle labels where one applies.",
+      "type": "object",
+      "required": [
+        "statement",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "description": "The result, in words, as the source states it.",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "implies",
+            "iff",
+            "not-implies",
+            "definition"
+          ]
+        },
+        "principles": {
+          "description": "Principle labels involved, as in LeanMindMap/Principles.lean.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "description": "Where the earlier proof is. A formal source is pinned to a full commit; a paper carries a citation.",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "lean",
+            "agda",
+            "coq",
+            "isabelle",
+            "metamath",
+            "paper",
+            "other"
+          ]
+        },
+        "repository": {
+          "description": "owner/name on GitHub, or a URL.",
+          "type": "string"
+        },
+        "commit": {
+          "description": "Full commit id the entry was read at.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "public": {
+          "description": "Whether that commit was on a public branch when the entry was written. false means the pin must be rechecked before the entry is relied on.",
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "license": {
+          "description": "SPDX identifier of the source's license.",
+          "type": "string"
+        },
+        "toolchain": {
+          "type": "string"
+        },
+        "citation": {
+          "type": "object",
+          "required": [
+            "authors",
+            "title",
+            "year",
+            "venue"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "authors": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "year": {
+              "type": "integer"
+            },
+            "venue": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "lean_mind_map": {
+      "description": "How lean-mind-map relates to this source.",
+      "type": "object",
+      "required": [
+        "relationship"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "relationship": {
+          "enum": [
+            "ported",
+            "argument-followed",
+            "cited-only"
+          ],
+          "description": "ported: code copied under the source's license; argument-followed: lean-mind-map's own proof follows the source's argument; cited-only: no code or proof taken."
+        },
+        "declarations": {
+          "description": "lean-mind-map declarations this entry bears on.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "proved",
+            "cited, not proved"
+          ],
+          "description": "Whether lean-mind-map proves the relation itself."
+        }
+      }
+    },
+    "located": {
+      "description": "Where in the source the relation is: declaration and line, or theorem and page. Required: an entry whose location was never read is not accepted.",
+      "type": "string"
+    },
+    "read": {
+      "description": "How the entry was checked: 'at source' with the date, or 'as reported in' another source when the original was not retrieved.",
+      "type": "string"
+    },
+    "submitted_by": {
+      "description": "Contributor, and whether an AI assistant drafted the entry (disclosure).",
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

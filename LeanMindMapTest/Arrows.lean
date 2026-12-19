@@ -34,3 +34,17 @@ open LeanMindMap
 #guard_msgs in #print axioms barInductionD_of_lem_of_dc
 /-- info: 'LeanMindMap.fanD_of_lem_of_dc' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms fanD_of_lem_of_dc
+
+-- The fan family (LeanMindMap/Fan.lean).
+/-- info: 'LeanMindMap.fanD_of_fanC' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanD_of_fanC
+/-- info: 'LeanMindMap.ucDecBarred_of_fanD' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ucDecBarred_of_fanD
+/-- info: 'LeanMindMap.fanD_of_ucDecBarred' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanD_of_ucDecBarred
+/-- info: 'LeanMindMap.fanD_iff_ucDecBarred' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanD_iff_ucDecBarred
+/-- info: 'LeanMindMap.ucDecBarred_of_ucBool' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ucDecBarred_of_ucBool
+/-- info: 'LeanMindMap.fanD_of_ucBool' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanD_of_ucBool

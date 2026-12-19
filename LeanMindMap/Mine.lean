@@ -133,9 +133,10 @@ def moduleOf? (env : Environment) (n : Name) : Option Name :=
 /-- Module roots that are never mined unless asked for by prefix: the toolchain itself. -/
 def toolchainRoots : List Name := [`Init, `Lean, `Std, `Lake]
 
-/-- The tool's own modules that are always mined: the principles and the arrows between them.
+/-- The tool's own modules that are always mined: the principles, the arrows between them, and
+the fan family (`LeanMindMap.Fan`).
 The rest of `LeanMindMap` is the tool's implementation, and is never mined. -/
-def alwaysMined : List Name := [`LeanMindMap.Principles, `LeanMindMap.Arrows]
+def alwaysMined : List Name := [`LeanMindMap.Principles, `LeanMindMap.Arrows, `LeanMindMap.Fan]
 
 /-- Whether module `m` (or the current module, `none`) is in scope. The current module and
 `alwaysMined` are always in scope. With no prefixes, every module outside the toolchain and the

@@ -1,0 +1,31 @@
+{
+  "relation": {
+    "statement": "c-FAN implies FAN: a decidable bar closed under extension is a c-set.",
+    "kind": "implies",
+    "principles": [
+      "FAN_C",
+      "FAN_D"
+    ]
+  },
+  "source": {
+    "kind": "paper",
+    "citation": {
+      "authors": "Josef Berger",
+      "title": "Brouwer's fan theorem",
+      "year": 2021,
+      "venue": "arXiv:2001.00064v2 (5 August 2021)",
+      "url": "https://arxiv.org/abs/2001.00064v2"
+    }
+  },
+  "lean_mind_map": {
+    "relationship": "argument-followed",
+    "declarations": [
+      "LeanMindMap.fanD_of_fanC"
+    ],
+    "status": "proved"
+  },
+  "located": "Proposition 8, proof of 'c-FAN ⇒ FAN' (pages 14-15); c-FAN introduced in section 6 (page 13), credited to Berger, CiE 2006 (reference [2]); Diener arXiv:1804.05495v3 page 50 calls the implication 'mostly trivial'",
+  "read": "at source, 2026-12-19",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "LeanMindMap's proof does not assume the bar closed under extension: it takes the decidable set of words having a prefix in the bar."
+}

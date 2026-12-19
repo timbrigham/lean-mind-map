@@ -1,0 +1,31 @@
+{
+  "relation": {
+    "statement": "FAN_c (every c-bar is uniform) is equivalent to: every point-wise continuous f : 2^N -> 2 is uniformly continuous (item 7), and to the N-valued version (item 6, due to Berger).",
+    "kind": "iff",
+    "principles": [
+      "FAN_C"
+    ]
+  },
+  "source": {
+    "kind": "paper",
+    "citation": {
+      "authors": "Hannes Diener",
+      "title": "Constructive Reverse Mathematics",
+      "year": 2020,
+      "venue": "arXiv:1804.05495v3, version 1.3 (April 2020); originally a Habilitationsschrift, University of Siegen, 2018",
+      "url": "https://arxiv.org/abs/1804.05495v3"
+    }
+  },
+  "lean_mind_map": {
+    "relationship": "cited-only",
+    "declarations": [
+      "LeanMindMap.UCBool",
+      "LeanMindMap.FanC"
+    ],
+    "status": "cited, not proved"
+  },
+  "located": "Section 3.4, Proposition 3.4.1, items 6 and 7 (page 65); item 6 credited to Berger [8] (CiE 2006); 7 -> 5 proved on pages 65-66; FAN_c and c-bars defined on page 50",
+  "read": "at source, 2026-12-19 (printed page numbers)",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "LeanMindMap proves only UCBool -> FAN_D (fanD_of_ucBool) and FAN_c -> FAN_D (fanD_of_fanC). The equivalence with FAN_c is not proved: the cited proofs build a function from a bar whose stages are not decidable (proof of Proposition 3.4.2, page 66), which the Bool-valued encoding does not obviously allow without a choice principle."
+}

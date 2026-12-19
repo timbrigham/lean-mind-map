@@ -4,7 +4,7 @@ Every fact lives in its own file, named by the content hash of the file, so that
 contributions can never collide on a name and merges never conflict. This script checks that
 the names still match the bytes, that every JSON file parses and matches its folder's schema,
 and that every arrow has both halves (`<hash>.lean` and `<hash>.json`). Each of arrows/,
-separations/ and misses/ must hold at least one entry: an empty folder fails.
+separations/, misses/ and priorart/ must hold at least one entry: an empty folder fails.
 
 Exit codes: 0 all checks pass; 1 a check failed (each failure is printed); 2 the script could
 not run (missing folder, schema or the `jsonschema` package).
@@ -61,11 +61,12 @@ def main() -> int:
         if not meta.with_suffix(".lean").exists():
             failures.append(f"arrows/{meta.name}: no matching .lean file")
 
-    # arrows/, separations/ and misses/: every entry validates against the folder's schema. A
-    # folder without a schema cannot be checked, which is exit 2, never a silent pass.
-    # Separation and miss entries are named by the hash of their own bytes; an arrow's .json is
-    # named by the hash of its .lean, which the block above checks.
-    for folder, hashed in (("arrows", False), ("separations", True), ("misses", True)):
+    # arrows/, separations/, misses/ and priorart/: every entry validates against the folder's
+    # schema. A folder without a schema cannot be checked, which is exit 2, never a silent pass.
+    # Separation, miss and prior-art entries are named by the hash of their own bytes; an arrow's
+    # .json is named by the hash of its .lean, which the block above checks.
+    for folder, hashed in (("arrows", False), ("separations", True), ("misses", True),
+                           ("priorart", True)):
         d = root / folder
         schema_path = d / "schema.json"
         if not schema_path.exists():

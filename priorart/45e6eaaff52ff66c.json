@@ -1,0 +1,33 @@
+{
+  "relation": {
+    "statement": "MUC (a function 2^N -> N with a pointwise continuous modulus is uniformly continuous) is equivalent to the decidable fan theorem, N-valued.",
+    "kind": "iff",
+    "principles": [
+      "FAN_D"
+    ]
+  },
+  "source": {
+    "kind": "agda",
+    "repository": "cj-xu/cj-xu.github.io",
+    "commit": "5acd5389f8eaac3c02ea12ab8cc1ee09ab70d1be",
+    "public": true,
+    "path": "teaching/agda17/FanTheorem/Fan.lagda",
+    "declarations": [
+      "Prop[MUC→Fanᴰ]",
+      "Prop[Fanᴰ→MUC]",
+      "Prop[uc→CH-uc]"
+    ],
+    "license": "GPL-3.0"
+  },
+  "lean_mind_map": {
+    "relationship": "cited-only",
+    "declarations": [
+      "LeanMindMap.fanD_iff_ucDecBarred"
+    ],
+    "status": "proved"
+  },
+  "located": "Fan.lagda: Prop[MUC→Fanᴰ] line 900, which uses Prop[uc→CH-uc] (line 933), a postulate (lines 228-229); Prop[Fanᴰ→MUC] line 1001",
+  "read": "at source, 2026-12-19 (GitHub API, file at the pinned commit)",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "Lecture material by Chuangjie Xu, 'Executing proofs as computer programs', LMU Munich, December 2017 (file header); first committed to the repository in 3de41563 (2019). MUC -> Fan_D depends on the postulate Prop[uc→CH-uc], so that half is not fully formalized there. Repository license GPL-3.0: cited only, nothing copied."
+}

@@ -1,0 +1,19 @@
+{
+  "from": "FAN_D",
+  "to": "FAN_C",
+  "base": "IZF (intuitionistic Zermelo-Fraenkel set theory), as the source states it",
+  "citation": {
+    "authors": "Robert S. Lubarsky and Hannes Diener",
+    "title": "Separating the Fan Theorem and Its Weakenings",
+    "year": 2014,
+    "venue": "Journal of Symbolic Logic 79(3), 2014, pp. 792-813 (journal reference as recorded by arXiv); read in arXiv:1510.02141v1",
+    "url": "https://arxiv.org/abs/1510.02141"
+  },
+  "located": "Section 4, 'FAN does not imply FAN_c', pages 11-16 of arXiv:1510.02141v1: Lemma 13 (page 13), the root of the Kripke model does not force FAN_c; Lemma 14 (page 14), the root forces FAN_Δ; Lemma 17 (page 16), the model satisfies IZF. The introduction (page 3) credits Berger with an earlier separation over a very weak base and says the IZF separation is new.",
+  "model": "A Kripke model built over a generic extension and an ultrapower (section 4), in which a c-bar induced by a decidable set is not uniform",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in arXiv:1510.02141v1 (printed page numbers; Lemmas 13 and 14 checked on the page images)",
+  "conditions": [
+    "unique choice (a Bool-valued set of words is equivalent to a decidable one)"
+  ],
+  "notes": "FAN_D and FAN_C here are the paper's FAN_Δ and FAN_c, with bars, c-bars and uniform bars as on pages 1-2 of the paper and page 50 of Diener arXiv:1804.05495v3. The one encoding difference: LeanMindMap.FanD and LeanMindMap.FanC take Bool-valued sets of words, where the paper's are decidable in the sense 'x in D or x not in D for every x'. The paper's FAN_Δ implies LeanMindMap.FanD using only propext, so FanD holds in the model; refuting LeanMindMap.FanC there needs the converse for the set C' the paper builds (ours implies the paper's), which turns each decision into a Bool, that is unique choice. IZF is usually taken to prove unique choice, since a function is its graph, but that has not been checked against a source here, so the condition is kept."
+}
