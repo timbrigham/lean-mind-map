@@ -187,8 +187,9 @@ cached result can differ from live mining there.
 
 Measured on one Mathlib-wide price (ZeroParadox plus Mathlib, about 163,000 theorems), before
 the key covered compiled files and the price file's own context: 24 s from the cache with every
-theorem instantiated, against 31 s live without instantiation. The key now adds about 3 s to a
-price when the build files are in the disk cache (not measured with a cold disk cache). The cache was eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of
+theorem instantiated, against 31 s live without instantiation. Computing the key over the
+6,209 modules such a file imports took 1.2 s with the build files in the disk cache, and 32 s
+the first time after an idle hour. The cache was eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of
 `.olean` files.
 
 ## Layout
