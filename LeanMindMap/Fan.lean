@@ -41,9 +41,10 @@ function, in Diener's proof that boundedness of pointwise continuous `f : 2^ℕ 
 decidable, but where the stages stop is known only from a point of the c-bar, whose membership is
 not decidable (Diener's footnote 8 on the same page makes the corresponding point for `min`); no
 choice-free definition of such a function from a `Bool`-valued c-bar was found here. With `fanD_of_ucBool` and `ucBool_of_fanC`, the tool gives `UCBool` the floor `FAN_D` and the
-upper bound `FAN_C`, and claims no exact principle, `UCBool → FanC` not being proved. FAN_Δ does
-not imply FAN_c over IZF (Lubarsky and Diener, `separations/`), so the floor `FAN_D` is not
-claimed to be exact either.
+upper bound `FAN_C`, and claims no exact principle, `UCBool → FanC` not being proved. If that
+direction were proved, the separation of FAN_Δ from FAN_c (Lubarsky and Diener, over IZF,
+conditional on unique choice; `separations/`) would also give that FAN_D does not imply
+`UCBool`; without it, the tool derives no separation for `UCBool` from that entry.
 
 The form of continuity is the pointwise one, on `Nat → Bool` with the product topology: a test is
 pointwise continuous if each sequence has a prefix length fixing the test's value near it, and
