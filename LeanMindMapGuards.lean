@@ -46,7 +46,7 @@ def guardedRoots : List Name := [`LeanMindMap, `LeanMindMapTest]
 by exact path relative to the repository root. A folder name is never enough to be listed here. -/
 def standalone : List String :=
   ["LeanMindMapTest/golden/MathlibOrder.lean", "LeanMindMapTest/graph/Principles.lean",
-   "tools/LmmAxioms.lean"]
+   "tools/LmmAxioms.lean", "tools/LmmCacheGen.lean"]
 
 /-- The unsafe or partial constants of the guarded modules that are allowed, by name. They are the
 compiler's `_unsafe_rec` companions of `partial def`s: the kernel replay skips them, and no safe

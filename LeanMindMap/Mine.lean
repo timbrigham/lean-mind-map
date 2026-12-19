@@ -39,6 +39,9 @@ structure Edge where
   head? : Option Expr := none
   /-- The instantiation, e.g. `α := Nat`; empty for an edge read off a theorem as stated. -/
   note : String := ""
+  /-- The shape key of `concl`, when it was computed in advance (by a cache job). It depends only
+  on the edge and the environment, which a cache entry's key fixes. -/
+  conclKey? : Option String := none
   deriving Inhabited
 
 /-- The `src` of an edge that instantiates a searched statement (no theorem witnesses it; the
@@ -66,6 +69,45 @@ def Edge.lt (a b : Edge) : Bool :=
   else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
   else a.note < b.note
 
+/-- `Edge.lt` for two edges of the same witness: the rest of its comparison. -/
+def Edge.ltSame (a b : Edge) : Bool :=
+  if a.kind.idx != b.kind.idx then a.kind.idx < b.kind.idx
+  else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
+  else a.note < b.note
+
+/-- `es` sorted by `Edge.lt`, without its cost on large inputs. Mining emits a theorem's edges
+together, so `es` falls into runs of one witness; the runs are sorted by the witness's name
+(runs of the same name, if any, are joined), and each run by `Edge.ltSame`, which a cache job
+has already done (a linear check skips it). The same order as sorting with `Edge.lt` (tested).
+Measured 2026-12-18 on 1.7 million edges from a Mathlib edge cache: sorting with `Edge.lt`
+directly took 39 s (two name-to-string conversions per comparison); strings computed once,
+15 s; ranks through hash maps and a sort per theorem, 6.9 s. -/
+def sortEdges (es : Array Edge) : Array Edge := Id.run do
+  let mut runs : Array (String × Nat × Nat) := #[]
+  let mut i := 0
+  while i < es.size do
+    let n := es[i]!.src
+    let mut j := i + 1
+    while j < es.size && es[j]!.src == n do j := j + 1
+    runs := runs.push (n.toString, i, j)
+    i := j
+  let byName := runs.qsort (·.1 < ·.1)
+  let mut out : Array Edge := Array.mkEmpty es.size
+  let mut r := 0
+  while r < byName.size do
+    let (nm, a, b) := byName[r]!
+    let mut grp := es.extract a b
+    let mut q := r + 1
+    while q < byName.size && byName[q]!.1 == nm do
+      grp := grp ++ es.extract byName[q]!.2.1 byName[q]!.2.2
+      q := q + 1
+    let mut sorted := true
+    for k in [1:grp.size] do
+      if Edge.ltSame grp[k]! grp[k-1]! then sorted := false; break
+    out := out ++ (if sorted then grp else grp.qsort Edge.ltSame)
+    r := q
+  return out
+
 register_option mindmap.maxDepth : Nat := {
   defValue := 6
   descr := "LeanMindMap: the longest chain of implications searched, in edges" }
@@ -79,6 +121,10 @@ initialize principleExt : SimplePersistentEnvExtension (String × Name) (Array (
   registerSimplePersistentEnvExtension {
     addEntryFn := Array.push
     addImportedFn := fun as => as.foldl (· ++ ·) #[] }
+
+/-- `n` with its noun: `1 module`, `2 modules`. -/
+def countWord (n : Nat) (one : String) (many : String := one ++ "s") : String :=
+  s!"{n} {if n == 1 then one else many}"
 
 /-- The module a constant comes from; `none` for the module being elaborated. -/
 def moduleOf? (env : Environment) (n : Name) : Option Name :=
@@ -311,12 +357,208 @@ structure MineStats where
   /-- Of `edges`, those read off an instantiation of a type-quantified theorem. -/
   instantiated : Nat := 0
   /-- Mined theorems were not instantiated, because more than `mindmap.instantiateMinedMax`
-  theorems were in scope: `some (theorems in scope, the limit)`. -/
+  theorems were left to mine live (modules read from the cache aside): `some (theorems left to
+  mine, the limit)`. -/
   instSkipped : Option (Nat × Nat) := none
+  /-- Modules read from a cache entry of the current key, not mined. -/
+  cachedModules : Nat := 0
+  /-- Modules whose cache entry was refused (another key: other imports, types or budget) and
+  that were mined live instead. -/
+  refusedModules : Nat := 0
+  /-- Why no cache entry could be checked, when the key could not be computed. -/
+  cacheUnusable : Option String := none
   deriving Inhabited, Repr
 
+/-! ## Persisted edge cache
+
+Mining a large scope is dominated by instantiation (about 9 ms a theorem over Mathlib, measured
+2026-12-18). A cache job is a Lean file of the user's project, written by `lake exe mindmap-cache`
+(`LeanMindMap/CacheGen.lean`), that imports the project and runs `#mindmap_cache_modules` on a
+list of modules (`#mindmap_cache_mine` takes module prefixes instead): it mines each module
+(instantiated, whatever the size of the scope; a theorem that exhausts its budget is recorded,
+not mined) and stores the edges in its `.olean`. Lake builds the jobs in parallel. A price that
+imports the jobs uses a module's stored edges instead of mining it, but only when the entry's
+key (`cacheKey`) matches the price's context; otherwise the entry is refused, never used, and
+the module mined live; the report says how many were refused. -/
+
+/-- One module's mined edges, stored in a cache job's `.olean`. -/
+structure CacheEntry where
+  module : Name
+  /-- `cacheKey` of the environment the entry was mined in. -/
+  key : UInt64
+  edges : Array Edge
+  visited : Nat
+  inspected : Nat
+  instantiated : Nat
+  /-- Theorems whose mining exhausted its budget. -/
+  notMined : Array Name
+  /-- Instance syntheses and shape keys that exhausted their budget while mining the module, so
+  that a price reading the entry counts and reports them as live mining would. -/
+  instTimeouts : Nat := 0
+  keyTimeouts : Nat := 0
+  deriving Inhabited
+
+register_option mindmap.useCache : Bool := {
+  defValue := true
+  descr := "LeanMindMap: read mined edges from imported cache jobs (#mindmap_cache_mine) when \
+    their key matches (false: mine every module live)" }
+
+/-- The cache's entries. The extension's NAME carries the layout version of `CacheEntry` and
+`Edge`: Lean matches the entries stored in an `.olean` to an extension by name and ignores those
+under a name no extension has, so a job built with another layout is ignored (and its modules
+mined live), never decoded with this one. Bump the version whenever either structure changes. -/
+initialize edgeCacheExt : SimplePersistentEnvExtension CacheEntry (Array CacheEntry) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanMindMap.edgeCacheV2
+    addEntryFn := Array.push
+    addImportedFn := fun _ => #[] }
+
+/-- Whether imported module `i` is a cache job (it stored at least one entry). -/
+def isCacheModule (env : Environment) (i : Nat) : Bool :=
+  !(edgeCacheExt.getModuleEntries env i).isEmpty
+
+/-- The options that change what mining finds (budgets and limits of synthesis, unfolding and
+matching). -/
+def cacheKeyOptions : List Name :=
+  [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth,
+   `maxSynthPendingDepth, `smartUnfolding, `backward.synthInstance.canonInstances,
+   `backward.isDefEq.respectTransparency, `backward.isDefEq.lazyWhnfCore,
+   `backward.isDefEq.lazyProjDelta, `backward.isDefEq.implicitBump,
+   `backward.isDefEq.respectTransparency.types,
+   `backward.isDefEq.respectTransparency.instanceSearchTypes,
+   `backward.isDefEq.throwOnStuckAfterApp, `backward.whnf.reducibleClassField]
+
+/-- Lake's content hash of a file's bytes, as Lake writes it into the file's `.hash` file
+(`Lake.computeBinFileHash`: `mixHash 1723 (hash bytes)`, as 16 lowercase hex digits). -/
+def lakeFileHash (f : System.FilePath) : IO String := do
+  let v : UInt64 := mixHash 1723 (hash (← IO.FS.readBinFile f))
+  let hex := String.ofList (Nat.toDigits 16 v.toNat)
+  return "".pushn '0' (16 - hex.length) ++ hex
+
+/-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`): its
+content hash as Lake computes it. Read from the `.hash` file Lake writes beside the part when that
+file is at least as new as the part; computed from the part's bytes when the part is newer
+(rewritten by hand, `lean -o`, touched or copied) or has no hash file. So a part with unchanged
+bytes keeps its stamp, and a part with changed bytes changes it. `none` when the part does not
+exist. Not caught: an OLDER part copied back with its old modification time beside a newer hash
+file, which Lake's own up-to-date check trusts too. -/
+def partStamp (f : System.FilePath) : IO (Option UInt64) := do
+  let some md ← (some <$> f.metadata) <|> pure none | return none
+  let hf : System.FilePath := f.toString ++ ".hash"
+  if let some hmd ← (some <$> hf.metadata) <|> pure none then
+    if hmd.modified ≥ md.modified then
+      return some (hash (← IO.FS.readFile hf).trimAscii.toString)
+  return some (hash (← lakeFileHash f))
+
+/-- What a module's mined edges depend on, in the environment where they are mined or read:
+- every imported module other than the cache's own, by ALL its compiled parts (`.olean`,
+  `.olean.server`, `.olean.private`; a file outside the module system imports all three), each
+  by `partStamp`. The toolchain's own modules, whose files carry no hash, are keyed on Lean's
+  git hash instead. So any change to a module's compiled files refuses the entries,
+  lean-mind-map's own included, also when the price is not run through Lake; a module rebuilt
+  by Lake to identical files keeps its stamp;
+- the instances in effect (instances declared, erased or opened as scoped in the current file
+  change them), the default instances, and reducibility changes to imported constants made in
+  the current file or opened as scoped;
+- the instantiation types, and the options in `cacheKeyOptions` (an option set to its default
+  value counts as unset).
+`.error reason` when a module's `.olean` is not found where the search path says (e.g. it is
+loaded from Lake's artifact cache): then no entry can be checked and none is used.
+Not covered: other context of the current file that could change unification, such as
+unification hints declared in it or options not in `cacheKeyOptions`; and an OLDER compiled part
+copied back into the build folder with its old modification time kept (`cp -p`, a restored
+backup), beside the newer `.hash` file: the hash then wins, as it does for Lake. Edge notes are printed in
+the job, so options of the pretty printer in the price file do not change them. -/
+def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
+  let env ← getEnv
+  let opts ← getOptions
+  let mut own : Array Nat := #[]
+  for i in [0:env.header.moduleNames.size] do
+    unless isCacheModule env i do own := own.push i
+  let idx := own.qsort fun a b => Name.quickLt env.header.moduleNames[a]! env.header.moduleNames[b]!
+  -- the toolchain's library, and each package's search-path entry, resolved once
+  let realStr (p : System.FilePath) : IO String := do
+    return ((← (IO.FS.realPath p <|> pure p)).toString.map Char.toLower)
+  let toolchainLib ← realStr ((← IO.appDir) / ".." / "lib" / "lean")
+  let sp ← searchPathRef.get
+  let mut base : Std.HashMap Name (Option (System.FilePath × Bool)) := {}
+  let mut h : UInt64 := 1723
+  for i in idx do
+    let m := env.header.moduleNames[i]!
+    h := mixHash h (hash m)
+    let root := m.getRoot
+    let b? ← match base[root]? with
+      | some b => pure b
+      | none => do
+        let pkg := root.toString (escape := false)
+        let e? ← sp.findM? fun p => (p / pkg).isDir <||> ((p / pkg).addExtension "olean").pathExists
+        let b ← e?.mapM fun e => do return (e, (← realStr e) == toolchainLib)
+        pure b
+    base := base.insert root b?
+    let some (dir, inToolchain) := b? | return .error s!"{m}: no .olean on the search path"
+    let f := modToFilePath dir m "olean"
+    let stamp ← partStamp f
+    if stamp.isNone then
+      return .error s!"{m}: {f} does not exist (loaded from elsewhere, e.g. Lake's artifact cache)"
+    -- the toolchain's own files carry no hash: Lean's version identifies them
+    if inToolchain then
+      h := mixHash h (hash Lean.githash)
+      continue
+    h := mixHash h (hash stamp.get!)
+    for ext in [".server", ".private"] do
+      h := mixHash h (hash ((← partStamp (f.toString ++ ext)).getD 0))
+  -- order-independent sums over the instance and reducibility tables
+  let inst := Meta.instanceExtension.getState env
+  let mut instH : UInt64 := 0
+  for (n, e) in inst.instanceNames do instH := instH + mixHash (hash n) (hash e.priority)
+  let mut erasedH : UInt64 := 0
+  for n in inst.erased do erasedH := erasedH + hash n
+  let defaults := Meta.defaultInstanceExtension.getState env
+  let mut defH : UInt64 := 0
+  for p in defaults.priorities do defH := defH + hash p
+  for (c, is) in defaults.defaultInstances do defH := defH + mixHash (hash c) (hash is)
+  -- changes to IMPORTED constants' reducibility made outside their own module (their own
+  -- module's settings are covered by its `.olean`); a constant declared in the price file
+  -- cannot change how an imported theorem is mined
+  let imported (n : Name) : Bool := (env.getModuleIdxFor? n).isSome
+  let mut redH : UInt64 := 0
+  for (n, st) in (reducibilityExtraExt.getState env).toList do
+    if imported n then redH := redH + mixHash (hash n) (hash (reprStr st))
+  h := mixHash h (mixHash instH (mixHash erasedH (mixHash defH redH)))
+  for T in types do h := mixHash h (hash T)
+  for o in cacheKeyOptions do
+    let v : Option DataValue := opts.find? o
+    let dflt : Option DataValue ← (do return some (← getOptionDefaultValue o)) <|> pure none
+    let eff : Option DataValue := if v == dflt then none else v
+    h := mixHash h (hash (toString eff))
+  return .ok h
+
+/-- The `module` of the entry that marks a cache library's root file (it imports the jobs and
+stores no edges), so that the root, like the jobs, is left out of `cacheKey`. -/
+def cacheRootMarker : Name := `LeanMindMap.«cache root»
+
+/-- The cache entries of the imported cache jobs, by module (a module can have several, e.g. from
+two caches). -/
+def cacheEntries : MetaM (Std.HashMap Name (Array CacheEntry)) := do
+  let env ← getEnv
+  let mut m : Std.HashMap Name (Array CacheEntry) := {}
+  for i in [0:env.header.moduleNames.size] do
+    for e in edgeCacheExt.getModuleEntries env i do
+      unless e.module == cacheRootMarker do m := m.insert e.module ((m.getD e.module #[]).push e)
+  return m
+
+/-- Mine one theorem, as stated and (with `inst`) instantiated, under its own budget: one
+pathological statement cannot exhaust the command. `none` when the budget ran out. -/
+def mineTheorem (n : Name) (ci : ConstantInfo) (inst : Bool) (types : Array Expr) :
+    MetaM (Option (Array Edge × Array Edge)) :=
+  withBudget mineTimeoutStats do
+    let base ← try edgesOf n ci catch _ => pure #[]
+    let es ← if inst then (try instEdgesOf n ci types catch _ => pure #[]) else pure #[]
+    return (base, es)
+
 /-- Mine every theorem in scope, with statistics. With `types` non-empty (and
-`mindmap.instantiate` on), type-quantified theorems are also instantiated at them. -/
+`mindmap.instantiate` on), type-quantified theorems are also instantiated at them. A module with
+a cache entry of the current key is read from the cache, not mined. -/
 def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     MetaM (Array Edge × MineStats) := do
   let env ← getEnv
@@ -327,9 +569,28 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
   let mut nInst := 0
   let mut cands : Array (Name × ConstantInfo) := #[]
   if mindmap.scanByModule.get (← getOptions) then
+    -- the cache serves instantiated mining only (its entries were mined that way)
+    let cache ← if inst && mindmap.useCache.get (← getOptions) then cacheEntries else pure {}
+    let key? ← if cache.isEmpty then pure (.ok 0) else cacheKey types
+    if let .error why := key? then st := { st with cacheUnusable := some why }
+    let key := match key? with | .ok k => some k | .error _ => none
     -- skip whole modules before touching any constant
     for i in [0:env.header.moduleNames.size] do
-      unless moduleInScope prefixes (some env.header.moduleNames[i]!) do continue
+      let m := env.header.moduleNames[i]!
+      unless moduleInScope prefixes (some m) do continue
+      if let some es := cache[m]? then
+        if let some e := es.find? (some ·.key == key) then
+          out := out ++ e.edges
+          nInst := nInst + e.instantiated
+          -- the job's budget exhaustions count as if mined here
+          mineTimeoutNames.modify (· ++ e.notMined)
+          mineTimeoutStats.modify (· + e.notMined.size)
+          instTimeoutStats.modify (· + e.instTimeouts)
+          keyTimeoutStats.modify (· + e.keyTimeouts)
+          st := { st with visited := st.visited + e.visited, inspected := st.inspected + e.inspected,
+                          cachedModules := st.cachedModules + 1 }
+          continue
+        st := { st with refusedModules := st.refusedModules + 1 }
       for n in env.header.moduleData[i]!.constNames do
         if let some ci := env.find? n then cands := cands.push (n, ci)
     cands := env.constants.foldStage2 (fun acc n ci => acc.push (n, ci)) cands
@@ -337,6 +598,7 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     for (n, ci) in env.constants.toList do
       if inScope env prefixes n then cands := cands.push (n, ci)
       else st := { st with visited := st.visited + 1 }
+  -- the limit counts the theorems still to be mined live
   if inst && maxInst != 0 then
     let nThm := cands.foldl (fun k (n, ci) => if ci matches .thmInfo _ && !n.isInternal then k + 1
       else k) 0
@@ -348,17 +610,13 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     let .thmInfo _ := ci | continue
     if n.isInternal then continue
     st := { st with inspected := st.inspected + 1 }
-    -- each theorem under its own budget: one pathological statement cannot exhaust the command
-    let r ← withBudget mineTimeoutStats do
-      let base ← try edgesOf n ci catch _ => pure #[]
-      let es ← if inst then (try instEdgesOf n ci types catch _ => pure #[]) else pure #[]
-      return (base, es)
+    let r ← mineTheorem n ci inst types
     if r.isNone then mineTimeoutNames.modify (·.push n)
     let (base, es) := r.getD (#[], #[])
     nInst := nInst + es.size
     out := out ++ base ++ es
   -- a fixed order, so the chain the search reports never depends on how constants were enumerated
-  let sorted := out.qsort Edge.lt
+  let sorted := sortEdges out
   return (sorted, { st with edges := sorted.size, instantiated := nInst })
 
 /-- Mine every theorem in scope. -/
@@ -408,6 +666,12 @@ def shapeKey (e : Expr) (lps : List Name) : MetaM String := do
 /-- `shapeKey`, with any ordinary error mapped to the wildcard. -/
 def shapeKeySafe (e : Expr) (lps : List Name) : MetaM String :=
   try shapeKey e lps catch _ => pure wildKey
+
+/-- The shape key of an edge's conclusion: the stored one (from a cache job), else computed. -/
+def Edge.conclKey (ed : Edge) : MetaM String :=
+  match ed.conclKey? with
+  | some k => pure k
+  | none => shapeKeySafe ed.concl ed.lps
 
 /-- Two shape keys may belong to definitionally equal statements. -/
 def keysCompatible (a b : String) : Bool := a == wildKey || b == wildKey || a == b
@@ -504,5 +768,43 @@ def edgeStatus (ed : Edge) : MetaM (Bool × Array Name) := do
   let base := baseAxioms opts
   let outside := (← edgeFootprint ed).filter (!base.contains ·)
   return (outside.isEmpty || mindmap.allowOutsideBase.get opts, outside)
+
+/-- Mine each imported module that `pick` accepts in full (instantiated at `types`, with no size
+limit) and store its edges as a cache entry of the current module. Returns the entries. -/
+def mineCacheEntries (pick : Name → Bool) (types : Array Expr) : MetaM (Array CacheEntry) := do
+  let env ← getEnv
+  let key ← match ← cacheKey types with
+    | .ok k => pure k
+    | .error why => throwError "edge cache: cannot key this job: {why}"
+  let mut acc : Array CacheEntry := #[]
+  for i in [0:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]!
+    unless pick m do continue
+    if isCacheModule env i then continue
+    let notMined0 := (← mineTimeoutNames.get).size
+    let inst0 ← instTimeoutStats.get
+    let key0 ← keyTimeoutStats.get
+    let mut e : CacheEntry := { module := m, key, edges := #[], visited := 0, inspected := 0,
+                                instantiated := 0, notMined := #[] }
+    for n in env.header.moduleData[i]!.constNames do
+      let some ci := env.find? n | continue
+      e := { e with visited := e.visited + 1 }
+      let .thmInfo _ := ci | continue
+      if n.isInternal then continue
+      e := { e with inspected := e.inspected + 1 }
+      let r ← mineTheorem n ci true types
+      if r.isNone then mineTimeoutNames.modify (·.push n)
+      let (base, es) := r.getD (#[], #[])
+      -- the shape keys a price would otherwise compute for every edge, every time
+      -- in `Edge.lt` order already, so that `sortEdges` only checks it when a price loads them
+      let keyed ← ((base ++ es).qsort Edge.ltSame).mapM fun ed => do
+        return { ed with conclKey? := some (← shapeKeySafe ed.concl ed.lps) }
+      e := { e with edges := e.edges ++ keyed, instantiated := e.instantiated + es.size }
+    e := { e with notMined := (← mineTimeoutNames.get).extract notMined0,
+                  instTimeouts := (← instTimeoutStats.get) - inst0,
+                  keyTimeouts := (← keyTimeoutStats.get) - key0 }
+    modifyEnv (edgeCacheExt.addEntry · e)
+    acc := acc.push e
+  return acc
 
 end LeanMindMap

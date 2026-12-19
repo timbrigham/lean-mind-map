@@ -324,13 +324,15 @@ def check_file(root: str, path: str, findings: list):
 PINNED_LAKEFILE = {
     "name": "LeanMindMap",
     "version": "0.0.1",
-    "defaultTargets": ["LeanMindMap", "LeanMindMapTest", "LeanMindMapGuards", "lmm_axioms"],
+    "defaultTargets": ["LeanMindMap", "LeanMindMapTest", "LeanMindMapGuards", "lmm_axioms",
+                       "mindmap-cache"],
     "lean_lib": [
         {"name": "LeanMindMap"},
         {"name": "LeanMindMapTest", "needs": ["separations"]},
         {"name": "LeanMindMapGuards", "needs": ["core_files", "test_files", "tool_files"]},
     ],
-    "lean_exe": [{"name": "lmm_axioms", "srcDir": "tools", "root": "LmmAxioms"}],
+    "lean_exe": [{"name": "lmm_axioms", "srcDir": "tools", "root": "LmmAxioms"},
+                 {"name": "mindmap-cache", "srcDir": "tools", "root": "LmmCacheGen"}],
     "input_dir": [
         {"name": "separations", "path": "separations", "text": True},
         {"name": "core_files", "path": "LeanMindMap", "text": True},

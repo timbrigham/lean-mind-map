@@ -72,6 +72,8 @@ jobs:
           if grep -E "^(warning|.*: warning)" build.log; then
             echo "the build printed warnings (the core is kept at 0)"; exit 1
           fi
+      - name: Edge cache end to end (a module changed after its cache job was built)
+        run: python3 ci/run_cache_e2e.py
       - name: Core graph (deterministic; uploaded, never committed)
         shell: pwsh
         run: ./LeanMindMapTest/graph/run-graph.ps1 -NoBuild

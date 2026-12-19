@@ -5,3 +5,6 @@ import LeanMindMapTest.Separations
 import LeanMindMapTest.Json
 import LeanMindMapTest.Examples
 import LeanMindMapTest.Carrier
+import LeanMindMapTest.CacheUse
+import LeanMindMapTest.CacheOther
+import LeanMindMapTest.CacheGen
