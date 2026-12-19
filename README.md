@@ -164,20 +164,22 @@ set in memory; to limit memory, build a few jobs at a time first
 (`lake build MindMapCache.J1 MindMapCache.J2`).
 
 A price reads a module's edges from the cache only when they were mined in the same context: the
-same imported modules, with the same compiled `.olean` files (by the content hash Lake keeps
-beside each), the same instances (including those the price file declares or opens), the same
-reducibility changes made outside a constant's own module, and the same instantiation types and
-budget options. Otherwise the entry is refused and the module mined live, and the report says
-how many modules it read from the cache and how many it refused. So when any imported module's
-`.olean` changes, the whole cache is refused until `lake build MindMapCache` rebuilds it, and
-since every job imports the whole project, that re-mines every job.
-`set_option mindmap.useCache false` mines everything live.
+same imported modules, with the same compiled files (`.olean`, `.olean.server` and
+`.olean.private`, each by the content hash Lake keeps beside it, or by size and time when that
+hash is older than the file), the same instances (including those the price file declares or
+opens), the same reducibility changes made outside a constant's own module, and the same
+instantiation types and unification and budget options. Otherwise the entry is refused and the
+module mined live, and the report says how many modules it read from the cache and how many it
+refused. So when any imported module's compiled files change, every job is refused until
+`lake build MindMapCache` rebuilds it, and since every job imports the whole project, that
+re-mines every job. `set_option mindmap.useCache false` mines everything live.
+`ci/run_cache_e2e.py` changes a fixture project after its cache was built and checks each case.
 
 Measured on one Mathlib-wide price (ZeroParadox plus Mathlib, about 163,000 theorems), before
-the key covered `.olean` files and the price file's own context: 24 s from the cache with every
-theorem instantiated, against 31 s live without instantiation. The key now adds about 2 s to a
-price (16 s when the files are not in the disk cache). The cache was eight jobs of 2.4 to 11.6
-minutes each (41 minutes in all), and 1.7 GB of `.olean` files.
+the key covered compiled files and the price file's own context: 24 s from the cache with every
+theorem instantiated, against 31 s live without instantiation. The key now adds about 3 s to a
+price. The cache was eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of
+`.olean` files.
 
 ## Layout
 
