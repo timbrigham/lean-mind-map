@@ -83,7 +83,7 @@ try {
     # Lean string literals: forward slashes on every platform
     $sepDir = (Join-Path $repo 'separations').Replace('\', '/')
     $graphLean = $graphTmp.Replace('\', '/')
-    $text += "`nset_option mindmap.maxNodes 2000 in`nset_option mindmap.separationsDir `"$sepDir`" in`n" +
+    $text += "`nset_option mindmap.instantiateMinedMax 0 in`nset_option mindmap.maxNodes 2000 in`nset_option mindmap.separationsDir `"$sepDir`" in`n" +
       "#mindmap_graph_json `"$graphLean`" in $($sm.Groups[1].Value)`n"
   }
   [IO.File]::WriteAllText($drv, $text, (New-Object Text.UTF8Encoding $false))

@@ -58,6 +58,13 @@ is not a proof that no path exists.
    the same way: an instance's floor transfers to the statement (it implies the instance), an
    instance's upper bound never does, and the report prices each instance on its own line.
    `set_option mindmap.instantiate false` turns this off.
+   Instantiation is most of the mining cost, so mined theorems are instantiated only when at
+   most `mindmap.instantiateMinedMax` theorems are in scope (20000 by default; 0 for no limit).
+   Above that (for example `in … Mathlib`), mined theorems are mined as stated only. The statement
+   being priced is still instantiated. The report then opens with a warning that its search
+   nulls may be incomplete, and its summary line says so; the slice header and the JSON
+   (`budget_warnings`, of price and graph) say so too. The limit counts all theorems in
+   scope; the cost is in the type-quantified ones.
 2. **Matching.** Two statements match when they are definitionally equal at default transparency,
    each read at fresh universe levels. A project's own statement of a principle is found either by
    this unfolding or through a **bridge** (see `bridges/`).
