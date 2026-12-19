@@ -889,8 +889,9 @@ def MineStats.cacheLine (ms : MineStats) : Option String :=
   if ms.cachedModules == 0 && ms.refusedModules == 0 then none else
   some (s!"edge cache: {countWord ms.cachedModules "module"} read from the cache" ++
     (if ms.refusedModules == 0 then "" else
-      s!"; {countWord ms.refusedModules "entry" "entries"} REFUSED (mined with other imports, instantiation types \
-        or mindmap.matchHeartbeats) and mined live: regenerate the cache with \
+      s!"; {countWord ms.refusedModules "entry" "entries"} REFUSED (mined in another context: other imports or \
+        module contents, instances, reducibility settings, instantiation types or budget options) \
+        and mined live: regenerate the cache with \
         `lake exe mindmap-cache` naming what this file imports, then `lake build` it"))
 
 /-- The JSON warning for mined theorems not instantiated (see `mindmap.instantiateMinedMax`). -/
@@ -917,7 +918,8 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
       (mindmap.matchHeartbeats) and were treated as no match; every search null below may be \
       incomplete\n"
   let instNote : Option String := r.mineStats.instSkipped.map fun (n, cap) =>
-    s!"mined theorems NOT instantiated: {n} theorems in scope, above \
+    s!"mined theorems NOT instantiated: {n} theorems to mine{if r.mineStats.cachedModules > 0
+      then " (besides the modules read from the cache, which are instantiated)" else ""}, above \
       mindmap.instantiateMinedMax = {cap}; an answer through an instance of a mined theorem is \
       not searched, so a search null may be incomplete (raise the option, or 0 for no limit)"
   let warn := warn ++ (instNote.map (m!"WARNING: {·}\n")).getD m!""
@@ -1051,7 +1053,7 @@ def sliceReport (prefixes : Array Name) : MetaM (Array String) := withPerStepBud
     s!"constants visited {ms.visited}; theorems inspected {ms.inspected}; edges {edges.size} (of which instantiated {ms.instantiated})" ++
       (match ms.instSkipped with
        | none => ""
-       | some (n, cap) => s!"; mined theorems NOT instantiated ({n} in scope > \
+       | some (n, cap) => s!"; mined theorems NOT instantiated ({n} to mine > \
           mindmap.instantiateMinedMax = {cap})") ++
       ((ms.cacheLine.map ("; " ++ ·)).getD ""),
     s!"instantiation types: {(← types.mapM fun T => return toString (← ppExpr T)).toList}",

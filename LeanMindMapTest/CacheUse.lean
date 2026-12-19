@@ -1,4 +1,5 @@
 import LeanMindMapTest.CacheJob
+import LeanMindMapTest.CacheJobTight
 
 /-!
 # The edge cache: used when the key matches, refused when it does not
@@ -7,7 +8,10 @@ This module imports exactly what the cache job imports (plus the job), so the jo
 `LeanMindMapTest.Regressions` has the current key. The invalidation control owed since
 2026-12-13: the cached mining gives the same edges and the same price as live mining, and an
 entry mined under other instantiation types or another per-step budget is refused, never used.
-`LeanMindMapTest.CacheOther` covers other imports.
+`LeanMindMapTest.CacheOther` covers other imports. Below: two entries for one module (the one
+with the matching key is read), budget exhaustions carried from the job, and declarations and
+local settings of this file that change mining (an instance, a local reducibility change)
+refusing the entry.
 -/
 
 open Lean Meta LeanMindMap
@@ -76,5 +80,50 @@ def expectRefused (what : String) (types : Array Expr) (opts : Options → Optio
   unless (sortEdges rev).map edgeKey == (rev.qsort Edge.lt).map edgeKey do
     throwError "sortEdges and Edge.lt disagree"
   logInfo m!"PASS sortEdges: same order as Edge.lt on {es.size} edges"
+
+
+/-- The live and cached runs under one budget: same edges, and the same budget exhaustions
+counted (theorems, instance syntheses, shape keys). -/
+def timeoutCounts : MetaM (Nat × Nat × Nat) :=
+  return (← mineTimeoutStats.get, ← instTimeoutStats.get, ← keyTimeoutStats.get)
+
+#eval show MetaM Unit from withOptions (mindmap.matchHeartbeats.set · 1) do withPerStepBudgets do
+  let types ← instanceTypes
+  let c0 ← timeoutCounts
+  let (cached, cs) ← mineEdgesStats scope types
+  let c1 ← timeoutCounts
+  unless cs.cachedModules == 1 && cs.refusedModules == 0 do
+    throwError "tight budget: cache not used: read {cs.cachedModules}, refused {cs.refusedModules}"
+  let (live, _) ← withOptions (mindmap.useCache.set · false) (mineEdgesStats scope types)
+  let c2 ← timeoutCounts
+  unless cached.map edgeKey == live.map edgeKey do
+    throwError "tight budget: cached edges differ from live mining: {cached.size} vs {live.size}"
+  let d1 := (c1.1 - c0.1, c1.2.1 - c0.2.1, c1.2.2 - c0.2.2)
+  let d2 := (c2.1 - c1.1, c2.2.1 - c1.2.1, c2.2.2 - c1.2.2)
+  unless d1 == d2 && d1.1 > 0 do
+    throwError "tight budget: exhaustions differ (theorems, syntheses, keys): cached {d1}, live {d2}"
+  logInfo m!"PASS cache, two entries for one module: the matching one read; {d1.1} theorems \
+    exhausted the budget in the job and are counted as in live mining"
+
+def expectRefusedHere (what : String) : MetaM Unit := withPerStepBudgets do
+  expectRefused what (← instanceTypes) id
+  logInfo m!"PASS cache refused: {what}; mined live"
+
+
+section
+attribute [local irreducible] Function.comp
+#eval expectRefusedHere "a local reducibility change"
+end
+
+-- control: once the section is closed, the entry is read again
+#eval show MetaM Unit from withPerStepBudgets do
+  let (_, st) ← mineEdgesStats scope (← instanceTypes)
+  unless st.cachedModules == 1 do throwError "control: the cache is not read after the section"
+  logInfo "PASS cache read again once the local change is out of scope"
+
+/-- An instance declared in the price file itself can make an imported theorem instantiate (it
+stays for the rest of this file, so this test comes last). -/
+instance localTestInst : Inhabited (Nat → Bool → Nat) := ⟨fun n _ => n⟩
+#eval expectRefusedHere "an instance declared in this file"
 
 end LeanMindMapTest.CacheUse

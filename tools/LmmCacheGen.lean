@@ -31,7 +31,11 @@ def main (args : List String) : IO UInt32 := do
     | "--target" :: n :: r =>
       let some k := n.toNat? | IO.eprintln usage; return 2
       target := k; rest := r
-    | "--lib" :: n :: r => lib := n; rest := r
+    | "--lib" :: n :: r =>
+      -- a dotted name would be written as `Foo.Bar/J1.lean` but imported as `Foo/Bar/J1.lean`
+      if n.isEmpty || n.any (fun c => !(c.isAlphanum || c == '_')) then
+        IO.eprintln s!"--lib {n}: one name of letters, digits and _ (no dots)"; return 2
+      lib := n; rest := r
     | "--scope" :: p :: r => scope := scope.push p.toName; rest := r
     | a :: r =>
       if a.startsWith "--" then IO.eprintln usage; return 2
@@ -43,6 +47,17 @@ def main (args : List String) : IO UInt32 := do
   let mods := cacheModules env scope
   let jobs := planJobs mods target
   let libName := lib.toName
+  -- overwrite or delete only files this command wrote (they start with its marker line)
+  let ours (f : System.FilePath) : IO Bool := do
+    if !(← f.pathExists) then return true
+    return (← IO.FS.readFile f).startsWith generatedMarker
+  let mut theirs : Array String := #[]
+  for f in (#[s!"{lib}.lean"] ++ (List.range (jobs.size + 1)).toArray.map (s!"{lib}/J{· + 1}.lean")) do
+    unless ← ours f do theirs := theirs.push f
+  unless theirs.isEmpty do
+    IO.eprintln s!"not written: {theirs.toList} exist and were not written by \
+      `lake exe mindmap-cache`; choose another --lib, or move them"
+    return 1
   IO.FS.createDirAll lib
   for h : i in [0:jobs.size] do
     let (ms, k) := jobs[i]
@@ -50,6 +65,7 @@ def main (args : List String) : IO UInt32 := do
   -- job files from an earlier run with more jobs
   let mut j := jobs.size + 1
   while ← System.FilePath.pathExists s!"{lib}/J{j}.lean" do
+    unless ← ours s!"{lib}/J{j}.lean" do break
     IO.FS.removeFile s!"{lib}/J{j}.lean"
     j := j + 1
   IO.FS.writeFile s!"{lib}.lean" (rootFileText libName jobs.size)
