@@ -884,6 +884,15 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
              (·.toString < ·.toString),
            stages := #[tCarrier, tMine, tIdx, tClose, tAns, tExact, tCond, tOut, tInst, tSep] }
 
+/-- The edge-cache line of a report, when a cache was imported. -/
+def MineStats.cacheLine (ms : MineStats) : Option String :=
+  if ms.cachedModules == 0 && ms.refusedModules == 0 then none else
+  some (s!"edge cache: {ms.cachedModules} modules read from the cache" ++
+    (if ms.refusedModules == 0 then "" else
+      s!"; {ms.refusedModules} entries REFUSED (mined with other imports, instantiation types \
+        or mindmap.matchHeartbeats) and mined live: rebuild the cache jobs with `lake build`, \
+        importing what this file imports"))
+
 /-- The JSON warning for mined theorems not instantiated (see `mindmap.instantiateMinedMax`). -/
 def instSkippedJson : Option (Nat × Nat) → Array Json
   | none => #[]
@@ -937,6 +946,9 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
       m!"; matched edges NOT used (witness outside the base):\n" ++
       MessageData.joinSep (r.outsideBase.toList.map fun (l, ax) => m!"  {l}: uses {ax}") "\n" ++ "\n") ++
     m!"visited: {r.fwdSize} statements forward, {r.bwdSize} backward" ++
+    (match r.mineStats.cacheLine with
+     | none => m!""
+     | some l => m!"\n{l}") ++
     (if mindmap.profile.get (← getOptions) then
       m!"\nprofile: scan visited {r.mineStats.visited} constants, inspected \
         {r.mineStats.inspected} theorems, kept {r.mineStats.edges} edges\n" ++
@@ -1040,7 +1052,8 @@ def sliceReport (prefixes : Array Name) : MetaM (Array String) := withPerStepBud
       (match ms.instSkipped with
        | none => ""
        | some (n, cap) => s!"; mined theorems NOT instantiated ({n} in scope > \
-          mindmap.instantiateMinedMax = {cap})"),
+          mindmap.instantiateMinedMax = {cap})") ++
+      ((ms.cacheLine.map ("; " ++ ·)).getD ""),
     s!"instantiation types: {(← types.mapM fun T => return toString (← ppExpr T)).toList}",
     s!"witnesses (distinct): within base {nBase}; use Classical.choice {nChoice}; other axioms {nOther}",
     s!"edges usable (witness within base): {eIn}; not usable: {eOut}",
@@ -1309,7 +1322,9 @@ def PriceResult.json (r : PriceResult) : MetaM Json := do
       ("outside_base", Json.arr (r.outsideBase.map fun (l, ax) => Json.mkObj
         [("witness", Json.str l), ("axioms", namesJson ax.toList)])),
       ("not_mined", namesJson r.notMined.toList)]),
-    ("visited", Json.mkObj [("forward", (r.fwdSize : Json)), ("backward", (r.bwdSize : Json))])]
+    ("visited", Json.mkObj [("forward", (r.fwdSize : Json)), ("backward", (r.bwdSize : Json))]),
+    ("edge_cache", Json.mkObj [("modules_read", (r.mineStats.cachedModules : Json)),
+      ("modules_refused", (r.mineStats.refusedModules : Json))])]
 
 def scopeOf (stx : Syntax) : Array Name :=
   if stx.getNumArgs > 0 then stx[1].getArgs.map (·.getId.eraseMacroScopes) else #[]
@@ -1351,5 +1366,27 @@ syntax (name := mindmapGraphJson) "#mindmap_graph_json" (ppSpace str)? (" in " i
       writePrincipleGraph path prefixes
       logInfo m!"wrote the principle graph to {path}"
     | none => logJson (← principleGraphJson prefixes)
+
+
+/-- `#mindmap_cache_mine Mod.Prefix …`, in a cache job file of the user's project: mine every
+imported module under the prefixes in full (instantiated, with no size limit) and store the edges
+in this file's `.olean`. A price that imports the job reads them instead of mining, when its
+imports (cache jobs aside), instantiation types and `mindmap.matchHeartbeats` are the same. -/
+syntax (name := mindmapCacheMine) "#mindmap_cache_mine " ident+ : command
+
+@[command_elab mindmapCacheMine] def elabCacheMine : CommandElab := fun stx => do
+  let prefixes := stx[1].getArgs.map (·.getId.eraseMacroScopes)
+  liftTermElabM <| withPerStepBudgets do
+    unless mindmap.instantiate.get (← getOptions) do
+      throwError "#mindmap_cache_mine: mindmap.instantiate is off; the cache stores \
+        instantiated mining only"
+    let es ← mineCacheEntries prefixes (← instanceTypes)
+    if es.isEmpty then
+      throwError "#mindmap_cache_mine: no imported module under {prefixes.toList}"
+    let nThm := es.foldl (· + ·.inspected) 0
+    let nEdges := es.foldl (· + ·.edges.size) 0
+    let nNot := es.foldl (· + ·.notMined.size) 0
+    logInfo m!"edge cache: {es.size} modules, {nThm} theorems, {nEdges} edges stored\
+      {if nNot == 0 then "" else s!"; {nNot} theorems exhausted their budget (not mined)"}"
 
 end LeanMindMap

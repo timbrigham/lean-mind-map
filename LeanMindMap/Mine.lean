@@ -313,10 +313,86 @@ structure MineStats where
   /-- Mined theorems were not instantiated, because more than `mindmap.instantiateMinedMax`
   theorems were in scope: `some (theorems in scope, the limit)`. -/
   instSkipped : Option (Nat × Nat) := none
+  /-- Modules read from a cache entry of the current key, not mined. -/
+  cachedModules : Nat := 0
+  /-- Modules whose cache entry was refused (another key: other imports, types or budget) and
+  that were mined live instead. -/
+  refusedModules : Nat := 0
   deriving Inhabited, Repr
 
+/-! ## Persisted edge cache
+
+Mining a large scope is dominated by instantiation (about 9 ms a theorem over Mathlib, measured
+2026-12-18). A cache job is a Lean file of the user's project that imports the project and runs
+`#mindmap_cache_mine` on module prefixes: it mines each module in full (instantiated, whatever
+the size of the scope) and stores the edges in its `.olean`. Lake builds the job files in
+parallel and rebuilds one when anything it imports changes. A price that imports the job uses a
+module's stored edges instead of mining it, but only when the entry's key matches: the same
+imports (the job files themselves aside), the same instantiation types and the same per-step
+budget. An entry whose key does not match is refused, never used, and its module is mined live;
+the report says how many were refused. -/
+
+/-- One module's mined edges, stored in a cache job's `.olean`. -/
+structure CacheEntry where
+  module : Name
+  /-- `cacheKey` of the environment the entry was mined in. -/
+  key : UInt64
+  edges : Array Edge
+  visited : Nat
+  inspected : Nat
+  instantiated : Nat
+  /-- Theorems whose mining exhausted its budget. -/
+  notMined : Array Name
+  deriving Inhabited
+
+register_option mindmap.useCache : Bool := {
+  defValue := true
+  descr := "LeanMindMap: read mined edges from imported cache jobs (#mindmap_cache_mine) when \
+    their key matches (false: mine every module live)" }
+
+initialize edgeCacheExt : SimplePersistentEnvExtension CacheEntry (Array CacheEntry) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := Array.push
+    addImportedFn := fun _ => #[] }
+
+/-- Whether imported module `i` is a cache job (it stored at least one entry). -/
+def isCacheModule (env : Environment) (i : Nat) : Bool :=
+  !(edgeCacheExt.getModuleEntries env i).isEmpty
+
+/-- What a module's mined edges depend on beyond the module itself: every imported module other
+than the cache jobs (instance synthesis can use an instance from any of them), the instantiation
+types and the per-step budget. Lean's version and lean-mind-map's own code are tracked by Lake,
+which rebuilds a job when either changes. -/
+def cacheKey (types : Array Expr) : MetaM UInt64 := do
+  let env ← getEnv
+  let mut mods : Array Name := #[]
+  for i in [0:env.header.moduleNames.size] do
+    unless isCacheModule env i do mods := mods.push env.header.moduleNames[i]!
+  let mut h : UInt64 := 1723
+  for m in mods.qsort Name.quickLt do h := mixHash h (hash m)
+  for T in types do h := mixHash h (hash T)
+  return mixHash h (hash (mindmap.matchHeartbeats.get (← getOptions)))
+
+/-- The cache entries of the imported cache jobs, by module (the last one imported wins). -/
+def cacheEntries : MetaM (Std.HashMap Name CacheEntry) := do
+  let env ← getEnv
+  let mut m : Std.HashMap Name CacheEntry := {}
+  for i in [0:env.header.moduleNames.size] do
+    for e in edgeCacheExt.getModuleEntries env i do m := m.insert e.module e
+  return m
+
+/-- Mine one theorem, as stated and (with `inst`) instantiated, under its own budget: one
+pathological statement cannot exhaust the command. `none` when the budget ran out. -/
+def mineTheorem (n : Name) (ci : ConstantInfo) (inst : Bool) (types : Array Expr) :
+    MetaM (Option (Array Edge × Array Edge)) :=
+  withBudget mineTimeoutStats do
+    let base ← try edgesOf n ci catch _ => pure #[]
+    let es ← if inst then (try instEdgesOf n ci types catch _ => pure #[]) else pure #[]
+    return (base, es)
+
 /-- Mine every theorem in scope, with statistics. With `types` non-empty (and
-`mindmap.instantiate` on), type-quantified theorems are also instantiated at them. -/
+`mindmap.instantiate` on), type-quantified theorems are also instantiated at them. A module with
+a cache entry of the current key is read from the cache, not mined. -/
 def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     MetaM (Array Edge × MineStats) := do
   let env ← getEnv
@@ -327,9 +403,22 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
   let mut nInst := 0
   let mut cands : Array (Name × ConstantInfo) := #[]
   if mindmap.scanByModule.get (← getOptions) then
+    -- the cache serves instantiated mining only (its entries were mined that way)
+    let cache ← if inst && mindmap.useCache.get (← getOptions) then cacheEntries else pure {}
+    let key ← if cache.isEmpty then pure 0 else cacheKey types
     -- skip whole modules before touching any constant
     for i in [0:env.header.moduleNames.size] do
-      unless moduleInScope prefixes (some env.header.moduleNames[i]!) do continue
+      let m := env.header.moduleNames[i]!
+      unless moduleInScope prefixes (some m) do continue
+      if let some e := cache[m]? then
+        if e.key == key then
+          out := out ++ e.edges
+          nInst := nInst + e.instantiated
+          mineTimeoutNames.modify (· ++ e.notMined)
+          st := { st with visited := st.visited + e.visited, inspected := st.inspected + e.inspected,
+                          cachedModules := st.cachedModules + 1 }
+          continue
+        st := { st with refusedModules := st.refusedModules + 1 }
       for n in env.header.moduleData[i]!.constNames do
         if let some ci := env.find? n then cands := cands.push (n, ci)
     cands := env.constants.foldStage2 (fun acc n ci => acc.push (n, ci)) cands
@@ -337,6 +426,7 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     for (n, ci) in env.constants.toList do
       if inScope env prefixes n then cands := cands.push (n, ci)
       else st := { st with visited := st.visited + 1 }
+  -- the limit counts the theorems still to be mined live
   if inst && maxInst != 0 then
     let nThm := cands.foldl (fun k (n, ci) => if ci matches .thmInfo _ && !n.isInternal then k + 1
       else k) 0
@@ -348,11 +438,7 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     let .thmInfo _ := ci | continue
     if n.isInternal then continue
     st := { st with inspected := st.inspected + 1 }
-    -- each theorem under its own budget: one pathological statement cannot exhaust the command
-    let r ← withBudget mineTimeoutStats do
-      let base ← try edgesOf n ci catch _ => pure #[]
-      let es ← if inst then (try instEdgesOf n ci types catch _ => pure #[]) else pure #[]
-      return (base, es)
+    let r ← mineTheorem n ci inst types
     if r.isNone then mineTimeoutNames.modify (·.push n)
     let (base, es) := r.getD (#[], #[])
     nInst := nInst + es.size
@@ -360,6 +446,34 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
   -- a fixed order, so the chain the search reports never depends on how constants were enumerated
   let sorted := out.qsort Edge.lt
   return (sorted, { st with edges := sorted.size, instantiated := nInst })
+
+/-- Mine each imported module under `prefixes` in full (instantiated at `types`, with no size
+limit) and store its edges as a cache entry of the current module. Returns the entries. -/
+def mineCacheEntries (prefixes : Array Name) (types : Array Expr) : MetaM (Array CacheEntry) := do
+  let env ← getEnv
+  let key ← cacheKey types
+  let mut acc : Array CacheEntry := #[]
+  for i in [0:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]!
+    unless prefixes.any (·.isPrefixOf m) do continue
+    if isCacheModule env i then continue
+    let notMined0 := (← mineTimeoutNames.get).size
+    let mut e : CacheEntry := { module := m, key, edges := #[], visited := 0, inspected := 0,
+                                instantiated := 0, notMined := #[] }
+    for n in env.header.moduleData[i]!.constNames do
+      let some ci := env.find? n | continue
+      e := { e with visited := e.visited + 1 }
+      let .thmInfo _ := ci | continue
+      if n.isInternal then continue
+      e := { e with inspected := e.inspected + 1 }
+      let r ← mineTheorem n ci true types
+      if r.isNone then mineTimeoutNames.modify (·.push n)
+      let (base, es) := r.getD (#[], #[])
+      e := { e with edges := e.edges ++ base ++ es, instantiated := e.instantiated + es.size }
+    e := { e with notMined := (← mineTimeoutNames.get).extract notMined0 }
+    modifyEnv (edgeCacheExt.addEntry · e)
+    acc := acc.push e
+  return acc
 
 /-- Mine every theorem in scope. -/
 def mineEdges (prefixes : Array Name := #[]) (types : Array Expr := #[]) : MetaM (Array Edge) :=
