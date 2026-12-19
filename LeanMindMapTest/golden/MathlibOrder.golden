@@ -6,11 +6,11 @@
 slice: [Mathlib.Order, LeanMindMapArrows]
 base axioms: [propext, Quot.sound]; outside-base edges allowed: false
 search bounds: depth <= 6, <= 2000 statements per closure
-constants visited 34982; theorems inspected 18510; edges 287761 (of which instantiated 269223)
+constants visited 34984; theorems inspected 18512; edges 287767 (of which instantiated 269223)
 instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ]
-witnesses (distinct): within base 9322; use Classical.choice 9168; other axioms 0
-edges usable (witness within base): 114597; not usable: 173164
-single-hypothesis edges usable: 952; not usable: 2040
+witnesses (distinct): within base 9324; use Classical.choice 9168; other axioms 0
+edges usable (witness within base): 114603; not usable: 173164
+single-hypothesis edges usable: 954; not usable: 2040
 implies LEM (statements with LEM in their floor): 13 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le'
@@ -25,7 +25,9 @@ implies LEM (statements with LEM in their floor): 13 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le'
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min
-LEM implies (statements with upper bound LEM): 7 located
+LEM implies (statements with upper bound LEM): 9 located
+  LeanMindMap.DependentChoice → LeanMindMap.BarInductionD  via LeanMindMap.barInductionD_of_lem_of_dc
+  LeanMindMap.DependentChoice → LeanMindMap.FanD  via LeanMindMap.fanD_of_lem_of_dc
   LeanMindMap.LPO  via LeanMindMap.lpo_of_lem
   LeanMindMap.MP  via LeanMindMap.mp_of_lem
   LeanMindMap.WLEM  via LeanMindMap.wlem_of_lem
