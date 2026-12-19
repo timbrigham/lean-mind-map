@@ -1,0 +1,35 @@
+name: A result is wrong or missing
+description: The tool reported something wrong about a statement, or missed a chain you know exists.
+body:
+  - type: textarea
+    id: statement
+    attributes:
+      label: Statement
+      description: The statement you asked about (its Lean name and module, or the statement itself).
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What the tool reported
+      description: The output of `#mindmap_price`, or the part of it that is wrong.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: A Lean proof, a sketch, or a source with its location (theorem, section or page).
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment (optional)
+      description: Lean toolchain, the LeanMindMap commit, the library commit (for example Mathlib), any non-default options.
+  - type: input
+    id: ai
+    attributes:
+      label: AI assistance (optional)
+      description: If an AI tool helped with this report, which one.

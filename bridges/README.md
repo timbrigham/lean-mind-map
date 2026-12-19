@@ -25,9 +25,9 @@ project's statement to ours and on to the rest of the principle graph. Every cha
 composed and kernel-checked, so a bridge cannot introduce an unproved step.
 
 A bridge file imports both LeanMindMap and the target project, so it is built inside the target
-project, never here. The copy in this folder is the reference, reviewed by hand in the pull
-request. CI does not build it, because it needs the target project. How to write one: `AGENTS.md`
-at the repository root.
+project, never here. The copy in this folder is the reference. CI does not build it, because it
+needs the target project; its pull request should include the `#print axioms` output instead.
+How to write one: `AGENTS.md` at the repository root.
 
 `bridges/ZeroParadox.lean` is one worked example of a project bridge, nothing more. Most of its
 iffs are `Iff.rfl`; two (`ftd_iff`, `bid_iff`) need a prefix-function agreement lemma. It prints

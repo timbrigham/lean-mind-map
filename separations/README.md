@@ -13,7 +13,7 @@ Rules for an entry:
 - Name the base theory the source works over. A separation over one base theory does not carry to
   another.
 - Disclose AI assistance in `submitted_by`.
-- Contributions arrive by pull request only.
+- Entries are added by pull request. To suggest one without writing it, open an issue.
 
 The price report reads this folder. `LeanMindMap/Separations.lean` loads every `*.json` file here
 except `schema.json` and validates it against the schema; a file that does not parse or validate
