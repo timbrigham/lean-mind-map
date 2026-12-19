@@ -40,8 +40,10 @@ function, in Diener's proof that boundedness of pointwise continuous `f : 2^ℕ 
 (Proposition 3.4.2, page 66), defines `f(α) = max {n | ᾱn ∉ C}`. Each stage `ᾱn ∉ C` is
 decidable, but where the stages stop is known only from a point of the c-bar, whose membership is
 not decidable (Diener's footnote 8 on the same page makes the corresponding point for `min`); no
-choice-free definition of such a function from a `Bool`-valued c-bar was found here. FAN_Δ does not imply FAN_c over IZF (Lubarsky and Diener, `separations/`), so the tool gives
-`UCBool` the floor `FAN_D` and the upper bound `FAN_C`, and claims no exact principle.
+choice-free definition of such a function from a `Bool`-valued c-bar was found here. With `fanD_of_ucBool` and `ucBool_of_fanC`, the tool gives `UCBool` the floor `FAN_D` and the
+upper bound `FAN_C`, and claims no exact principle, `UCBool → FanC` not being proved. FAN_Δ does
+not imply FAN_c over IZF (Lubarsky and Diener, `separations/`), so the floor `FAN_D` is not
+claimed to be exact either.
 
 The form of continuity is the pointwise one, on `Nat → Bool` with the product topology: a test is
 pointwise continuous if each sequence has a prefix length fixing the test's value near it, and
