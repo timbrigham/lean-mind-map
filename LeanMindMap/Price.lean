@@ -622,7 +622,7 @@ def SepSection.lines (s : SepSection) (floorLabels upperLabels exact : Array Str
 
 A proof's footprint says nothing about where a principle is needed if the STATEMENT already
 depends on `Classical.choice`: a statement about Mathlib's `ℝ` mentions constants (the field
-operations, `Real.pi`, the order) whose definitions use choice. An edge whose witness states
+operations, `Real.pi`) whose definitions use choice. An edge whose witness states
 something about those constants is outside the base for the same reason, so a search null may
 say more about the carrier than about the statement. The call-out measures this: it collects the axiom footprint of the statement's
 TYPE (never its proof) and names the constants through which axioms outside the base enter. It
@@ -636,12 +636,14 @@ structure CarrierReport where
   /-- Those of `axioms` outside the base, sorted. -/
   outside : Array Name := #[]
   /-- Constants in the statement through which outside-base axioms enter, each with its
-  outside-base axioms, sorted by name. Statement definitions (constants whose type ends in `Prop`)
+  outside-base axioms, sorted by name. These are the entry points in the statement, not the lemmas
+  deep inside them where the axiom is used. Statement definitions (see `isStatementDef`)
   are unfolded, so a named statement reports what it is about rather than its own name. -/
   carriers : Array (Name × Array Name) := #[]
   deriving Inhabited
 
-/-- A constant whose type ends in `Prop`: a statement or a predicate. Its value is unfolded. -/
+/-- A definition whose type is syntactically `… → Prop`: a statement or a predicate. Its value is
+unfolded. (A type such as `Set α`, which is `α → Prop` only after unfolding, does not count.) -/
 def isStatementDef (ci : ConstantInfo) : Bool :=
   ci matches .defnInfo _ && ci.type.getForallBody == .sort .zero
 
@@ -661,7 +663,7 @@ def carrierOf (S : Expr) : MetaM CarrierReport := do
     i := i + 1
     if seen.contains c then continue
     seen := seen.insert c
-    let out := (← footprint c).filter (!base.contains ·)
+    let out := ((← footprint c).filter (!base.contains ·)).qsort (·.toString < ·.toString)
     if out.isEmpty then continue
     match env.find? c with
     | some ci =>
@@ -669,7 +671,7 @@ def carrierOf (S : Expr) : MetaM CarrierReport := do
         if let some v := ci.value? then
           queue := queue ++ v.getUsedConstants
           continue
-      carriers := carriers.push (c, out.qsort (·.toString < ·.toString))
+      carriers := carriers.push (c, out)
     | none => carriers := carriers.push (c, out)
   return { axioms, outside, carriers := carriers.qsort (·.1.toString < ·.1.toString) }
 
@@ -677,22 +679,25 @@ def carrierOf (S : Expr) : MetaM CarrierReport := do
 full name). -/
 def carrierName (n : Name) : Name := (privateToUserName? n).getD n
 
+/-- "1 constant", "2 constants". -/
+def constantsWord (n : Nat) : String := if n == 1 then "1 constant" else s!"{n} constants"
+
 /-- The detail lines of the carrier section: one line per carrier constant, with its axioms
 outside the base. -/
 def CarrierReport.lines (c : CarrierReport) : Array String :=
   let head := "carrier (axioms of the statement's own type, not of any proof):"
   if c.outside.isEmpty then #[head, s!"  within the base: {c.axioms.toList}"] else
   #[head, s!"  the type uses {c.outside.toList} outside the base, through \
-    {c.carriers.size} constants:"] ++
+    {constantsWord c.carriers.size}:"] ++
     c.carriers.map fun (n, ax) => s!"    {carrierName n}: {ax.toList}"
 
 /-- The carrier's part of the summary line. -/
 def CarrierReport.summary (c : CarrierReport) : String :=
   if c.outside.isEmpty then "carrier within the base" else
-  s!"CARRIER: the statement's type itself uses {c.outside.toList} through {c.carriers.size} \
-    constants (listed above). A witness whose own statement mentions them is outside the base \
-    too, so a search null may reflect the carrier, not the statement; pricing it needs a carrier \
-    within the base (cf. LeanMindMap/Examples/CReal.lean)"
+  s!"CARRIER: the statement's type itself uses {c.outside.toList} through \
+    {constantsWord c.carriers.size} (listed above). A witness whose own statement mentions them is outside the base \
+    too, so a search null may reflect the carrier, not the statement; restating it over a carrier \
+    within the base may price it (cf. LeanMindMap/Examples/CReal.lean)"
 
 def CarrierReport.json (c : CarrierReport) : Json :=
   Json.mkObj [("statement_axioms", Json.arr (c.axioms.map (Json.str ∘ toString))),

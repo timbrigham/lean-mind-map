@@ -5,7 +5,7 @@ import LeanMindMap.Examples.CReal
 # The carrier call-out
 
 A price report measures the axiom footprint of the statement's TYPE and, when it goes outside
-the base, names the constants it comes through. Controls, all within the Lean core:
+the base, names the constants it comes through. Cases, none of which needs Mathlib:
 
 * a statement over the constructive reals of `LeanMindMap/Examples/CReal.lean` stays within the
   base: no call-out;
