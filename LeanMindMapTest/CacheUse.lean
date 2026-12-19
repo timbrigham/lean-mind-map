@@ -43,7 +43,7 @@ def expectCacheUsed : MetaM Unit := withPerStepBudgets do
     (← (← priceOf ``LeanMindMapTest.Regressions.typeParamImplication scope).render).toString
   let strip (t : String) := (t.splitOn "\n").filter (!·.startsWith "edge cache: ")
   unless strip r1 == strip r2 do throwError "price differs with the cache:\n{r1}\n---\n{r2}"
-  unless (r1.splitOn "\nedge cache: 1 modules read from the cache").length > 1 do
+  unless (r1.splitOn "\nedge cache: 1 module read from the cache").length > 1 do
     throwError "the report does not say the cache was read:\n{r1}"
   logInfo m!"PASS cache used: {cached.size} edges ({cs.instantiated} instantiated) identical to \
     live mining; price identical apart from the cache line"
@@ -64,7 +64,7 @@ def expectRefused (what : String) (types : Array Expr) (opts : Options → Optio
   expectRefused "another per-step budget" types (mindmap.matchHeartbeats.set · 1234)
   let t ← withOptions (mindmap.matchHeartbeats.set · 1234) do
     (← (← priceOf ``LeanMindMapTest.Regressions.typeParamImplication scope).render).toString
-  unless (t.splitOn "1 entries REFUSED").length > 1 do
+  unless (t.splitOn "1 entry REFUSED").length > 1 do
     throwError "a refused entry is not reported:\n{t}"
   logInfo "PASS cache refused: other instantiation types, another budget; mined live and reported"
 

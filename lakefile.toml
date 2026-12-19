@@ -1,6 +1,6 @@
 name = "LeanMindMap"
 version = "0.0.1"
-defaultTargets = ["LeanMindMap", "LeanMindMapTest", "LeanMindMapGuards", "lmm_axioms"]
+defaultTargets = ["LeanMindMap", "LeanMindMapTest", "LeanMindMapGuards", "lmm_axioms", "mindmap-cache"]
 
 [[lean_lib]]
 name = "LeanMindMap"
@@ -45,3 +45,9 @@ text = true
 name = "tool_files"
 path = "tools"
 text = true
+
+# Writes a project's edge-cache library (see LeanMindMap/CacheGen.lean): run it in the project.
+[[lean_exe]]
+name = "mindmap-cache"
+srcDir = "tools"
+root = "LmmCacheGen"

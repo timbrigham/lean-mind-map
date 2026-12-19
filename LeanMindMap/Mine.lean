@@ -122,6 +122,10 @@ initialize principleExt : SimplePersistentEnvExtension (String × Name) (Array (
     addEntryFn := Array.push
     addImportedFn := fun as => as.foldl (· ++ ·) #[] }
 
+/-- `n` with its noun: `1 module`, `2 modules`. -/
+def countWord (n : Nat) (one : String) (many : String := one ++ "s") : String :=
+  s!"{n} {if n == 1 then one else many}"
+
 /-- The module a constant comes from; `none` for the module being elaborated. -/
 def moduleOf? (env : Environment) (n : Name) : Option Name :=
   (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
@@ -415,12 +419,17 @@ def cacheKey (types : Array Expr) : MetaM UInt64 := do
   for T in types do h := mixHash h (hash T)
   return mixHash h (hash (mindmap.matchHeartbeats.get (← getOptions)))
 
+/-- The `module` of the entry that marks a cache library's root file (it imports the jobs and
+stores no edges), so that the root, like the jobs, is left out of `cacheKey`. -/
+def cacheRootMarker : Name := `LeanMindMap.«cache root»
+
 /-- The cache entries of the imported cache jobs, by module (the last one imported wins). -/
 def cacheEntries : MetaM (Std.HashMap Name CacheEntry) := do
   let env ← getEnv
   let mut m : Std.HashMap Name CacheEntry := {}
   for i in [0:env.header.moduleNames.size] do
-    for e in edgeCacheExt.getModuleEntries env i do m := m.insert e.module e
+    for e in edgeCacheExt.getModuleEntries env i do
+      unless e.module == cacheRootMarker do m := m.insert e.module e
   return m
 
 /-- Mine one theorem, as stated and (with `inst`) instantiated, under its own budget: one
@@ -639,15 +648,15 @@ def edgeStatus (ed : Edge) : MetaM (Bool × Array Name) := do
   let outside := (← edgeFootprint ed).filter (!base.contains ·)
   return (outside.isEmpty || mindmap.allowOutsideBase.get opts, outside)
 
-/-- Mine each imported module under `prefixes` in full (instantiated at `types`, with no size
+/-- Mine each imported module that `pick` accepts in full (instantiated at `types`, with no size
 limit) and store its edges as a cache entry of the current module. Returns the entries. -/
-def mineCacheEntries (prefixes : Array Name) (types : Array Expr) : MetaM (Array CacheEntry) := do
+def mineCacheEntries (pick : Name → Bool) (types : Array Expr) : MetaM (Array CacheEntry) := do
   let env ← getEnv
   let key ← cacheKey types
   let mut acc : Array CacheEntry := #[]
   for i in [0:env.header.moduleNames.size] do
     let m := env.header.moduleNames[i]!
-    unless prefixes.any (·.isPrefixOf m) do continue
+    unless pick m do continue
     if isCacheModule env i then continue
     let notMined0 := (← mineTimeoutNames.get).size
     let mut e : CacheEntry := { module := m, key, edges := #[], visited := 0, inspected := 0,

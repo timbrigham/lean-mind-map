@@ -887,11 +887,11 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
 /-- The edge-cache line of a report, when a cache was imported. -/
 def MineStats.cacheLine (ms : MineStats) : Option String :=
   if ms.cachedModules == 0 && ms.refusedModules == 0 then none else
-  some (s!"edge cache: {ms.cachedModules} modules read from the cache" ++
+  some (s!"edge cache: {countWord ms.cachedModules "module"} read from the cache" ++
     (if ms.refusedModules == 0 then "" else
-      s!"; {ms.refusedModules} entries REFUSED (mined with other imports, instantiation types \
-        or mindmap.matchHeartbeats) and mined live: rebuild the cache jobs with `lake build`, \
-        importing what this file imports"))
+      s!"; {countWord ms.refusedModules "entry" "entries"} REFUSED (mined with other imports, instantiation types \
+        or mindmap.matchHeartbeats) and mined live: regenerate the cache with \
+        `lake exe mindmap-cache` naming what this file imports, then `lake build` it"))
 
 /-- The JSON warning for mined theorems not instantiated (see `mindmap.instantiateMinedMax`). -/
 def instSkippedJson : Option (Nat × Nat) → Array Json
@@ -1380,13 +1380,14 @@ syntax (name := mindmapCacheMine) "#mindmap_cache_mine " ident+ : command
     unless mindmap.instantiate.get (← getOptions) do
       throwError "#mindmap_cache_mine: mindmap.instantiate is off; the cache stores \
         instantiated mining only"
-    let es ← mineCacheEntries prefixes (← instanceTypes)
+    let es ← mineCacheEntries (fun m => prefixes.any (·.isPrefixOf m)) (← instanceTypes)
     if es.isEmpty then
       throwError "#mindmap_cache_mine: no imported module under {prefixes.toList}"
     let nThm := es.foldl (· + ·.inspected) 0
     let nEdges := es.foldl (· + ·.edges.size) 0
     let nNot := es.foldl (· + ·.notMined.size) 0
-    logInfo m!"edge cache: {es.size} modules, {nThm} theorems, {nEdges} edges stored\
-      {if nNot == 0 then "" else s!"; {nNot} theorems exhausted their budget (not mined)"}"
+    logInfo m!"edge cache: {countWord es.size "module"}, {countWord nThm "theorem"}, \
+      {countWord nEdges "edge"} stored\
+      {if nNot == 0 then "" else s!"; {countWord nNot "theorem"} exhausted the budget (not mined)"}"
 
 end LeanMindMap

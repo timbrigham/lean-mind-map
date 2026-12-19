@@ -144,6 +144,34 @@ Mathlib build and prints how many lines were added, removed and changed against
 regression, or an improvement to accept with `-Update`. Cases the slice exposes become named
 tests in `LeanMindMapTest/Regressions.lean`.
 
+### Large scopes: the edge cache
+
+Mining a large scope is slow because of instantiation (about 9 ms a theorem over Mathlib), so
+above `mindmap.instantiateMinedMax` theorems it is skipped (see above). An **edge cache** brings
+it back: the mining is done once, in parallel build jobs, and stored in `.olean` files.
+
+```
+lake exe mindmap-cache MyProject      # writes MindMapCache.lean and MindMapCache/J1.lean, …
+lake build MindMapCache               # mines; rebuilds a job when anything it imports changes
+```
+
+The generator takes the modules the price files import, counts the theorems in each module, and
+writes job files of up to 20000 theorems each (`--target N`; a larger module gets a job of its
+own), plus the library's root `MindMapCache.lean`. Add the library to the lakefile once
+(`[[lean_lib]] name = "MindMapCache"`; the generator prints this), commit the generated files,
+and import `MindMapCache` in price files next to the same imports. Each job holds the whole import
+set in memory; to limit memory, build a few jobs at a time first
+(`lake build MindMapCache.J1 MindMapCache.J2`).
+
+A price reads a module's edges from the cache only when they were mined under the same imports,
+instantiation types and `mindmap.matchHeartbeats`; otherwise the entry is refused and the module
+mined live. The report says how many modules it read from the cache and how many it refused.
+`set_option mindmap.useCache false` mines everything live.
+
+Measured on one Mathlib-wide price (ZeroParadox plus Mathlib, about 163,000 theorems): 24 s from
+the cache with every theorem instantiated, against 31 s live without instantiation. The cache was
+eight jobs of 2.4 to 11.6 minutes each (41 minutes in all), and 1.7 GB of `.olean` files.
+
 ## Layout
 
 | Path | Contents |
@@ -152,6 +180,7 @@ tests in `LeanMindMapTest/Regressions.lean`.
 | `LeanMindMap/Arrows.lean` | proved implications between them (the `arrows/` of the design) |
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
+| `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
 | `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
