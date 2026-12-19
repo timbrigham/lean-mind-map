@@ -431,11 +431,9 @@ part (Lake writes it after the part; a part rewritten by hand, `lean -o`, is new
 hash file), and otherwise the part's size and modification time. `none` when the part does not
 exist. -/
 def partStamp (f : System.FilePath) : IO (Option UInt64) := do
-  unless ← f.pathExists do return none
-  let md ← f.metadata
+  let some md ← (some <$> f.metadata) <|> pure none | return none
   let hf : System.FilePath := f.toString ++ ".hash"
-  if ← hf.pathExists then
-    let hmd ← hf.metadata
+  if let some hmd ← (some <$> hf.metadata) <|> pure none then
     if hmd.modified ≥ md.modified then
       return some (hash (← IO.FS.readFile hf).trimAscii.toString)
   return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat)))
@@ -464,22 +462,36 @@ def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   for i in [0:env.header.moduleNames.size] do
     unless isCacheModule env i do own := own.push i
   let idx := own.qsort fun a b => Name.quickLt env.header.moduleNames[a]! env.header.moduleNames[b]!
-  let toolchainLib : System.FilePath := (← IO.appDir) / ".." / "lib" / "lean"
-  let toolchainLib ← (do return (← IO.FS.realPath toolchainLib).toString) <|> pure toolchainLib.toString
+  -- the toolchain's library, and each package's search-path entry, resolved once
+  let realStr (p : System.FilePath) : IO String := do
+    return ((← (IO.FS.realPath p <|> pure p)).toString.map Char.toLower)
+  let toolchainLib ← realStr ((← IO.appDir) / ".." / "lib" / "lean")
+  let sp ← searchPathRef.get
+  let mut base : Std.HashMap Name (Option (System.FilePath × Bool)) := {}
   let mut h : UInt64 := 1723
   for i in idx do
     let m := env.header.moduleNames[i]!
     h := mixHash h (hash m)
-    let f? : Option System.FilePath ← (do return some (← findOLean m)) <|> pure none
-    let some f := f? | return .error s!"{m}: no .olean on the search path"
-    unless ← System.FilePath.pathExists f do
+    let root := m.getRoot
+    let b? ← match base[root]? with
+      | some b => pure b
+      | none => do
+        let pkg := root.toString (escape := false)
+        let e? ← sp.findM? fun p => (p / pkg).isDir <||> ((p / pkg).addExtension "olean").pathExists
+        let b ← e?.mapM fun e => do return (e, (← realStr e) == toolchainLib)
+        pure b
+    base := base.insert root b?
+    let some (dir, inToolchain) := b? | return .error s!"{m}: no .olean on the search path"
+    let f := modToFilePath dir m "olean"
+    let stamp ← partStamp f
+    if stamp.isNone then
       return .error s!"{m}: {f} does not exist (loaded from elsewhere, e.g. Lake's artifact cache)"
-    let real ← (do return (← IO.FS.realPath f).toString) <|> pure f.toString
-    let hashFile : System.FilePath := f.toString ++ ".hash"
-    if real.startsWith toolchainLib && !(← hashFile.pathExists) then
+    -- the toolchain's own files carry no hash: Lean's version identifies them
+    if inToolchain then
       h := mixHash h (hash Lean.githash)
       continue
-    for ext in ["", ".server", ".private"] do
+    h := mixHash h (hash stamp.get!)
+    for ext in [".server", ".private"] do
       h := mixHash h (hash ((← partStamp (f.toString ++ ext)).getD 0))
   -- order-independent sums over the instance and reducibility tables
   let inst := Meta.instanceExtension.getState env
