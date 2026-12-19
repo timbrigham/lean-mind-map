@@ -365,6 +365,8 @@ structure MineStats where
   /-- Modules whose cache entry was refused (another key: other imports, types or budget) and
   that were mined live instead. -/
   refusedModules : Nat := 0
+  /-- Why no cache entry could be checked, when the key could not be computed. -/
+  cacheUnusable : Option String := none
   deriving Inhabited, Repr
 
 /-! ## Persisted edge cache
@@ -418,52 +420,67 @@ def isCacheModule (env : Environment) (i : Nat) : Bool :=
 /-- The options that change what mining finds (budgets and limits of synthesis, unfolding and
 matching). -/
 def cacheKeyOptions : List Name :=
-  [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth]
+  [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth,
+   `maxSynthPendingDepth, `smartUnfolding, `backward.synthInstance.canonInstances,
+   `backward.isDefEq.respectTransparency, `backward.isDefEq.lazyWhnfCore,
+   `backward.isDefEq.lazyProjDelta, `backward.whnf.reducibleClassField]
+
+/-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`):
+Lake's content hash from the `.hash` file beside it when that file is at least as new as the
+part (Lake writes it after the part; a part rewritten by hand, `lean -o`, is newer than its old
+hash file), and otherwise the part's size and modification time. `none` when the part does not
+exist. -/
+def partStamp (f : System.FilePath) : IO (Option UInt64) := do
+  unless ← f.pathExists do return none
+  let md ← f.metadata
+  let hf : System.FilePath := f.toString ++ ".hash"
+  if ← hf.pathExists then
+    let hmd ← hf.metadata
+    if hmd.modified ≥ md.modified then
+      return some (hash (← IO.FS.readFile hf).trimAscii.toString)
+  return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat)))
 
 /-- What a module's mined edges depend on, in the environment where they are mined or read:
-- every imported module other than the cache's own, by its compiled `.olean` file: Lake's
-  content hash of it (the `.olean.hash` file Lake writes beside it), the Lean version for the
-  toolchain's own modules, and otherwise the file's size and modification time. So a module
-  whose `.olean` changed refuses the entries, lean-mind-map's own included, even when Lake is
-  bypassed (`lake env lean`), whatever changed in it (statements, attributes, binder kinds,
-  reducibility, instances, unification hints); and since Lake's hash is the one Lake decides
-  rebuilds by, `lake build` of the cache always cures a refusal. A module whose `.olean` is not
-  found on the search path is keyed on its constants' names and types instead;
+- every imported module other than the cache's own, by ALL its compiled parts (`.olean`,
+  `.olean.server`, `.olean.private`; a file outside the module system imports all three), each
+  by `partStamp`. The toolchain's own modules, whose files carry no hash, are keyed on Lean's
+  git hash instead. So any change to a module's compiled files refuses the entries,
+  lean-mind-map's own included, also when the price is not run through Lake; a module rebuilt
+  by Lake to identical files keeps its stamp;
 - the instances in effect (instances declared, erased or opened as scoped in the current file
   change them), the default instances, and reducibility changes to imported constants made in
   the current file or opened as scoped;
 - the instantiation types, and the options in `cacheKeyOptions` (an option set to its default
   value counts as unset).
+`.error reason` when a module's `.olean` is not found where the search path says (e.g. it is
+loaded from Lake's artifact cache): then no entry can be checked and none is used.
 Not covered: other context of the current file that could change unification, such as
-unification hints declared in it or other options. Edge notes are printed in the job, so options
-of the pretty printer in the price file do not change them. -/
-def cacheKey (types : Array Expr) : MetaM UInt64 := do
+unification hints declared in it or options not in `cacheKeyOptions`. Edge notes are printed in
+the job, so options of the pretty printer in the price file do not change them. -/
+def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   let env ← getEnv
   let opts ← getOptions
   let mut own : Array Nat := #[]
   for i in [0:env.header.moduleNames.size] do
     unless isCacheModule env i do own := own.push i
   let idx := own.qsort fun a b => Name.quickLt env.header.moduleNames[a]! env.header.moduleNames[b]!
+  let toolchainLib : System.FilePath := (← IO.appDir) / ".." / "lib" / "lean"
+  let toolchainLib ← (do return (← IO.FS.realPath toolchainLib).toString) <|> pure toolchainLib.toString
   let mut h : UInt64 := 1723
   for i in idx do
     let m := env.header.moduleNames[i]!
     h := mixHash h (hash m)
-    let stamp? ← (do
-      let f ← findOLean m
-      -- Lake's content hash of the file, written beside it: equal exactly when Lake considers
-      -- the module unchanged, so a refusal is always cured by `lake build`
-      let hf := f.addExtension "hash"
-      if ← hf.pathExists then return some (hash (← IO.FS.readFile hf).trimAscii.toString)
-      -- the toolchain's own modules carry no hash file: the Lean version identifies them
-      if m.getRoot ∈ [`Init, `Std, `Lean, `Lake] then return some (hash Lean.githash)
-      let md ← f.metadata
-      return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat))))
-      <|> pure none
-    match stamp? with
-    | some st => h := mixHash h st
-    | none =>
-      for ci in env.header.moduleData[i]!.constants do
-        h := mixHash h (mixHash (hash ci.name) (hash ci.type))
+    let f? : Option System.FilePath ← (do return some (← findOLean m)) <|> pure none
+    let some f := f? | return .error s!"{m}: no .olean on the search path"
+    unless ← System.FilePath.pathExists f do
+      return .error s!"{m}: {f} does not exist (loaded from elsewhere, e.g. Lake's artifact cache)"
+    let real ← (do return (← IO.FS.realPath f).toString) <|> pure f.toString
+    let hashFile : System.FilePath := f.toString ++ ".hash"
+    if real.startsWith toolchainLib && !(← hashFile.pathExists) then
+      h := mixHash h (hash Lean.githash)
+      continue
+    for ext in ["", ".server", ".private"] do
+      h := mixHash h (hash ((← partStamp (f.toString ++ ext)).getD 0))
   -- order-independent sums over the instance and reducibility tables
   let inst := Meta.instanceExtension.getState env
   let mut instH : UInt64 := 0
@@ -488,7 +505,7 @@ def cacheKey (types : Array Expr) : MetaM UInt64 := do
     let dflt : Option DataValue ← (do return some (← getOptionDefaultValue o)) <|> pure none
     let eff : Option DataValue := if v == dflt then none else v
     h := mixHash h (hash (toString eff))
-  return h
+  return .ok h
 
 /-- The `module` of the entry that marks a cache library's root file (it imports the jobs and
 stores no edges), so that the root, like the jobs, is left out of `cacheKey`. -/
@@ -528,13 +545,15 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
   if mindmap.scanByModule.get (← getOptions) then
     -- the cache serves instantiated mining only (its entries were mined that way)
     let cache ← if inst && mindmap.useCache.get (← getOptions) then cacheEntries else pure {}
-    let key ← if cache.isEmpty then pure 0 else cacheKey types
+    let key? ← if cache.isEmpty then pure (.ok 0) else cacheKey types
+    if let .error why := key? then st := { st with cacheUnusable := some why }
+    let key := match key? with | .ok k => some k | .error _ => none
     -- skip whole modules before touching any constant
     for i in [0:env.header.moduleNames.size] do
       let m := env.header.moduleNames[i]!
       unless moduleInScope prefixes (some m) do continue
       if let some es := cache[m]? then
-        if let some e := es.find? (·.key == key) then
+        if let some e := es.find? (some ·.key == key) then
           out := out ++ e.edges
           nInst := nInst + e.instantiated
           -- the job's budget exhaustions count as if mined here
@@ -728,7 +747,9 @@ def edgeStatus (ed : Edge) : MetaM (Bool × Array Name) := do
 limit) and store its edges as a cache entry of the current module. Returns the entries. -/
 def mineCacheEntries (pick : Name → Bool) (types : Array Expr) : MetaM (Array CacheEntry) := do
   let env ← getEnv
-  let key ← cacheKey types
+  let key ← match ← cacheKey types with
+    | .ok k => pure k
+    | .error why => throwError "edge cache: cannot key this job: {why}"
   let mut acc : Array CacheEntry := #[]
   for i in [0:env.header.moduleNames.size] do
     let m := env.header.moduleNames[i]!

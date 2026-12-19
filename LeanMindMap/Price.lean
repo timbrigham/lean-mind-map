@@ -891,8 +891,9 @@ def MineStats.cacheLine (ms : MineStats) : Option String :=
     (if ms.refusedModules == 0 then "" else
       s!"; {countWord ms.refusedModules "entry" "entries"} REFUSED (mined in another context: other imports or \
         module contents, instances, reducibility settings, instantiation types or budget options) \
-        and mined live: regenerate the cache with \
-        `lake exe mindmap-cache` naming what this file imports, then `lake build` it"))
+        and mined live: `lake build MindMapCache`, or if this file imports other modules than \
+        the jobs, regenerate it with `lake exe mindmap-cache` naming them") ++
+    ((ms.cacheUnusable.map (s!"; no entry could be checked ({·})")).getD ""))
 
 /-- The JSON warning for mined theorems not instantiated (see `mindmap.instantiateMinedMax`). -/
 def instSkippedJson : Option (Nat × Nat) → Array Json
