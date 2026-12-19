@@ -69,17 +69,44 @@ def Edge.lt (a b : Edge) : Bool :=
   else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
   else a.note < b.note
 
-/-- `es` sorted by `Edge.lt`, with each witness name converted to a string once instead of at
-every comparison (the same comparisons, so the same order). On 1.7 million edges from a Mathlib
-edge cache, sorting with `Edge.lt` directly took 39 s (measured 2026-12-18). -/
-def sortEdges (es : Array Edge) : Array Edge :=
-  let keyed := es.map fun e => (e.src.toString, e)
-  let lt (a b : String × Edge) : Bool :=
-    if a.1 != b.1 then a.1 < b.1
-    else if a.2.kind.idx != b.2.kind.idx then a.2.kind.idx < b.2.kind.idx
-    else if a.2.hyps.size != b.2.hyps.size then a.2.hyps.size < b.2.hyps.size
-    else a.2.note < b.2.note
-  (keyed.qsort lt).map (·.2)
+/-- `Edge.lt` for two edges of the same witness: the rest of its comparison. -/
+def Edge.ltSame (a b : Edge) : Bool :=
+  if a.kind.idx != b.kind.idx then a.kind.idx < b.kind.idx
+  else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
+  else a.note < b.note
+
+/-- `es` sorted by `Edge.lt`, without its cost on large inputs. Mining emits a theorem's edges
+together, so `es` falls into runs of one witness; the runs are sorted by the witness's name
+(runs of the same name, if any, are joined), and each run by `Edge.ltSame`, which a cache job
+has already done (a linear check skips it). The same order as sorting with `Edge.lt` (tested).
+Measured 2026-12-18 on 1.7 million edges from a Mathlib edge cache: sorting with `Edge.lt`
+directly took 39 s (two name-to-string conversions per comparison); strings computed once,
+15 s; ranks through hash maps and a sort per theorem, 6.9 s. -/
+def sortEdges (es : Array Edge) : Array Edge := Id.run do
+  let mut runs : Array (String × Nat × Nat) := #[]
+  let mut i := 0
+  while i < es.size do
+    let n := es[i]!.src
+    let mut j := i + 1
+    while j < es.size && es[j]!.src == n do j := j + 1
+    runs := runs.push (n.toString, i, j)
+    i := j
+  let byName := runs.qsort (·.1 < ·.1)
+  let mut out : Array Edge := Array.mkEmpty es.size
+  let mut r := 0
+  while r < byName.size do
+    let (nm, a, b) := byName[r]!
+    let mut grp := es.extract a b
+    let mut q := r + 1
+    while q < byName.size && byName[q]!.1 == nm do
+      grp := grp ++ es.extract byName[q]!.2.1 byName[q]!.2.2
+      q := q + 1
+    let mut sorted := true
+    for k in [1:grp.size] do
+      if Edge.ltSame grp[k]! grp[k-1]! then sorted := false; break
+    out := out ++ (if sorted then grp else grp.qsort Edge.ltSame)
+    r := q
+  return out
 
 register_option mindmap.maxDepth : Nat := {
   defValue := 6
@@ -635,7 +662,8 @@ def mineCacheEntries (prefixes : Array Name) (types : Array Expr) : MetaM (Array
       if r.isNone then mineTimeoutNames.modify (·.push n)
       let (base, es) := r.getD (#[], #[])
       -- the shape keys a price would otherwise compute for every edge, every time
-      let keyed ← (base ++ es).mapM fun ed => do
+      -- in `Edge.lt` order already, so that `sortEdges` only checks it when a price loads them
+      let keyed ← ((base ++ es).qsort Edge.ltSame).mapM fun ed => do
         return { ed with conclKey? := some (← shapeKeySafe ed.concl ed.lps) }
       e := { e with edges := e.edges ++ keyed, instantiated := e.instantiated + es.size }
     e := { e with notMined := (← mineTimeoutNames.get).extract notMined0 }
