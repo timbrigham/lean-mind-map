@@ -29,6 +29,12 @@ def expectCacheUsed : MetaM Unit := withPerStepBudgets do
   unless ls.cachedModules == 0 do throwError "useCache false still read the cache"
   unless cached.map edgeKey == live.map edgeKey do
     throwError "cached edges differ from live mining: {cached.size} vs {live.size}"
+  -- the shape keys stored by the job are the ones a price would compute
+  let stored := cached.filter (·.conclKey?.isSome)
+  unless stored.size ≥ 25 do throwError "only {stored.size} edges carry a stored shape key"
+  for e in stored do
+    unless e.conclKey? == some (← shapeKeySafe e.concl e.lps) do
+      throwError "stored shape key of {e.src} differs from the computed one"
   unless cs.instantiated == ls.instantiated && cs.inspected == ls.inspected && cs.instantiated > 0 do
     throwError "stats differ: {repr cs} vs {repr ls}"
   -- the same price, report line for report line, apart from the cache line itself
@@ -61,5 +67,14 @@ def expectRefused (what : String) (types : Array Expr) (opts : Options → Optio
   unless (t.splitOn "1 entries REFUSED").length > 1 do
     throwError "a refused entry is not reported:\n{t}"
   logInfo "PASS cache refused: other instantiation types, another budget; mined live and reported"
+
+-- `sortEdges` gives exactly the order of sorting with `Edge.lt`, which the reported chains
+-- depend on.
+#eval show MetaM Unit from withPerStepBudgets do
+  let es ← mineEdges #[] (← instanceTypes)
+  let rev := es.reverse
+  unless (sortEdges rev).map edgeKey == (rev.qsort Edge.lt).map edgeKey do
+    throwError "sortEdges and Edge.lt disagree"
+  logInfo m!"PASS sortEdges: same order as Edge.lt on {es.size} edges"
 
 end LeanMindMapTest.CacheUse

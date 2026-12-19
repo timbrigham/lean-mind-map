@@ -105,7 +105,7 @@ def buildIndex (single : Array Edge) (enabled : Bool) : MetaM SearchIndex := do
   for j in [0:single.size] do
     let ed := single[j]!
     let h ← shapeKeySafe ed.hyps[0]! ed.lps
-    let c ← shapeKeySafe ed.concl ed.lps
+    let c ← ed.conclKey
     hk := hk.push h
     ck := ck.push c
     byHyp := byHyp.insert h ((byHyp.getD h #[]).push j)
@@ -822,7 +822,7 @@ def outrightProofs (S : Expr) (Sps : List Name) (proof? : Option Name) (edges : 
     let nm := if ed.note.isEmpty then ed.src else Name.mkSimple (edgeLabel ed)
     if ed.hyps.isEmpty && !proofs.any (·.1 == nm) && (proof? != some ed.src) then
       if sk != wildKey then
-        unless keysCompatible sk (← shapeKeySafe ed.concl ed.lps) do continue
+        unless keysCompatible sk (← ed.conclKey) do continue
       if ← stmtMatch ed.concl ed.lps S Sps then
         let ax ← if ed.head?.isNone then collectAxioms ed.src else edgeFootprint ed
         proofs := proofs.push (nm, ax)

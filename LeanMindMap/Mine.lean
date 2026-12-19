@@ -39,6 +39,9 @@ structure Edge where
   head? : Option Expr := none
   /-- The instantiation, e.g. `α := Nat`; empty for an edge read off a theorem as stated. -/
   note : String := ""
+  /-- The shape key of `concl`, when it was computed in advance (by a cache job). It depends only
+  on the edge and the environment, which a cache entry's key fixes. -/
+  conclKey? : Option String := none
   deriving Inhabited
 
 /-- The `src` of an edge that instantiates a searched statement (no theorem witnesses it; the
@@ -65,6 +68,18 @@ def Edge.lt (a b : Edge) : Bool :=
   else if a.kind.idx != b.kind.idx then a.kind.idx < b.kind.idx
   else if a.hyps.size != b.hyps.size then a.hyps.size < b.hyps.size
   else a.note < b.note
+
+/-- `es` sorted by `Edge.lt`, with each witness name converted to a string once instead of at
+every comparison (the same comparisons, so the same order). On 1.7 million edges from a Mathlib
+edge cache, sorting with `Edge.lt` directly took 39 s (measured 2026-12-18). -/
+def sortEdges (es : Array Edge) : Array Edge :=
+  let keyed := es.map fun e => (e.src.toString, e)
+  let lt (a b : String × Edge) : Bool :=
+    if a.1 != b.1 then a.1 < b.1
+    else if a.2.kind.idx != b.2.kind.idx then a.2.kind.idx < b.2.kind.idx
+    else if a.2.hyps.size != b.2.hyps.size then a.2.hyps.size < b.2.hyps.size
+    else a.2.note < b.2.note
+  (keyed.qsort lt).map (·.2)
 
 register_option mindmap.maxDepth : Nat := {
   defValue := 6
@@ -444,36 +459,8 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     nInst := nInst + es.size
     out := out ++ base ++ es
   -- a fixed order, so the chain the search reports never depends on how constants were enumerated
-  let sorted := out.qsort Edge.lt
+  let sorted := sortEdges out
   return (sorted, { st with edges := sorted.size, instantiated := nInst })
-
-/-- Mine each imported module under `prefixes` in full (instantiated at `types`, with no size
-limit) and store its edges as a cache entry of the current module. Returns the entries. -/
-def mineCacheEntries (prefixes : Array Name) (types : Array Expr) : MetaM (Array CacheEntry) := do
-  let env ← getEnv
-  let key ← cacheKey types
-  let mut acc : Array CacheEntry := #[]
-  for i in [0:env.header.moduleNames.size] do
-    let m := env.header.moduleNames[i]!
-    unless prefixes.any (·.isPrefixOf m) do continue
-    if isCacheModule env i then continue
-    let notMined0 := (← mineTimeoutNames.get).size
-    let mut e : CacheEntry := { module := m, key, edges := #[], visited := 0, inspected := 0,
-                                instantiated := 0, notMined := #[] }
-    for n in env.header.moduleData[i]!.constNames do
-      let some ci := env.find? n | continue
-      e := { e with visited := e.visited + 1 }
-      let .thmInfo _ := ci | continue
-      if n.isInternal then continue
-      e := { e with inspected := e.inspected + 1 }
-      let r ← mineTheorem n ci true types
-      if r.isNone then mineTimeoutNames.modify (·.push n)
-      let (base, es) := r.getD (#[], #[])
-      e := { e with edges := e.edges ++ base ++ es, instantiated := e.instantiated + es.size }
-    e := { e with notMined := (← mineTimeoutNames.get).extract notMined0 }
-    modifyEnv (edgeCacheExt.addEntry · e)
-    acc := acc.push e
-  return acc
 
 /-- Mine every theorem in scope. -/
 def mineEdges (prefixes : Array Name := #[]) (types : Array Expr := #[]) : MetaM (Array Edge) :=
@@ -522,6 +509,12 @@ def shapeKey (e : Expr) (lps : List Name) : MetaM String := do
 /-- `shapeKey`, with any ordinary error mapped to the wildcard. -/
 def shapeKeySafe (e : Expr) (lps : List Name) : MetaM String :=
   try shapeKey e lps catch _ => pure wildKey
+
+/-- The shape key of an edge's conclusion: the stored one (from a cache job), else computed. -/
+def Edge.conclKey (ed : Edge) : MetaM String :=
+  match ed.conclKey? with
+  | some k => pure k
+  | none => shapeKeySafe ed.concl ed.lps
 
 /-- Two shape keys may belong to definitionally equal statements. -/
 def keysCompatible (a b : String) : Bool := a == wildKey || b == wildKey || a == b
@@ -618,5 +611,36 @@ def edgeStatus (ed : Edge) : MetaM (Bool × Array Name) := do
   let base := baseAxioms opts
   let outside := (← edgeFootprint ed).filter (!base.contains ·)
   return (outside.isEmpty || mindmap.allowOutsideBase.get opts, outside)
+
+/-- Mine each imported module under `prefixes` in full (instantiated at `types`, with no size
+limit) and store its edges as a cache entry of the current module. Returns the entries. -/
+def mineCacheEntries (prefixes : Array Name) (types : Array Expr) : MetaM (Array CacheEntry) := do
+  let env ← getEnv
+  let key ← cacheKey types
+  let mut acc : Array CacheEntry := #[]
+  for i in [0:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]!
+    unless prefixes.any (·.isPrefixOf m) do continue
+    if isCacheModule env i then continue
+    let notMined0 := (← mineTimeoutNames.get).size
+    let mut e : CacheEntry := { module := m, key, edges := #[], visited := 0, inspected := 0,
+                                instantiated := 0, notMined := #[] }
+    for n in env.header.moduleData[i]!.constNames do
+      let some ci := env.find? n | continue
+      e := { e with visited := e.visited + 1 }
+      let .thmInfo _ := ci | continue
+      if n.isInternal then continue
+      e := { e with inspected := e.inspected + 1 }
+      let r ← mineTheorem n ci true types
+      if r.isNone then mineTimeoutNames.modify (·.push n)
+      let (base, es) := r.getD (#[], #[])
+      -- the shape keys a price would otherwise compute for every edge, every time
+      let keyed ← (base ++ es).mapM fun ed => do
+        return { ed with conclKey? := some (← shapeKeySafe ed.concl ed.lps) }
+      e := { e with edges := e.edges ++ keyed, instantiated := e.instantiated + es.size }
+    e := { e with notMined := (← mineTimeoutNames.get).extract notMined0 }
+    modifyEnv (edgeCacheExt.addEntry · e)
+    acc := acc.push e
+  return acc
 
 end LeanMindMap
