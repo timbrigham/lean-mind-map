@@ -421,12 +421,14 @@ def cacheKeyOptions : List Name :=
   [`mindmap.matchHeartbeats, `synthInstance.maxHeartbeats, `synthInstance.maxSize, `maxRecDepth]
 
 /-- What a module's mined edges depend on, in the environment where they are mined or read:
-- every imported module other than the cache's own, by its compiled `.olean` file (size and
-  modification time): rebuilding any of them, lean-mind-map included, refuses the entries, even
-  when Lake is bypassed (`lake env lean`). Whatever a rebuild changed (statements, attributes,
-  binder kinds, reducibility, instances, unification hints) is covered; a module rebuilt with no
-  change, or the same files restored with other times, is refused too. A module whose `.olean`
-  is not found on the search path is keyed on its constants' names and types instead;
+- every imported module other than the cache's own, by its compiled `.olean` file: Lake's
+  content hash of it (the `.olean.hash` file Lake writes beside it), the Lean version for the
+  toolchain's own modules, and otherwise the file's size and modification time. So a module
+  whose `.olean` changed refuses the entries, lean-mind-map's own included, even when Lake is
+  bypassed (`lake env lean`), whatever changed in it (statements, attributes, binder kinds,
+  reducibility, instances, unification hints); and since Lake's hash is the one Lake decides
+  rebuilds by, `lake build` of the cache always cures a refusal. A module whose `.olean` is not
+  found on the search path is keyed on its constants' names and types instead;
 - the instances in effect (instances declared, erased or opened as scoped in the current file
   change them), the default instances, and reducibility changes to imported constants made in
   the current file or opened as scoped;
@@ -448,6 +450,12 @@ def cacheKey (types : Array Expr) : MetaM UInt64 := do
     h := mixHash h (hash m)
     let stamp? ← (do
       let f ← findOLean m
+      -- Lake's content hash of the file, written beside it: equal exactly when Lake considers
+      -- the module unchanged, so a refusal is always cured by `lake build`
+      let hf := f.addExtension "hash"
+      if ← hf.pathExists then return some (hash (← IO.FS.readFile hf).trimAscii.toString)
+      -- the toolchain's own modules carry no hash file: the Lean version identifies them
+      if m.getRoot ∈ [`Init, `Std, `Lean, `Lake] then return some (hash Lean.githash)
       let md ← f.metadata
       return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat))))
       <|> pure none
