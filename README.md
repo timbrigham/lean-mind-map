@@ -165,16 +165,16 @@ set in memory; to limit memory, build a few jobs at a time first
 
 A price reads a module's edges from the cache only when they were mined in the same context: the
 same imported modules, with the same compiled files (`.olean`, `.olean.server` and
-`.olean.private`, each by the content hash Lake keeps beside it, or by size and time when that
-hash is older than the file), the same instances (including those the price file declares or
+`.olean.private`, each by its content hash: the one Lake keeps beside it, or computed the same way
+from the file's bytes when that hash file is older than the file), the same instances (including those the price file declares or
 opens), the same reducibility changes made outside a constant's own module, and the same
 instantiation types and unification and budget options. Otherwise the entry is refused and the
 module mined live, and the report says how many modules it read from the cache and how many it
 refused. So when any imported module's compiled files change, every job is refused until
 `lake build MindMapCache` rebuilds it, and since every job imports the whole project, that
-re-mines every job. The other remedies, which the report also names: `lake build --rehash` when
-compiled files were touched or copied without a change; `lake lean` instead of `lake env lean`
-when the lakefile sets options; regenerating the jobs when the price file imports other modules.
+re-mines every job. The other remedies, which the report also names: `lake lean` instead of
+`lake env lean` when the lakefile sets options; regenerating the jobs when the price file imports
+other modules. A compiled file touched or copied without a change keeps its stamp.
 Instances, options and `open`s of the price file itself always refuse the cache: put them in an
 imported module. `set_option mindmap.useCache false` mines everything live.
 `ci/run_cache_e2e.py` changes a fixture project after its cache was built and checks each case.

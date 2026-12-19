@@ -892,7 +892,6 @@ def MineStats.cacheLine (ms : MineStats) : Option String :=
       s!"; {countWord ms.refusedModules "entry" "entries"} REFUSED (mined in another context: other imports or \
         module contents, instances, reducibility settings, instantiation types or budget options) \
         and mined live. Remedies: `lake build MindMapCache` when a module changed; \
-        `lake build --rehash` when compiled files were touched or copied without a change; \
         `lake lean` instead of `lake env lean` when the package sets options in its lakefile; \
         regenerating with `lake exe mindmap-cache` when this file imports other modules than the \
         jobs. Instances, options and `open`s of this file itself cannot be cached: move them \

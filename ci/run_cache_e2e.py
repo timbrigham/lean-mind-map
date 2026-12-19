@@ -16,7 +16,13 @@ the repository) and this repository's toolchain, and runs each change in turn:
      non-exposed definition: it changes `.olean.private` and `.olean.server`): refused, and the
      price from live mining then finds the answer that the stale cache would miss;
   6. a module rebuilt by hand (`lean -o`), so its `.olean` is newer than Lake's hash file:
-     refused.
+     refused;
+  7. a compiled file touched without a change (newer than its hash file, same bytes): still
+     read, since its stamp is then computed from its bytes;
+  8. a KNOWN LIMIT, checked so that a change to it is noticed: an older compiled module copied
+     back with its old modification times (as `cp -p` or a restored backup does) beside newer
+     hash files. Lake does not rebuild it, and the cache is read although live mining now finds
+     another answer.
 
 Each step prints what it ran and saw; the last line is the summary. Usage:
   python ci/run_cache_e2e.py [--keep]     (--keep: leave the temporary project for inspection)
@@ -176,6 +182,43 @@ def main():
         run(proj, "lake", "env", "lean", os.path.join("Proj", "A.lean"), "-o", olean_a)
         r = price(proj, "Price.lean")
         expect("6b", r[1] > 0, "the hand-rebuilt module refused")
+
+        print("== 7. Proj/B.olean touched without a change")
+        with open(a, "w", encoding="utf-8", newline="\n") as f:
+            f.write(a_orig)
+        run(proj, "lake", "build", "Proj", "MindMapCache")
+        r = price(proj, "Price.lean")
+        expect("7a", r[0] == n and r[1] == 0, "baseline: all read")
+        later = time.time() + 5
+        os.utime(olean_b, (later, later))
+        r = price(proj, "Price.lean")
+        expect("7b", r[0] == n and r[1] == 0, "touched without a change: still all read")
+
+        print("== 8. KNOWN LIMIT: an older Proj/M copied back with its old times")
+        # M is at the version of step 5 (D the LEM-like statement); keep its parts, times kept
+        save = os.path.join(tmp, "saved")
+        os.makedirs(save)
+        mparts = ("M.olean", "M.olean.server", "M.olean.private")
+        for p in mparts:
+            shutil.copy2(os.path.join(lib, p), os.path.join(save, p))
+        replace(m, "public def D : Prop := ∀ p : Prop, p ∨ ¬ p ∨ False", "public def D : Prop := True")
+        time.sleep(1.1)
+        run(proj, "lake", "build", "Proj", "MindMapCache")
+        r = price(proj, "Price.lean")
+        expect("8a", r[0] == n and r[2] == [], "D := True built and cached: all read, no bound")
+        for p in mparts:
+            shutil.copy2(os.path.join(save, p), os.path.join(lib, p))
+        run(proj, "lake", "build", "Proj", "MindMapCache")
+
+        def same(p):
+            with open(os.path.join(save, p), "rb") as f1, open(os.path.join(lib, p), "rb") as f2:
+                return f1.read() == f2.read()
+        expect("8b", all(same(p) for p in mparts),
+               "the old M parts copied back stay: Lake does not rebuild them")
+        r = price(proj, "Price.lean")
+        live = price(proj, "PriceLive.lean")
+        expect("8c", r[0] == n and r[2] == [] and ("LEM", ["dOfLem"]) in live[2],
+               "the cache is read (no bound) while live mining finds LEM through dOfLem")
     finally:
         if keep:
             print(f"kept {tmp}")

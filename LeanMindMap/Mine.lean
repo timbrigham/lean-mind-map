@@ -428,18 +428,27 @@ def cacheKeyOptions : List Name :=
    `backward.isDefEq.respectTransparency.instanceSearchTypes,
    `backward.isDefEq.throwOnStuckAfterApp, `backward.whnf.reducibleClassField]
 
-/-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`):
-Lake's content hash from the `.hash` file beside it when that file is at least as new as the
-part (Lake writes it after the part; a part rewritten by hand, `lean -o`, is newer than its old
-hash file), and otherwise the part's size and modification time. `none` when the part does not
-exist. -/
+/-- Lake's content hash of a file's bytes, as Lake writes it into the file's `.hash` file
+(`Lake.computeBinFileHash`: `mixHash 1723 (hash bytes)`, as 16 lowercase hex digits). -/
+def lakeFileHash (f : System.FilePath) : IO String := do
+  let v : UInt64 := mixHash 1723 (hash (← IO.FS.readBinFile f))
+  let hex := String.ofList (Nat.toDigits 16 v.toNat)
+  return "".pushn '0' (16 - hex.length) ++ hex
+
+/-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`): its
+content hash as Lake computes it. Read from the `.hash` file Lake writes beside the part when that
+file is at least as new as the part; computed from the part's bytes when the part is newer
+(rewritten by hand, `lean -o`, touched or copied) or has no hash file. So a part with unchanged
+bytes keeps its stamp, and a part with changed bytes changes it. `none` when the part does not
+exist. Not caught: an OLDER part copied back with its old modification time beside a newer hash
+file, which Lake's own up-to-date check trusts too. -/
 def partStamp (f : System.FilePath) : IO (Option UInt64) := do
   let some md ← (some <$> f.metadata) <|> pure none | return none
   let hf : System.FilePath := f.toString ++ ".hash"
   if let some hmd ← (some <$> hf.metadata) <|> pure none then
     if hmd.modified ≥ md.modified then
       return some (hash (← IO.FS.readFile hf).trimAscii.toString)
-  return some (mixHash md.byteSize (mixHash (hash md.modified.sec) (hash md.modified.nsec.toNat)))
+  return some (hash (← lakeFileHash f))
 
 /-- What a module's mined edges depend on, in the environment where they are mined or read:
 - every imported module other than the cache's own, by ALL its compiled parts (`.olean`,
