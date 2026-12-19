@@ -286,6 +286,13 @@ register_option mindmap.scanByModule : Bool := {
   descr := "LeanMindMap: enumerate constants module by module, skipping out-of-scope modules \
     before looking at any constant (false: walk the whole constant table, then filter)" }
 
+register_option mindmap.instantiateMinedMax : Nat := {
+  defValue := 20000
+  descr := "LeanMindMap: instantiate mined type-quantified theorems only when at most this many \
+    theorems are in scope (0: no limit). Above it they are mined as stated only, and the report \
+    says so. Instantiation is most of the mining cost (about 9 ms a theorem, measured on Mathlib \
+    2026-12-18). The priced statement itself is still instantiated" }
+
 register_option mindmap.profile : Bool := {
   defValue := false
   descr := "LeanMindMap: print per-stage timings with each price report" }
@@ -303,6 +310,9 @@ structure MineStats where
   edges : Nat := 0
   /-- Of `edges`, those read off an instantiation of a type-quantified theorem. -/
   instantiated : Nat := 0
+  /-- Mined theorems were not instantiated, because more than `mindmap.instantiateMinedMax`
+  theorems were in scope: `some (theorems in scope, the limit)`. -/
+  instSkipped : Option (Nat × Nat) := none
   deriving Inhabited, Repr
 
 /-- Mine every theorem in scope, with statistics. With `types` non-empty (and
@@ -310,7 +320,8 @@ structure MineStats where
 def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     MetaM (Array Edge × MineStats) := do
   let env ← getEnv
-  let inst := !types.isEmpty && mindmap.instantiate.get (← getOptions)
+  let mut inst := !types.isEmpty && mindmap.instantiate.get (← getOptions)
+  let maxInst := mindmap.instantiateMinedMax.get (← getOptions)
   let mut out : Array Edge := #[]
   let mut st : MineStats := {}
   let mut nInst := 0
@@ -326,6 +337,12 @@ def mineEdgesStats (prefixes : Array Name := #[]) (types : Array Expr := #[]) :
     for (n, ci) in env.constants.toList do
       if inScope env prefixes n then cands := cands.push (n, ci)
       else st := { st with visited := st.visited + 1 }
+  if inst && maxInst != 0 then
+    let nThm := cands.foldl (fun k (n, ci) => if ci matches .thmInfo _ && !n.isInternal then k + 1
+      else k) 0
+    if nThm > maxInst then
+      inst := false
+      st := { st with instSkipped := some (nThm, maxInst) }
   for (n, ci) in cands do
     st := { st with visited := st.visited + 1 }
     let .thmInfo _ := ci | continue
