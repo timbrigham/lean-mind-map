@@ -1,0 +1,81 @@
+{
+  "repository": "google-deepmind/formal-papers",
+  "commit": "6fbdced1be1cb1154052f19f5ca64052e32dc819",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "license": "Apache-2.0",
+  "scope": "PaperLib/Logic/Constructive/Omniscience/{Principles,Searchable}.lean, read for principle statements; built with their import closure only (Conat, Meta/Megatheorem, Meta/Linter/ForbidAxioms), copied unchanged into a minimal project with Mathlib fc4f59e5; TauCeti, cslib and cslib-frontier not used.",
+  "outcome": "bridged",
+  "found": [
+    {
+      "declaration": "PaperLib.ExcludedMiddleProp",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Searchable.lean",
+      "principle": "LEM",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.excludedMiddleProp_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.WeakExcludedMiddle",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "principle": "WLEM",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.weakExcludedMiddle_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.DeMorganProp",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "principle": "WLEM",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.deMorganProp_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.LPO",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "principle": "LPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.lpo_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.LLPO",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "principle": "LLPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.llpo_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.MarkovPrinciple",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "principle": "MP",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.markovPrinciple_iff"
+    },
+    {
+      "declaration": "PaperLib.IsOmniscient (at ℕ, universe 0)",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Searchable.lean",
+      "principle": "LPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FormalPapers.isOmniscient_nat_iff"
+    },
+    {
+      "declaration": "PaperLib.ConstructiveLogic.ConstantDomainAxiom",
+      "path": "PaperLib/Logic/Constructive/Omniscience/Principles.lean",
+      "result": "no-counterpart"
+    }
+  ],
+  "candidate_principles": [
+    "CDA (PaperLib.ConstructiveLogic.ConstantDomainAxiom, universe-polymorphic in the domain type): ∀ x, P ∨ R x implies P ∨ ∀ x, R x; registered in a scratch file with mindmap_principle it prices exact at itself with upper bound LEM through the repo's constantDomainAxiom_of_excludedMiddle",
+    "InjSurjType, CantorBernsteinBBType and CantorBernsteinType (PaperLib/Logic/Constructive/Omniscience/Searchable.lean, grouped there as constructive cardinality principles: an injection-surjection principle and two Cantor-Bernstein forms; Pradic and Brown, arXiv:1904.09193); each implies ExcludedMiddleProp in the repository (excludedMiddle_of_injSurjType, excludedMiddle_of_cantorBernsteinBBType, excludedMiddle_of_cantorBernsteinType)"
+  ],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "links": [
+    "bridges/FormalPapers.lean"
+  ],
+  "notes": "Built on the sandbox VM. LeanMindMap's library (the LeanMindMap target) builds at the repo's v4.36.0 unchanged; two of its test modules (LeanMindMapTest.Separations, LeanMindMapTest.Price) do not. The repo's lakefile requires Mathlib, TauCeti, cslib and cslib-frontier and defines its own `cache` exe, so the five closure files were copied unchanged into a minimal project (Mathlib at fc4f59e5 from its cache, leanOptions autoImplicit/relaxedAutoImplicit false and maxSynthPendingDepth 3; the repo's linter options were left out). No repo exe or script was run. All seven bridges lie within [propext, Quot.sound]; lpo_iff (Or.symm), markovPrinciple_iff, deMorganProp_iff (the repo's weakExcludedMiddle_iff_deMorganProp) and isOmniscient_nat_iff (true and false exchanged) are not Iff.rfl. Priced exact at LEM, WLEM, WLEM, LPO, LLPO, MP, LPO through MindMapBridge, with chains naming the bridge theorems; without the bridge module LPO has floor [LLPO] and no exact, MarkovPrinciple has no floor, IsOmniscient ℕ is a search null, and LPO priced with the namespace instead of the module is a search null. Controls IsOmniscient of Conat, Bool and Fin 2 (proved outright in the repo) and Bool-only excluded middle are search nulls. The repo's relating theorems (weakExcludedMiddle_of_excludedMiddle, lpo_of_excludedMiddle, llpo_of_lpo, markovPrinciple_of_lpo) give the same prices as LeanMindMap's own arrows with the repo out of scope: no new arrow. Not read: the rest of PaperLib and Papers/, including BishopReal.lean beside these files.",
+  "submitted_by": "AI (Claude), disclosed"
+}
