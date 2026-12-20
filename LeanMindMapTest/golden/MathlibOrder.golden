@@ -6,10 +6,10 @@
 slice: [Mathlib.Order, LeanMindMapArrows]
 base axioms: [propext, Quot.sound]; outside-base edges allowed: false
 search bounds: depth <= 6, <= 2000 statements per closure
-constants visited 35042; theorems inspected 18543; edges 287866 (of which instantiated 269283)
+constants visited 35029; theorems inspected 18538; edges 287811 (of which instantiated 269233)
 instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ]
-witnesses (distinct): within base 9354; use Classical.choice 9168; other axioms 0
-edges usable (witness within base): 114702; not usable: 173164
+witnesses (distinct): within base 9350; use Classical.choice 9168; other axioms 0
+edges usable (witness within base): 114647; not usable: 173164
 single-hypothesis edges usable: 962; not usable: 2040
 implies LEM (statements with LEM in their floor): 13 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le
