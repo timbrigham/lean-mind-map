@@ -1,0 +1,182 @@
+{
+  "repository": "guyfischman/FromAxioms",
+  "commit": "862964ad64a66be4a3f3ca1a91dcd21eeae6c4bd",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "license": "Apache-2.0",
+  "scope": "Static read of the whole repository (156 .lean files); built only FromAxioms.Core.Principles and FromAxioms.Constructive.Omniscience with their import closure (21 modules, no FromAxioms.Logic.*, comparator/ or tools/).",
+  "outcome": "bridged",
+  "found": [
+    {
+      "declaration": "Constructive.EM",
+      "path": "FromAxioms/Core/Principles.lean",
+      "principle": "LEM",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.em_iff"
+    },
+    {
+      "declaration": "Constructive.WEM",
+      "path": "FromAxioms/Core/Principles.lean",
+      "principle": "WLEM",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.wem_iff"
+    },
+    {
+      "declaration": "Constructive.LPO",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "LPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.lpo_iff"
+    },
+    {
+      "declaration": "Constructive.WLPO",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "WLPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.wlpo_iff"
+    },
+    {
+      "declaration": "Constructive.MP",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "MP",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.mp_iff"
+    },
+    {
+      "declaration": "Constructive.LLPO",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "LLPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.llpo_iff"
+    },
+    {
+      "declaration": "Constructive.FANBool",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "FAN_D",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.FromAxioms.fanBool_iff"
+    },
+    {
+      "declaration": "Constructive.FANΔ",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "FAN_D",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Comparator.FanTheorem.challenge",
+      "path": "comparator/Comparator/FanTheorem/Challenge.lean",
+      "principle": "FAN_D",
+      "result": "one-direction-only"
+    },
+    {
+      "declaration": "Constructive.FANstable",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Constructive.TernaryDecidable",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "LPO",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Constructive.TernaryZeroDecidable",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "WLPO",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Constructive.TernaryLLPO",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "LLPO",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Constructive.TernaryComparison",
+      "path": "FromAxioms/Constructive/Vanishing.lean",
+      "principle": "LLPO",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Constructive.WKL",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Constructive.WKLBool",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Constructive.PathSelection",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Constructive.TreeDC",
+      "path": "FromAxioms/Constructive/Omniscience.lean",
+      "principle": "DC",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Core.BoolReadout1",
+      "path": "FromAxioms/Core/NatSearch.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "SetTheory.BinaryDC",
+      "path": "FromAxioms/SetTheory/Uncountable.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "Analysis.ACOmega",
+      "path": "FromAxioms/Analysis/Cauchy.lean",
+      "principle": "ACC",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Constructive.DC",
+      "path": "FromAxioms/Constructive/Vanishing.lean",
+      "principle": "DC",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Constructive.DCOmega",
+      "path": "FromAxioms/Constructive/Vanishing.lean",
+      "principle": "DC",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "LogicEM",
+      "path": "FromAxioms/Logic/Reverse.lean",
+      "principle": "LEM",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "LogicWEM",
+      "path": "FromAxioms/Logic/Reverse.lean",
+      "principle": "WLEM",
+      "result": "different-statement"
+    }
+  ],
+  "candidate_principles": [
+    "FAN_stable (Constructive.FANstable): every double-negation-stable bar is uniform; name from Diener arXiv:1804.05495v3 §3.6, identification with Diener's stable bars explicitly not proved in the repo",
+    "WKL (Constructive.WKL, Prop-decidable trees) and WKLBool (Bool-given trees): weak Koenig's lemma",
+    "PathSelection (Constructive.PathSelection): a decidable tree that not every path leaves has a path; the repo's own principle, no literature cite",
+    "TreeDC = DC-or (Constructive.TreeDC), relativised and unrestricted in class; Berger, Ishihara, Schuster, Reports on Mathematical Logic 47 (2012) 63-86, §2; Ishihara, Oxford Logic Guides 48 (2005) §16.5",
+    "CF_d (Core.BoolReadout1): a decidable predicate on Nat has a Bool characteristic function; Vafeiadou arXiv:1808.00383 §3.1.1",
+    "BinaryDC (SetTheory.BinaryDC): binary dependent choice indexed by ternary numerals tnum; no literature cite"
+  ],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Built on the sandbox VM. LeanMindMap does not build at the repo's v4.24.0 (LeanMindMap.Fan: code generator does not support Acc.rec; Separations and Mine: String.dropEnd, Core.Context.toCold, String.ofList, String.trimAscii, KVMap.find? missing), so a copy of the repo was bumped to v4.35.0. Five proof-only lines in four files of the closure needed edits to compile there (CoreShim.perm_cons_erase' and Integer.int_eq_or_ne: rcases on Nat.decEq replaced by Decidable.em; NatSearch.listMax_mem: List.noConfusion replaced by List.cons_ne_nil; two `simp only` lines in Analysis/Located.lean replaced by `try dsimp only`); no statement was changed. The same bridge with `import LeanMindMap.Principles` was also built on v4.24.0 against the unmodified repo, with identical #print axioms. All seven bridges lie within [propext, Quot.sound]. LLPO bridges the repo's two-sequence form to the one-sequence form through an interleaving of first-true terms; FANBool through take = initSeg; MP through the repo's mp_iff_sigma01_stable. Priced exact at LEM, WLEM, LPO, WLPO, MP, LLPO, FAN_D through MindMapBridge; without the bridge module LLPO has no floor and FANBool is a search null (MP stays exact through the repo's own mp_iff_sigma01_stable). Controls (Bool-only excluded middle, LPO bounded below N) are search nulls. FANΔ (a Prop-valued decidable bar) is left out: no iff with FAN_D was proved in either direction (FANΔ to FAN_D looks routine but was not proved here; the converse, FAN_D to FANΔ, is the direction LeanMindMap's FanD docstring says needs unique choice), and it prices to a search null. The repo's relating theorems (wlpo_of_lpo, mp_of_lpo, llpo_of_wlpo, lpo_of_wlpo_of_mp, wem_of_em) give the same prices as LeanMindMap's own arrows with the repo's modules out of scope, so no new arrow. Other not-proved entries (Ternary*, TernaryComparison) were not attempted.",
+  "submitted_by": "AI (Claude), disclosed",
+  "links": [
+    "bridges/FromAxioms.lean"
+  ]
+}

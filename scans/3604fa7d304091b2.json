@@ -1,0 +1,106 @@
+{
+  "repository": "zariuq/MeTTapedia",
+  "commit": "adf800a1698f7b77b2258f08e96b78fa3ba36ec1",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "license": "MIT",
+  "scope": "All .lean files at the commit read statically (git grep and git show, no checkout); built only lean/mettapedia/Mettapedia/Logic/ReverseMathematics/{Omniscience,WeakKoenig,Halting,RCA0Models,Systems,Syntax,TuringIdeal,RelativeComputability}.lean and .../LogicOverTheStep/Prices/TerminationPrice.lean, copied unchanged into a minimal project with Mathlib fc4f59e5.",
+  "outcome": "bridged",
+  "found": [
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.LPO",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "LPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.MeTTapedia.lpo_iff"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.WLPO",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "WLPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.MeTTapedia.wlpo_iff"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.LLPO",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "LLPO",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.MeTTapedia.llpo_iff"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.MP",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "MP",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.MeTTapedia.mp_iff"
+    },
+    {
+      "declaration": "Mettapedia.Languages.ProcessCalculi.ConstraintMultisetRewriting.LogicOverTheStep.Prices.TerminationPrice.FAN",
+      "path": "lean/mettapedia/Mettapedia/Languages/ProcessCalculi/ConstraintMultisetRewriting/LogicOverTheStep/Prices/TerminationPrice.lean",
+      "principle": "FAN_D",
+      "result": "bridged",
+      "lean_mind_map": "LeanMindMapBridge.MeTTapedia.fan_iff"
+    },
+    {
+      "declaration": "Mettapedia.Languages.ProcessCalculi.ConstraintMultisetRewriting.LogicOverTheStep.Prices.AdequacyPrice.DeMorganLLPO",
+      "path": "lean/mettapedia/Mettapedia/Languages/ProcessCalculi/ConstraintMultisetRewriting/LogicOverTheStep/Prices/AdequacyPrice.lean",
+      "principle": "LLPO",
+      "result": "not-proved"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.ComputableLPO",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "LPO",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.ComputableWLPO",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "WLPO",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.Omniscience.ComputableMP",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/Omniscience.lean",
+      "principle": "MP",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Mettapedia.Languages.ProcessCalculi.ConstraintMultisetRewriting.LogicOverTheStep.Prices.TerminationPrice.ComputableFAN",
+      "path": "lean/mettapedia/Mettapedia/Languages/ProcessCalculi/ConstraintMultisetRewriting/LogicOverTheStep/Prices/TerminationPrice.lean",
+      "principle": "FAN_D",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Mettapedia.Logic.ReverseMathematics.WeakKoenig.WKL",
+      "path": "lean/mettapedia/Mettapedia/Logic/ReverseMathematics/WeakKoenig.lean",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Mettapedia.OSLF.NativeTypes.GeneratedLogic.SetReadings.weakMiddleLaw",
+      "path": "lean/mettapedia/Mettapedia/OSLF/NativeTypes/GeneratedLogic/SetMembershipExcludedMiddle.lean",
+      "principle": "WLEM",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "acCode (ChoiceNonderivability, Codes section)",
+      "path": "lean/mettapedia/Mettapedia/Languages/MeTTa/PrimeCandidates/DeclarationBased/CertifiedTransformProgram/ExecutableModel/ChoiceNonderivability.lean",
+      "principle": "ACC",
+      "result": "different-statement"
+    }
+  ],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Built on the sandbox VM. The repo's lean/mettapedia/lakefile.lean needs ../externals/* checkouts that are not in the repository and was not used: the nine files of the import closure of ReverseMathematics.Omniscience and TerminationPrice were copied unchanged (MIT) into a minimal project requiring Mathlib at fc4f59e5 only, sparse-checked out on Linux. LeanMindMap's library builds at v4.36.0 unchanged (two of its test modules do not). All five bridges have no axioms: LPO, WLPO, LLPO and FAN are Iff.rfl (FAN's `initial` is initSeg); MP is the repo's own mp_iff_dne_exists. Priced exact at LPO, WLPO, LLPO, MP, FAN_D; priced through MindMapBridge with the repo out of scope, MP's chains are LeanMindMapBridge.MeTTapedia.mp_iff.mp and .mpr; with the namespace instead of the module it is a search null. Through the repo's barBound_iff_fan, BarBound is exact at FAN_D; RunBound (↔ FAN ∧ MP) has floor [MP] and no upper bound, since conjunctions are not composed. The repo's lpo_classical is reported as an outright proof using Classical.choice and is not used. Controls: Bool-only excluded middle is a search null; ComputableMP and ComputableLPO are search nulls but their carrier uses Classical.choice. The repo's relating theorems (wlpo_of_lpo, llpo_of_wlpo, llpo_of_lpo, mp_of_lpo, lpo_of_wlpo_of_mp, lpo_iff_wlpo_and_mp, lpo_of_em) give the same prices as LeanMindMap's own arrows with the repo out of scope: no new arrow. DeMorganLLPO (AdequacyPrice) was not built and stays not-proved.",
+  "submitted_by": "AI (Claude), disclosed",
+  "links": [
+    "bridges/MeTTapedia.lean"
+  ]
+}
