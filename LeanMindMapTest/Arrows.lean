@@ -50,3 +50,15 @@ open LeanMindMap
 #guard_msgs in #print axioms fanD_of_ucBool
 /-- info: 'LeanMindMap.ucBool_of_fanC' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms ucBool_of_fanC
+/-- info: 'LeanMindMap.ucNat_of_ucBool' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ucNat_of_ucBool
+/-- info: 'LeanMindMap.ucBool_of_ucNat' does not depend on any axioms -/
+#guard_msgs in #print axioms ucBool_of_ucNat
+/-- info: 'LeanMindMap.ucBool_iff_ucNat' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ucBool_iff_ucNat
+/-- info: 'LeanMindMap.lastFail_existsUnique' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms lastFail_existsUnique
+/-- info: 'LeanMindMap.fanC_of_ucBool_of_uniqueChoice' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanC_of_ucBool_of_uniqueChoice
+/-- info: 'LeanMindMap.fanC_iff_ucBool_of_uniqueChoice' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms fanC_iff_ucBool_of_uniqueChoice

@@ -48,6 +48,14 @@ FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
 (`separations/cf69c683fdb8a6ef.json`), and "MP does not imply BI_D", which follows from it by R2
 and carries the same condition. That leaves 31 pairs.
 
+The relations between FAN_C and `UCBool` (in `LeanMindMap/Fan.lean`, added after the counts
+above) have one gap with a known shape: `UCBool → FAN_C`. It is proved given unique choice from
+Cantor space to ℕ (`UniqueChoiceCN`, in `fanC_of_ucBool_of_uniqueChoice`), which is a different
+condition from the unique choice for Bool-valued sets of words that the separations above carry. A proof over the
+tool's base (`propext`, `Quot.sound`) without that hypothesis, or a result showing that over
+Lean's type theory it cannot be dropped, would settle whether `UCBool` has the exact principle
+FAN_C.
+
 ## Choice
 
 DC → ACC is proved. No entry yet for ACC and DC (does countable choice give dependent choice?),
