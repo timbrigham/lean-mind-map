@@ -1,4 +1,4 @@
-import LeanMindMap.Principles
+import LeanMindMap.Words
 
 /-!
 # Known implications between the principles
@@ -29,6 +29,17 @@ theorem wlpo_of_wlem (h : WLEM) : WLPO := fun a =>
     · rfl
     · exact absurd (fun hall => by rw [hall n] at hr; cases hr) hnn
 
+/-- An even number is not odd, by structural recursion. Not by `omega`: on Lean v4.37
+`WellFounded.fix` is defined through `Classical.choice`, and `omega`'s proofs reach it (through
+`Nat.gcd.induction`), so an `omega` proof there carries `Classical.choice`. -/
+theorem two_mul_ne_two_mul_add_one : ∀ m n : Nat, 2 * m ≠ 2 * n + 1
+  | 0, n, h => Nat.succ_ne_zero (2 * n) (by rw [Nat.mul_zero] at h; exact h.symm)
+  | m + 1, 0, h => by
+    rw [Nat.mul_succ, Nat.mul_zero] at h; exact Nat.succ_ne_zero _ (Nat.succ.inj h)
+  | m + 1, n + 1, h => by
+    rw [Nat.mul_succ, Nat.mul_succ] at h
+    exact two_mul_ne_two_mul_add_one m n (Nat.succ.inj (Nat.succ.inj h))
+
 theorem llpo_of_wlpo (h : WLPO) : LLPO := by
   intro a hone
   rcases h (fun n => a (2 * n)) with he | hne
@@ -40,7 +51,7 @@ theorem llpo_of_wlpo (h : WLPO) : LLPO := by
       show a (2 * m) = false
       cases hev : a (2 * m)
       · rfl
-      · exact absurd (hone _ _ hev hodd) (by omega)
+      · exact absurd (hone _ _ hev hodd) (two_mul_ne_two_mul_add_one m n)
 
 theorem llpo_of_lpo (h : LPO) : LLPO := llpo_of_wlpo (wlpo_of_lpo h)
 
@@ -151,7 +162,7 @@ theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarIndu
         · exact absurd ⟨k, hq⟩ hno
     obtain ⟨s, hs0, hs⟩ := hDC A S hstep ⟨[], h0⟩
     -- the sequence read off the path: its `n`-th letter is the last letter of `s (n + 1)`
-    let α : Nat → Nat := fun n => (s (n + 1)).1.getD n 0
+    let α : Nat → Nat := fun n => nthD (s (n + 1)).1 n 0
     have key : ∀ n, (s n).1 = initSeg α n := by
       intro n
       induction n with
@@ -159,9 +170,11 @@ theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarIndu
       | succ n ih =>
         obtain ⟨k, hk⟩ := hs n
         have hα : α n = k := by
-          show (s (n + 1)).1.getD n 0 = k
+          show nthD (s (n + 1)).1 n 0 = k
           rw [hk, ih]
-          simp [List.getD_eq_getElem?_getD, hlen]
+          have := nthD_append_length (initSeg α n) k 0
+          rw [hlen] at this
+          exact this
         rw [hk, ih, hsucc, hα]
     obtain ⟨n, hn⟩ := hbar α
     exact (s n).2 (key n ▸ hBQ _ hn)

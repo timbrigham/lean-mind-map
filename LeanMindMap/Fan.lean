@@ -1,4 +1,4 @@
-import LeanMindMap.Principles
+import LeanMindMap.Words
 
 /-!
 # The fan family: uniform continuity on Cantor space, and FAN_c
@@ -82,13 +82,6 @@ def UCDecBarred : Prop :=
 
 /-! ## Initial segments -/
 
-theorem initSeg_length {β : Type} (a : Nat → β) (n : Nat) : (initSeg a n).length = n := by
-  simp [initSeg]
-
-theorem initSeg_succ {β : Type} (a : Nat → β) (n : Nat) :
-    initSeg a (n + 1) = initSeg a n ++ [a n] := by
-  simp [initSeg, List.range_succ]
-
 theorem initSeg_congr {β : Type} {a b : Nat → β} {n : Nat} (h : ∀ i, i < n → b i = a i) :
     initSeg b n = initSeg a n :=
   List.map_congr_left fun i hi => h i (List.mem_range.1 hi)
@@ -96,12 +89,9 @@ theorem initSeg_congr {β : Type} {a b : Nat → β} {n : Nat} (h : ∀ i, i < n
 theorem initSeg_agree {β : Type} {a b : Nat → β} {n : Nat} (h : initSeg b n = initSeg a n) :
     ∀ i, i < n → b i = a i := by
   intro i hi
-  have := congrArg (·[i]?) h
-  simpa [initSeg, List.getElem?_map, List.getElem?_range, hi] using this
-
-theorem initSeg_take {β : Type} (a : Nat → β) {m n : Nat} (h : m ≤ n) :
-    (initSeg a n).take m = initSeg a m := by
-  simp [initSeg, ← List.map_take, List.take_range, Nat.min_eq_left h]
+  have := congrArg (nthD · i (a i)) h
+  simp only [nthD_initSeg a _ n i hi, nthD_initSeg b _ n i hi] at this
+  exact this
 
 /-! ## The first stage at which a Boolean sequence is `true`
 
@@ -121,10 +111,10 @@ theorem hitStep_acc (p : Nat → Bool) {n : Nat} (hn : p n = true) :
       rw [Nat.add_zero] at hk; subst hk; rw [hn] at hpk; cases hpk
   | succ d ih =>
     intro k hk
-    exact Acc.intro k fun k' ⟨hk', _⟩ => ih k' (by omega)
+    exact Acc.intro k fun k' ⟨hk', _⟩ => ih k' (by subst hk'; rw [Nat.add_right_comm]; exact hk)
 
 /-- The search from `k`, given that it stops. -/
-def hitFrom (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) : Nat :=
+noncomputable def hitFrom (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) : Nat :=
   Acc.rec (motive := fun _ _ => Nat)
     (fun k _ ih => if hk : p k = true then k else ih (k + 1) ⟨rfl, by simpa using hk⟩) h
 
@@ -136,19 +126,19 @@ theorem hitFrom_spec (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) :
     by_cases hk : p k = true
     · have e : hitFrom p k (Acc.intro k hacc) = k := by simp [hitFrom, hk]
       rw [e]
-      exact ⟨Nat.le_refl k, hk, fun j hj hjk => absurd hjk (by omega)⟩
+      exact ⟨Nat.le_refl k, hk, fun j hj hjk => absurd hjk (Nat.not_lt.2 hj)⟩
     · have hk' : p k = false := by simpa using hk
       have e : hitFrom p k (Acc.intro k hacc) = hitFrom p (k + 1) (hacc (k + 1) ⟨rfl, hk'⟩) := by
         simp [hitFrom, hk]
       rw [e]
       obtain ⟨h1, h2, h3⟩ := ih (k + 1) ⟨rfl, hk'⟩
-      refine ⟨by omega, h2, fun j hj hjr => ?_⟩
+      refine ⟨Nat.le_of_succ_le h1, h2, fun j hj hjr => ?_⟩
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · exact hk'
       · exact h3 j hlt hjr
 
 /-- The first `n` with `p n = true`. -/
-def firstHit (p : Nat → Bool) (h : ∃ n, p n = true) : Nat :=
+noncomputable def firstHit (p : Nat → Bool) (h : ∃ n, p n = true) : Nat :=
   hitFrom p 0 (let ⟨n, hn⟩ := h; hitStep_acc p hn n 0 (Nat.zero_add n))
 
 theorem firstHit_spec (p : Nat → Bool) (h : ∃ n, p n = true) : p (firstHit p h) = true :=
@@ -182,8 +172,8 @@ theorem fanD_of_fanC (h : FanC) : FanD := by
     intro a
     obtain ⟨n, hn⟩ := hB a
     refine ⟨n, fun w => List.any_eq_true.2 ⟨n, List.mem_range.2 ?_, ?_⟩⟩
-    · simp [initSeg_length]; omega
-    · rw [List.take_append_of_le_length (by rw [initSeg_length]; exact Nat.le_refl n),
+    · rw [List.length_append, initSeg_length]; exact Nat.lt_succ_of_le (Nat.le_add_right n _)
+    · rw [take_append_left _ _ _ (by rw [initSeg_length]; exact Nat.le_refl n),
         initSeg_take a (Nat.le_refl n)]
       exact hn
   obtain ⟨N, hN⟩ := h C hbar
@@ -192,7 +182,7 @@ theorem fanD_of_fanC (h : FanC) : FanD := by
   have hc := hw []
   rw [List.append_nil] at hc
   obtain ⟨m, hm, hBm⟩ := List.any_eq_true.1 hc
-  have hmn : m ≤ n := by rw [List.mem_range, initSeg_length] at hm; omega
+  have hmn : m ≤ n := by rw [List.mem_range, initSeg_length] at hm; exact Nat.le_of_lt_succ hm
   rw [initSeg_take a hmn] at hBm
   exact ⟨m, Nat.le_trans hmn hn, hBm⟩
 
@@ -209,7 +199,7 @@ theorem ucDecBarred_of_fanD (hF : FanD) : UCDecBarred := by
 def barStages (B : List Bool → Bool) (a : Nat → Bool) : Nat → Bool := fun n => B (initSeg a n)
 
 /-- The test reading `a`'s bit at the first stage where `a` meets the bar `B`. -/
-def pastBar (B : List Bool → Bool) (hB : ∀ a : Nat → Bool, ∃ n, B (initSeg a n) = true)
+noncomputable def pastBar (B : List Bool → Bool) (hB : ∀ a : Nat → Bool, ∃ n, B (initSeg a n) = true)
     (a : Nat → Bool) : Bool :=
   a (firstHit (barStages B a) (hB a))
 
@@ -294,18 +284,17 @@ The c-bar of a pointwise continuous test `f` is induced by the decidable set of 
 continues it with `false`. A uniform bound for that c-bar is a modulus for `f`. -/
 
 /-- A word read as a sequence: the word, then `false` forever. -/
-def padWord (x : List Bool) : Nat → Bool := fun i => x.getD i false
+def padWord (x : List Bool) : Nat → Bool := fun i => nthD x i false
 
 theorem padWord_initSeg (β : Nat → Bool) {m i : Nat} (h : i < m) :
-    padWord (initSeg β m) i = β i := by
-  simp [padWord, initSeg, List.getD_eq_getElem?_getD, h]
+    padWord (initSeg β m) i = β i :=
+  nthD_initSeg β false m i h
 
 theorem padWord_append_initSeg (β : Nat → Bool) (m : Nat) (w : List Bool) {i : Nat} (h : i < m) :
     padWord (initSeg β m ++ w) i = β i := by
-  have hl : i < (initSeg β m).length := by rw [initSeg_length]; exact h
-  simp only [padWord, List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
-  have := padWord_initSeg β h
-  simpa [padWord, List.getD_eq_getElem?_getD] using this
+  show nthD (initSeg β m ++ w) i false = β i
+  rw [nthD_append_left _ _ _ _ (by rw [initSeg_length]; exact h)]
+  exact nthD_initSeg β false m i h
 
 /-- The decidable set inducing the c-bar of `f`: words on which `f` is unchanged by dropping the
 last letter. -/
@@ -335,10 +324,10 @@ theorem eq_of_mem_stableWords_cbar (f : (Nat → Bool) → Bool) (hf : CantorPoi
       have h1 := hm w
       rw [← hw] at h1
       simp only [stableWords, decide_eq_true_eq] at h1
-      rw [show m + (k + 1) = (m + k) + 1 by omega] at h1 ⊢
+      rw [← Nat.add_assoc m k 1] at h1 ⊢
       rw [h1, dropLast_initSeg_succ]; exact ih
   obtain ⟨n, hn⟩ := hf β
-  have := hn (padWord (initSeg β (m + n))) fun i hi => padWord_initSeg β (by omega)
+  have := hn (padWord (initSeg β (m + n))) fun i hi => padWord_initSeg β (Nat.lt_of_lt_of_le hi (Nat.le_add_left n m))
   rw [← this]; exact step n
 
 /-- **FAN_c implies UC for Boolean tests.** Proof contributed by an AI-assisted adversarial review
@@ -352,7 +341,7 @@ theorem ucBool_of_fanC (h : FanC) : UCBool := by
     refine ⟨n + 1, fun w => ?_⟩
     simp only [stableWords, decide_eq_true_eq]
     have e1 := hn (padWord (initSeg a (n + 1) ++ w)) fun i hi =>
-      padWord_append_initSeg a (n + 1) w (by omega)
+      padWord_append_initSeg a (n + 1) w (Nat.lt_succ_of_lt hi)
     have hdl : (initSeg a (n + 1) ++ w).dropLast = initSeg a n ++ (a n :: w).dropLast := by
       rw [initSeg_succ, List.append_assoc]
       cases w with

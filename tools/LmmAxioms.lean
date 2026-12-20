@@ -18,6 +18,13 @@ unsafe definition is skipped by the replay, so it is never accepted as an arrow'
 
 open Lean
 
+set_option linter.deprecated false in
+/-- Replay `consts` through the kernel on top of `base`. `Lean.Environment.replay` exists from
+v4.28 to v4.36 at least; from v4.34 it is deprecated in favour of `Kernel.Environment.replay`,
+which older toolchains lack. -/
+def replayOn (base : Environment) (consts : Std.HashMap Name ConstantInfo) : IO Unit :=
+  discard <| Lean.Environment.replay consts base
+
 def main (args : List String) : IO UInt32 := do
   let [modName, thm, nonce] := args
     | IO.eprintln "usage: lmm_axioms <module> <theorem> <nonce>"; return 1
@@ -28,10 +35,10 @@ def main (args : List String) : IO UInt32 := do
   let md := env.header.moduleData[idx.toNat]!
   let base ← importModules md.imports {} (trustLevel := 0)
   let consts : Std.HashMap Name ConstantInfo := md.constants.foldl (fun m c => m.insert c.name c) {}
-  try discard <| base.toKernelEnv.replay consts
+  try replayOn base consts
   catch e =>
     IO.eprintln s!"the kernel rejected a constant of {modName}: {e}"
-    return 1
+    return (1 : UInt32)
   let n := thm.toName
   unless env.contains n do
     IO.eprintln s!"no constant named {n}"

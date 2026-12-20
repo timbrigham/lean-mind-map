@@ -335,9 +335,12 @@ PINNED_LAKEFILE = {
                  {"name": "mindmap-cache", "srcDir": "tools", "root": "LmmCacheGen"}],
     "input_dir": [
         {"name": "separations", "path": "separations", "text": True},
-        {"name": "core_files", "path": "LeanMindMap", "text": True},
-        {"name": "test_files", "path": "LeanMindMapTest", "text": True},
-        {"name": "tool_files", "path": "tools", "text": True},
+        {"name": "core_files", "path": "LeanMindMap", "text": True,
+         "filter": {"extension": ["lean"]}},
+        {"name": "test_files", "path": "LeanMindMapTest", "text": True,
+         "filter": {"extension": ["lean"]}},
+        {"name": "tool_files", "path": "tools", "text": True,
+         "filter": {"extension": ["lean"]}},
     ],
 }
 

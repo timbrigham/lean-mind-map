@@ -129,9 +129,7 @@ report, throw with the file named. A missing directory is reported as not loaded
 
 /-- Run `x` with `mindmap.separationsDir` set to `dir`. -/
 def withSepDir {α : Type} (dir : String) (x : MetaM α) : MetaM α :=
-  withTheReader Core.Context (fun c =>
-    { c with toCold := { c.toCold with
-      options := mindmap.separationsDir.set c.toCold.options dir } }) x
+  withOptions (mindmap.separationsDir.set · dir) x
 
 /-- Throw unless `x` throws an error whose message contains `needle`. -/
 def expectThrows (what needle : String) (x : MetaM Unit) : MetaM Unit := do

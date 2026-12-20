@@ -175,7 +175,7 @@ def withBudget {α : Type} (counter : IO.Ref Nat) (x : MetaM α) : MetaM (Option
   tryCatchRuntimeEx
     (withCurrHeartbeats <|
       withTheReader Core.Context
-        (fun c => { c with toCold := { c.toCold with maxHeartbeats := hb * 1000 } })
+        (fun c => { c with maxHeartbeats := hb * 1000 })
         (some <$> x))
     (fun ex => do
       if ex.isRuntime && !ex.isInterrupt then
@@ -247,7 +247,7 @@ counted and reported when exhausted. Under the global limit, the sum over a larg
 aborted the command (regression_slice_commandHeartbeats). -/
 def withPerStepBudgets {α : Type} (x : MetaM α) : MetaM α :=
   withTheReader Core.Context
-    (fun c => { c with toCold := { c.toCold with maxHeartbeats := 0 } }) x
+    (fun c => { c with maxHeartbeats := 0 }) x
 
 /-- One instantiation of the leading type binders of a statement. -/
 structure Inst where
@@ -433,7 +433,7 @@ def cacheKeyOptions : List Name :=
 (`Lake.computeBinFileHash`: `mixHash 1723 (hash bytes)`, as 16 lowercase hex digits). -/
 def lakeFileHash (f : System.FilePath) : IO String := do
   let v : UInt64 := mixHash 1723 (hash (← IO.FS.readBinFile f))
-  let hex := String.ofList (Nat.toDigits 16 v.toNat)
+  let hex := (Nat.toDigits 16 v.toNat).foldl String.push ""
   return "".pushn '0' (16 - hex.length) ++ hex
 
 /-- The stamp of one compiled part of a module (`.olean`, `.olean.server`, `.olean.private`): its
@@ -448,8 +448,14 @@ def partStamp (f : System.FilePath) : IO (Option UInt64) := do
   let hf : System.FilePath := f.toString ++ ".hash"
   if let some hmd ← (some <$> hf.metadata) <|> pure none then
     if hmd.modified ≥ md.modified then
-      return some (hash (← IO.FS.readFile hf).trimAscii.toString)
+      return some (hash ((← IO.FS.readFile hf).foldl (fun s c => if c.isWhitespace then s else s.push c) ""))
   return some (hash (← lakeFileHash f))
+
+-- `Options.find`: on v4.24 `Options` is a `KVMap` with `find` and no `find?`; from v4.28 it is a
+-- structure with `find?`, and `find` is kept but deprecated.
+set_option linter.deprecated false in
+/-- The value set for option `o` in `opts`, if any. -/
+def optionValue (opts : Options) (o : Name) : Option DataValue := opts.find o
 
 /-- What a module's mined edges depend on, in the environment where they are mined or read:
 - every imported module other than the cache's own, by ALL its compiled parts (`.olean`,
@@ -511,7 +517,9 @@ def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   -- order-independent sums over the instance and reducibility tables
   let inst := Meta.instanceExtension.getState env
   let mut instH : UInt64 := 0
-  for (n, e) in inst.instanceNames do instH := instH + mixHash (hash n) (hash e.priority)
+  -- `toList`: `instanceNames` is a `PHashMap` up to v4.36 and a `DeclKeyedMap` from v4.37,
+  -- which has no `ForIn` instance; both have `toList`
+  for (n, e) in inst.instanceNames.toList do instH := instH + mixHash (hash n) (hash e.priority)
   let mut erasedH : UInt64 := 0
   for n in inst.erased do erasedH := erasedH + hash n
   let defaults := Meta.defaultInstanceExtension.getState env
@@ -528,7 +536,7 @@ def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   h := mixHash h (mixHash instH (mixHash erasedH (mixHash defH redH)))
   for T in types do h := mixHash h (hash T)
   for o in cacheKeyOptions do
-    let v : Option DataValue := opts.find? o
+    let v : Option DataValue := optionValue opts o
     let dflt : Option DataValue ← (do return some (← getOptionDefaultValue o)) <|> pure none
     let eff : Option DataValue := if v == dflt then none else v
     h := mixHash h (hash (toString eff))

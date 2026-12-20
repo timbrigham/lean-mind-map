@@ -21,7 +21,8 @@ needs = ["separations"]
 
 # The guards import both roots, so they sit in a library of their own. Lake hashes the imports it
 # can see, not the files that are not imported, so the three source folders are part of this
-# library's trace: a new file anywhere in them makes the coverage check run again.
+# library's trace: a new `.lean` file in them makes the coverage check run again (on
+# v4.24, only at a folder's top level: see the filter below).
 [[lean_lib]]
 name = "LeanMindMapGuards"
 needs = ["core_files", "test_files", "tool_files"]
@@ -31,20 +32,27 @@ name = "separations"
 path = "separations"
 text = true
 
+# `filter`: only `.lean` files, which is all the coverage check reads. The Lake of v4.24 lists an
+# input directory without recursing and hashes every entry, so a subfolder failed the build there
+# ("permission denied" on Windows); the filter leaves subfolders out. On that Lake the `.lean` files
+# inside subfolders are therefore not part of the trace. The Lake of v4.28 and later walks the tree.
 [[input_dir]]
 name = "core_files"
 path = "LeanMindMap"
 text = true
+filter = {extension = ["lean"]}
 
 [[input_dir]]
 name = "test_files"
 path = "LeanMindMapTest"
 text = true
+filter = {extension = ["lean"]}
 
 [[input_dir]]
 name = "tool_files"
 path = "tools"
 text = true
+filter = {extension = ["lean"]}
 
 # Writes a project's edge-cache library (see LeanMindMap/CacheGen.lean): run it in the project.
 [[lean_exe]]

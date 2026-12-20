@@ -49,13 +49,21 @@ def standalone : List String :=
    "tools/LmmAxioms.lean", "tools/LmmCacheGen.lean"]
 
 /-- The unsafe or partial constants of the guarded modules that are allowed, by name. They are the
-compiler's `_unsafe_rec` companions of `partial def`s: the kernel replay skips them, and no safe
+compiler's `_unsafe_rec` companions of `partial def`s and of recursive definitions it compiles
+(`nthD`, structural, is one on each toolchain CI builds): the kernel replay skips them, and no safe
 declaration can refer to them in the kernel. `implemented_by` can still route compiled code to
 them, which only the text scan of ci/check_repo.py sees, and the list fixes names, not bodies. -/
 def allowedUnsafe : List Name :=
   [`LeanMindMap.checkSchema._unsafe_rec, `LeanMindMap.closedTypesIn.go._unsafe_rec,
    `LeanMindMap.footprintGo._unsafe_rec, `LeanMindMap.jsonSortedText._unsafe_rec,
-   `LeanMindMap.leadingInstances.go._unsafe_rec, `LeanMindMap.pathBack._unsafe_rec]
+   `LeanMindMap.leadingInstances.go._unsafe_rec, `LeanMindMap.nthD._unsafe_rec,
+   `LeanMindMap.pathBack._unsafe_rec]
+
+/-- Unsafe constants the compiler generates on some toolchains only, allowed but not required
+(so their absence is not a stale entry): from v4.36, `ctorIdx._impl` for each enumeration's
+constructor index. -/
+def allowedUnsafeOptional : List Name :=
+  [`LeanMindMap.EdgeKind.ctorIdx._impl]
 
 /-- The only axioms a guarded constant may depend on. -/
 def trusted : List Name := [``propext, ``Classical.choice, ``Quot.sound]
@@ -146,17 +154,20 @@ def unsafeProblems (env : Environment) (inScope : Name → Bool) (allowed : List
     if let some ci := env.find? n then
       if ci.isUnsafe || ci.isPartial then
         found := found.push n
-        unless allowed.contains n do
+        unless allowed.contains n || allowedUnsafeOptional.contains n do
           out := out.push s!"{n} is unsafe or partial, which the kernel replay skips, and is not in the allow-list"
   for a in allowed do
     unless found.contains a do out := out.push s!"{a} is in the allow-list but is not an unsafe or partial constant there"
   return out
 
+-- `Lean.Environment.replay`: present from v4.28 to v4.36 at least, deprecated from v4.34 in favour
+-- of `Kernel.Environment.replay`, which older toolchains lack.
+set_option linter.deprecated false in
 /-- Send the safe, non-partial constants of `consts` through the kernel again, on top of `base`.
 Throws if the kernel rejects one. Returns how many were sent. -/
 def kernelReplay (base : Environment) (consts : Array ConstantInfo) : IO Nat := do
   let m : Std.HashMap Name ConstantInfo := consts.foldl (fun m c => m.insert c.name c) {}
-  discard <| base.toKernelEnv.replay m
+  discard <| Lean.Environment.replay m base
   return (consts.filter fun c => !c.isUnsafe && !c.isPartial).size
 
 /-- Replay the constants of every loaded module that is not the toolchain's, in one pass, on top of a
