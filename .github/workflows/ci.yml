@@ -90,11 +90,8 @@ jobs:
   versions:
     # The same commit under other Lean toolchains, so the tool can run inside a project pinned to
     # one of them. `lake +<toolchain>` overrides lean-toolchain for that build only. On every
-    # toolchain: the library and both executables (what a user's project builds). From v4.32:
-    # also the whole test suite. On older toolchains two exact axiom locks in
-    # LeanMindMapTest/Arrows.lean print [propext] where [propext, Quot.sound] is locked, and on
-    # v4.24 the guard target's `core_files` and `test_files` input steps fail ("is a directory").
-    # The pinned toolchain is built by the core job.
+    # toolchain: the library and both executables (what a user's project builds), then the whole
+    # test suite. The pinned toolchain is built by the core job.
     needs: [hygiene]
     runs-on: ubuntu-latest
     strategy:
@@ -102,14 +99,16 @@ jobs:
       matrix:
         include:
           - toolchain: v4.24.0
-            full: false
+            full: true
           - toolchain: v4.28.0
-            full: false
+            full: true
           - toolchain: v4.32.2
             full: true
           - toolchain: v4.34.1
             full: true
           - toolchain: v4.36.0
+            full: true
+          - toolchain: v4.37.0
             full: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

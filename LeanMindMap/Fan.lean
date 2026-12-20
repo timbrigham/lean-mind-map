@@ -1,4 +1,4 @@
-import LeanMindMap.Principles
+import LeanMindMap.Words
 
 /-!
 # The fan family: uniform continuity on Cantor space, and FAN_c
@@ -82,13 +82,6 @@ def UCDecBarred : Prop :=
 
 /-! ## Initial segments -/
 
-theorem initSeg_length {β : Type} (a : Nat → β) (n : Nat) : (initSeg a n).length = n := by
-  simp [initSeg]
-
-theorem initSeg_succ {β : Type} (a : Nat → β) (n : Nat) :
-    initSeg a (n + 1) = initSeg a n ++ [a n] := by
-  simp [initSeg, List.range_succ]
-
 theorem initSeg_congr {β : Type} {a b : Nat → β} {n : Nat} (h : ∀ i, i < n → b i = a i) :
     initSeg b n = initSeg a n :=
   List.map_congr_left fun i hi => h i (List.mem_range.1 hi)
@@ -96,12 +89,9 @@ theorem initSeg_congr {β : Type} {a b : Nat → β} {n : Nat} (h : ∀ i, i < n
 theorem initSeg_agree {β : Type} {a b : Nat → β} {n : Nat} (h : initSeg b n = initSeg a n) :
     ∀ i, i < n → b i = a i := by
   intro i hi
-  have := congrArg (·[i]?) h
-  simpa [initSeg, List.getElem?_map, List.getElem?_range, hi] using this
-
-theorem initSeg_take {β : Type} (a : Nat → β) {m n : Nat} (h : m ≤ n) :
-    (initSeg a n).take m = initSeg a m := by
-  simp [initSeg, ← List.map_take, List.take_range, Nat.min_eq_left h]
+  have := congrArg (nthD · i (a i)) h
+  simp only [nthD_initSeg a _ n i hi, nthD_initSeg b _ n i hi] at this
+  exact this
 
 /-! ## The first stage at which a Boolean sequence is `true`
 
@@ -183,7 +173,7 @@ theorem fanD_of_fanC (h : FanC) : FanD := by
     obtain ⟨n, hn⟩ := hB a
     refine ⟨n, fun w => List.any_eq_true.2 ⟨n, List.mem_range.2 ?_, ?_⟩⟩
     · rw [List.length_append, initSeg_length]; exact Nat.lt_succ_of_le (Nat.le_add_right n _)
-    · rw [List.take_append_of_le_length (by rw [initSeg_length]; exact Nat.le_refl n),
+    · rw [take_append_left _ _ _ (by rw [initSeg_length]; exact Nat.le_refl n),
         initSeg_take a (Nat.le_refl n)]
       exact hn
   obtain ⟨N, hN⟩ := h C hbar
@@ -294,18 +284,17 @@ The c-bar of a pointwise continuous test `f` is induced by the decidable set of 
 continues it with `false`. A uniform bound for that c-bar is a modulus for `f`. -/
 
 /-- A word read as a sequence: the word, then `false` forever. -/
-def padWord (x : List Bool) : Nat → Bool := fun i => x.getD i false
+def padWord (x : List Bool) : Nat → Bool := fun i => nthD x i false
 
 theorem padWord_initSeg (β : Nat → Bool) {m i : Nat} (h : i < m) :
-    padWord (initSeg β m) i = β i := by
-  simp [padWord, initSeg, List.getD_eq_getElem?_getD, h]
+    padWord (initSeg β m) i = β i :=
+  nthD_initSeg β false m i h
 
 theorem padWord_append_initSeg (β : Nat → Bool) (m : Nat) (w : List Bool) {i : Nat} (h : i < m) :
     padWord (initSeg β m ++ w) i = β i := by
-  have hl : i < (initSeg β m).length := by rw [initSeg_length]; exact h
-  simp only [padWord, List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
-  have := padWord_initSeg β h
-  simpa [padWord, List.getD_eq_getElem?_getD] using this
+  show nthD (initSeg β m ++ w) i false = β i
+  rw [nthD_append_left _ _ _ _ (by rw [initSeg_length]; exact h)]
+  exact nthD_initSeg β false m i h
 
 /-- The decidable set inducing the c-bar of `f`: words on which `f` is unchanged by dropping the
 last letter. -/

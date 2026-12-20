@@ -1,4 +1,4 @@
-import LeanMindMap.Principles
+import LeanMindMap.Words
 
 /-!
 # Known implications between the principles
@@ -162,7 +162,7 @@ theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarIndu
         · exact absurd ⟨k, hq⟩ hno
     obtain ⟨s, hs0, hs⟩ := hDC A S hstep ⟨[], h0⟩
     -- the sequence read off the path: its `n`-th letter is the last letter of `s (n + 1)`
-    let α : Nat → Nat := fun n => (s (n + 1)).1.getD n 0
+    let α : Nat → Nat := fun n => nthD (s (n + 1)).1 n 0
     have key : ∀ n, (s n).1 = initSeg α n := by
       intro n
       induction n with
@@ -170,9 +170,11 @@ theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarIndu
       | succ n ih =>
         obtain ⟨k, hk⟩ := hs n
         have hα : α n = k := by
-          show (s (n + 1)).1.getD n 0 = k
+          show nthD (s (n + 1)).1 n 0 = k
           rw [hk, ih]
-          simp [List.getD_eq_getElem?_getD, hlen]
+          have := nthD_append_length (initSeg α n) k 0
+          rw [hlen] at this
+          exact this
         rw [hk, ih, hsucc, hα]
     obtain ⟨n, hn⟩ := hbar α
     exact (s n).2 (key n ▸ hBQ _ hn)

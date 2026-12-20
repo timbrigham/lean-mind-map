@@ -49,13 +49,15 @@ def standalone : List String :=
    "tools/LmmAxioms.lean", "tools/LmmCacheGen.lean"]
 
 /-- The unsafe or partial constants of the guarded modules that are allowed, by name. They are the
-compiler's `_unsafe_rec` companions of `partial def`s: the kernel replay skips them, and no safe
+compiler's `_unsafe_rec` companions of `partial def`s and of recursive definitions it compiles
+(`nthD`, structural, is one on each toolchain CI builds): the kernel replay skips them, and no safe
 declaration can refer to them in the kernel. `implemented_by` can still route compiled code to
 them, which only the text scan of ci/check_repo.py sees, and the list fixes names, not bodies. -/
 def allowedUnsafe : List Name :=
   [`LeanMindMap.checkSchema._unsafe_rec, `LeanMindMap.closedTypesIn.go._unsafe_rec,
    `LeanMindMap.footprintGo._unsafe_rec, `LeanMindMap.jsonSortedText._unsafe_rec,
-   `LeanMindMap.leadingInstances.go._unsafe_rec, `LeanMindMap.pathBack._unsafe_rec]
+   `LeanMindMap.leadingInstances.go._unsafe_rec, `LeanMindMap.nthD._unsafe_rec,
+   `LeanMindMap.pathBack._unsafe_rec]
 
 /-- Unsafe constants the compiler generates on some toolchains only, allowed but not required
 (so their absence is not a stale entry): from v4.36, `ctorIdx._impl` for each enumeration's

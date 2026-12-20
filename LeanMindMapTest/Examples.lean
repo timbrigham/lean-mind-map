@@ -17,13 +17,13 @@ open Lean LeanMindMap.Examples.CReal
 
 namespace LeanMindMapTest
 
-/-- info: 'LeanMindMap.Examples.CReal.lpo_iff_trichotomy' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.Examples.CReal.lpo_iff_trichotomy' depends on axioms: [propext] -/
 #guard_msgs in #print axioms lpo_iff_trichotomy
-/-- info: 'LeanMindMap.Examples.CReal.wlpo_iff_equal_or_not' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.Examples.CReal.wlpo_iff_equal_or_not' depends on axioms: [propext] -/
 #guard_msgs in #print axioms wlpo_iff_equal_or_not
-/-- info: 'LeanMindMap.Examples.CReal.llpo_iff_le_or_ge' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.Examples.CReal.llpo_iff_le_or_ge' depends on axioms: [propext] -/
 #guard_msgs in #print axioms llpo_iff_le_or_ge
-/-- info: 'LeanMindMap.Examples.CReal.mp_iff_apart_of_not_equal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.Examples.CReal.mp_iff_apart_of_not_equal' depends on axioms: [propext] -/
 #guard_msgs in #print axioms mp_iff_apart_of_not_equal
 
 def examples : Array Name := #[`LeanMindMap.Examples]

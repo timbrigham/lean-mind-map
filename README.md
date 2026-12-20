@@ -170,8 +170,14 @@ on others, so the tool can be added to a project pinned to one of them:
 
 | Lean | library and both executables | whole build and tests |
 |---|---|---|
-| v4.24.0, v4.28.0 | yes | no: two exact axiom locks in `LeanMindMapTest/Arrows.lean` print `[propext]` there where `[propext, Quot.sound]` is locked, and on v4.24 the guard target's `core_files` and `test_files` input steps fail with "is a directory" |
-| v4.32.2, v4.34.1, v4.35.0 (pinned), v4.36.0 | yes | yes |
+| v4.24.0, v4.28.0, v4.32.2, v4.34.1, v4.35.0 (pinned), v4.36.0, v4.37.0 | yes | yes |
+
+On v4.37, `WellFounded.fix` is defined through `Classical.choice`, so every core proof that reaches
+`WellFounded.fix` carries it: `omega`, list indexing (`l[i]?`, `List.getD`), `List.take_append`
+and others. The tool's own arrows and the `CReal` example therefore avoid them (`LeanMindMap/Words.lean`
+holds the list facts, proved without core's list indexing), and their footprints are the same on every
+toolchain above. A project on v4.37 whose proofs use them gets those edges refused as outside the
+base axioms, so its floors can come out lower than on v4.36.
 
 CI builds each of these on every change: the pinned one in the core job, the others in the versions job.
 When a project on another toolchain adds LeanMindMap as a dependency, run `lake update` with
