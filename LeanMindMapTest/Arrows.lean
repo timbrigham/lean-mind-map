@@ -13,9 +13,9 @@ open LeanMindMap
 #guard_msgs in #print axioms wlpo_of_lpo
 /-- info: 'LeanMindMap.wlpo_of_wlem' does not depend on any axioms -/
 #guard_msgs in #print axioms wlpo_of_wlem
-/-- info: 'LeanMindMap.llpo_of_wlpo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.llpo_of_wlpo' depends on axioms: [propext] -/
 #guard_msgs in #print axioms llpo_of_wlpo
-/-- info: 'LeanMindMap.llpo_of_lpo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'LeanMindMap.llpo_of_lpo' depends on axioms: [propext] -/
 #guard_msgs in #print axioms llpo_of_lpo
 /-- info: 'LeanMindMap.mp_of_lpo' does not depend on any axioms -/
 #guard_msgs in #print axioms mp_of_lpo

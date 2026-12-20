@@ -517,7 +517,9 @@ def cacheKey (types : Array Expr) : MetaM (Except String UInt64) := do
   -- order-independent sums over the instance and reducibility tables
   let inst := Meta.instanceExtension.getState env
   let mut instH : UInt64 := 0
-  for (n, e) in inst.instanceNames do instH := instH + mixHash (hash n) (hash e.priority)
+  -- `toList`: `instanceNames` is a `PHashMap` up to v4.36 and a `DeclKeyedMap` from v4.37,
+  -- which has no `ForIn` instance; both have `toList`
+  for (n, e) in inst.instanceNames.toList do instH := instH + mixHash (hash n) (hash e.priority)
   let mut erasedH : UInt64 := 0
   for n in inst.erased do erasedH := erasedH + hash n
   let defaults := Meta.defaultInstanceExtension.getState env

@@ -121,7 +121,7 @@ theorem hitStep_acc (p : Nat → Bool) {n : Nat} (hn : p n = true) :
       rw [Nat.add_zero] at hk; subst hk; rw [hn] at hpk; cases hpk
   | succ d ih =>
     intro k hk
-    exact Acc.intro k fun k' ⟨hk', _⟩ => ih k' (by omega)
+    exact Acc.intro k fun k' ⟨hk', _⟩ => ih k' (by subst hk'; rw [Nat.add_right_comm]; exact hk)
 
 /-- The search from `k`, given that it stops. -/
 noncomputable def hitFrom (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) : Nat :=
@@ -136,13 +136,13 @@ theorem hitFrom_spec (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) :
     by_cases hk : p k = true
     · have e : hitFrom p k (Acc.intro k hacc) = k := by simp [hitFrom, hk]
       rw [e]
-      exact ⟨Nat.le_refl k, hk, fun j hj hjk => absurd hjk (by omega)⟩
+      exact ⟨Nat.le_refl k, hk, fun j hj hjk => absurd hjk (Nat.not_lt.2 hj)⟩
     · have hk' : p k = false := by simpa using hk
       have e : hitFrom p k (Acc.intro k hacc) = hitFrom p (k + 1) (hacc (k + 1) ⟨rfl, hk'⟩) := by
         simp [hitFrom, hk]
       rw [e]
       obtain ⟨h1, h2, h3⟩ := ih (k + 1) ⟨rfl, hk'⟩
-      refine ⟨by omega, h2, fun j hj hjr => ?_⟩
+      refine ⟨Nat.le_of_succ_le h1, h2, fun j hj hjr => ?_⟩
       rcases Nat.eq_or_lt_of_le hj with rfl | hlt
       · exact hk'
       · exact h3 j hlt hjr
@@ -182,7 +182,7 @@ theorem fanD_of_fanC (h : FanC) : FanD := by
     intro a
     obtain ⟨n, hn⟩ := hB a
     refine ⟨n, fun w => List.any_eq_true.2 ⟨n, List.mem_range.2 ?_, ?_⟩⟩
-    · simp [initSeg_length]; omega
+    · rw [List.length_append, initSeg_length]; exact Nat.lt_succ_of_le (Nat.le_add_right n _)
     · rw [List.take_append_of_le_length (by rw [initSeg_length]; exact Nat.le_refl n),
         initSeg_take a (Nat.le_refl n)]
       exact hn
@@ -192,7 +192,7 @@ theorem fanD_of_fanC (h : FanC) : FanD := by
   have hc := hw []
   rw [List.append_nil] at hc
   obtain ⟨m, hm, hBm⟩ := List.any_eq_true.1 hc
-  have hmn : m ≤ n := by rw [List.mem_range, initSeg_length] at hm; omega
+  have hmn : m ≤ n := by rw [List.mem_range, initSeg_length] at hm; exact Nat.le_of_lt_succ hm
   rw [initSeg_take a hmn] at hBm
   exact ⟨m, Nat.le_trans hmn hn, hBm⟩
 
@@ -335,10 +335,10 @@ theorem eq_of_mem_stableWords_cbar (f : (Nat → Bool) → Bool) (hf : CantorPoi
       have h1 := hm w
       rw [← hw] at h1
       simp only [stableWords, decide_eq_true_eq] at h1
-      rw [show m + (k + 1) = (m + k) + 1 by omega] at h1 ⊢
+      rw [← Nat.add_assoc m k 1] at h1 ⊢
       rw [h1, dropLast_initSeg_succ]; exact ih
   obtain ⟨n, hn⟩ := hf β
-  have := hn (padWord (initSeg β (m + n))) fun i hi => padWord_initSeg β (by omega)
+  have := hn (padWord (initSeg β (m + n))) fun i hi => padWord_initSeg β (Nat.lt_of_lt_of_le hi (Nat.le_add_left n m))
   rw [← this]; exact step n
 
 /-- **FAN_c implies UC for Boolean tests.** Proof contributed by an AI-assisted adversarial review
@@ -352,7 +352,7 @@ theorem ucBool_of_fanC (h : FanC) : UCBool := by
     refine ⟨n + 1, fun w => ?_⟩
     simp only [stableWords, decide_eq_true_eq]
     have e1 := hn (padWord (initSeg a (n + 1) ++ w)) fun i hi =>
-      padWord_append_initSeg a (n + 1) w (by omega)
+      padWord_append_initSeg a (n + 1) w (Nat.lt_succ_of_lt hi)
     have hdl : (initSeg a (n + 1) ++ w).dropLast = initSeg a n ++ (a n :: w).dropLast := by
       rw [initSeg_succ, List.append_assoc]
       cases w with

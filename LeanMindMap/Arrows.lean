@@ -29,6 +29,17 @@ theorem wlpo_of_wlem (h : WLEM) : WLPO := fun a =>
     · rfl
     · exact absurd (fun hall => by rw [hall n] at hr; cases hr) hnn
 
+/-- An even number is not odd, by structural recursion. Not by `omega`: on Lean v4.37
+`WellFounded.fix` is defined through `Classical.choice`, and `omega`'s proofs reach it (through
+`Nat.gcd.induction`), so an `omega` proof there carries `Classical.choice`. -/
+theorem two_mul_ne_two_mul_add_one : ∀ m n : Nat, 2 * m ≠ 2 * n + 1
+  | 0, n, h => Nat.succ_ne_zero (2 * n) (by rw [Nat.mul_zero] at h; exact h.symm)
+  | m + 1, 0, h => by
+    rw [Nat.mul_succ, Nat.mul_zero] at h; exact Nat.succ_ne_zero _ (Nat.succ.inj h)
+  | m + 1, n + 1, h => by
+    rw [Nat.mul_succ, Nat.mul_succ] at h
+    exact two_mul_ne_two_mul_add_one m n (Nat.succ.inj (Nat.succ.inj h))
+
 theorem llpo_of_wlpo (h : WLPO) : LLPO := by
   intro a hone
   rcases h (fun n => a (2 * n)) with he | hne
@@ -40,7 +51,7 @@ theorem llpo_of_wlpo (h : WLPO) : LLPO := by
       show a (2 * m) = false
       cases hev : a (2 * m)
       · rfl
-      · exact absurd (hone _ _ hev hodd) (by omega)
+      · exact absurd (hone _ _ hev hodd) (two_mul_ne_two_mul_add_one m n)
 
 theorem llpo_of_lpo (h : LPO) : LLPO := llpo_of_wlpo (wlpo_of_lpo h)
 
