@@ -1,0 +1,33 @@
+{
+  "repository": "sigilante/lean-ski",
+  "commit": "8f8a64d4034dbefb422211f34430e6e7b42e97c3",
+  "public": true,
+  "scanned_on": "2026-12-19",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.31.0",
+  "license": "MIT",
+  "scope": "Ski/FanReverse.lean only (read through the GitHub API, not built)",
+  "outcome": "catalogued",
+  "found": [
+    {
+      "declaration": "FanReverse.fanDelta_iff",
+      "path": "Ski/FanReverse.lean",
+      "principle": "FAN_D",
+      "result": "catalogued",
+      "lean_mind_map": "priorart: sigilante/lean-ski FanReverse entry"
+    },
+    {
+      "declaration": "Fan.FanDelta",
+      "path": "Ski/Fan.lean",
+      "principle": "FAN_D",
+      "result": "not-proved"
+    }
+  ],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Only Ski/FanReverse.lean was read. Its fanDelta_iff relates Fan.FanDelta to a statement over lean-ski's own oracle combinator calculus, so that iff is catalogued as prior art for the first-hit bit flip. Fan.FanDelta itself (Ski/Fan.lean, imported by FanReverse.lean) is a plain decidable fan theorem over List Bool → Bool, the shape of LeanMindMap.FanD, and so a bridge candidate; it lies outside this scan's scope and is left for a scan of the whole repository.",
+  "submitted_by": "AI (Claude), disclosed"
+}
