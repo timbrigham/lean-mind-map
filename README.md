@@ -147,10 +147,11 @@ principle with `mindmap_principle "label" Its.Decl`.
 continuity of every Boolean test on Cantor space that is constant past a decidable bar
 (`UCDecBarred`, a Boolean form of Berger's MUC equivalence); and FAN_C implies uniform
 continuity of every pointwise continuous Boolean test (`UCBool`), which implies FAN_D. `UCBool`
-is listed as equivalent to FAN_C in the literature (Diener, Proposition 3.4.1); `UCBool → FAN_C`
-is not proved here, so the tool reports `UCBool` with floor FAN_D, upper bound FAN_C and no
-exact principle. The earlier proofs these follow or
-cite are in `priorart/`.
+is listed as equivalent to FAN_C in the literature (Diener, Proposition 3.4.1), and is equivalent
+to its ℕ-valued form `UCNat`. `UCBool → FAN_C` is proved only given unique choice from Cantor
+space to ℕ (`fanC_of_ucBool_of_uniqueChoice`, which the tool reports as a conditional answer), so
+the tool reports `UCBool` with floor FAN_D, upper bound FAN_C and no exact principle. The
+earlier proofs these follow or cite are in `priorart/`.
 
 ## Running it
 
@@ -228,7 +229,7 @@ about two hours after the previous run of that size. The cache was eight jobs of
 |---|---|
 | `LeanMindMap/Principles.lean` | the principles (the `principles/` of the design) |
 | `LeanMindMap/Arrows.lean` | proved implications between them (the `arrows/` of the design) |
-| `LeanMindMap/Fan.lean` | the fan family: FAN_C → FAN_D, FAN_D ↔ `UCDecBarred`, FAN_C → `UCBool` → FAN_D, all mined like the arrows |
+| `LeanMindMap/Fan.lean` | the fan family: FAN_C → FAN_D, FAN_D ↔ `UCDecBarred`, FAN_C → `UCBool` → FAN_D, `UCBool` ↔ `UCNat`, `UCBool` → FAN_C given unique choice, all mined like the arrows |
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |

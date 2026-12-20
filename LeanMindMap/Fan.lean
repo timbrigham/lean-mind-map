@@ -5,7 +5,7 @@ import LeanMindMap.Principles
 
 Statements about Boolean tests `f : (Nat → Bool) → Bool` on Cantor space, and their relations to
 the fan theorems `FanD` and `FanC`. No theorem here uses `Classical.choice`;
-`LeanMindMapTest/Arrows.lean` locks the footprints of the seven results below. The miner reads
+`LeanMindMapTest/Arrows.lean` locks the footprints of the thirteen results below. The miner reads
 this module like `LeanMindMap.Arrows`.
 
 Proved here:
@@ -34,17 +34,45 @@ Proved here:
   page 65, which lists the two as equivalent; the equivalence of the ℕ-valued item 6 with FAN_c is
   Berger's, CiE 2006, not read here). The proof was contributed by an AI-assisted adversarial
   review of this module.
+- `ucBool_iff_ucNat`: `UCBool` is equivalent to its ℕ-valued form `UCNat` (Diener, Proposition
+  3.4.1, items 6 and 7, page 65). `ucNat_of_ucBool` specialises to ℕ the even/odd coding of
+  Diener's proof that item 7 implies item 5 (page 66); `ucBool_of_ucNat` reads a Boolean test as
+  `0`/`1`.
+- `lastFail_existsUnique`: on a c-bar, every sequence has exactly one stage after its last word
+  outside the decidable set (`LastFail`).
+- `fanC_of_ucBool_of_uniqueChoice`, `fanC_iff_ucBool_of_uniqueChoice`: `UCBool` implies FAN_c
+  given unique choice from Cantor space to ℕ (`UniqueChoiceCN`), so under that hypothesis the two
+  are equivalent. The route is Diener's (Proposition 3.4.2, page 66), through `UCNat`.
+Everything in the last two sections of this file except `ucBool_of_ucNat` and `ucBool_iff_ucNat`
+(the definitions, the helper lemmas, `ucNat_of_ucBool`, the `LastFail` lemmas,
+`exists_bound_of_length`, `fanC_bound_of_ucNat_of_lastFail` and the two unique-choice theorems) is
+adapted from
+`ProbeFanC.lean` (2026-12-20), an unpublished scratch probe in the author's ZeroParadox project,
+written with an AI assistant (Claude), and restated here on `initSeg` and `padWord`; the probe is
+not in a public repository. `ucBool_of_ucNat` and `ucBool_iff_ucNat` are new here.
 
-Not proved here: `UCBool → FanC`. The one construction read here that goes from a c-bar to a
-function, in Diener's proof that boundedness of pointwise continuous `f : 2^ℕ → ℕ` implies FAN_c
-(Proposition 3.4.2, page 66), defines `f(α) = max {n | ᾱn ∉ C}`. Each stage `ᾱn ∉ C` is
-decidable, but where the stages stop is known only from a point of the c-bar, whose membership is
-not decidable (Diener's footnote 8 on the same page makes the corresponding point for `min`); no
-choice-free definition of such a function from a `Bool`-valued c-bar was found here. With `fanD_of_ucBool` and `ucBool_of_fanC`, the tool gives `UCBool` the floor `FAN_D` and the
-upper bound `FAN_C`, and claims no exact principle, `UCBool → FanC` not being proved. If that
-direction were proved, the separation of FAN_Δ from FAN_c (Lubarsky and Diener, over IZF,
-conditional on unique choice; `separations/`) would also give that FAN_D does not imply
-`UCBool`; without it, the tool derives no separation for `UCBool` from that entry.
+Proved given unique choice from Cantor space to ℕ; open without it: `UCBool → FanC`. Diener's
+proof that boundedness of pointwise continuous `f : 2^ℕ → ℕ` implies FAN_c (Proposition 3.4.2,
+page 66) defines `f(α) = max {n | ᾱn ∉ C}`. The same stage shifted by one (`LastFail`, which is
+`0` when there is no such `n`) exists and is unique on a c-bar (`lastFail_existsUnique`, with no
+choice), and every other step of the route is proved here with
+no choice. What is missing is the function itself: each stage `ᾱn ∉ C` is decidable, but where
+the stages stop is known only from a point of the c-bar, whose membership is not decidable
+(Diener's footnote 8 on the same page makes the corresponding point for `min`). Diener's proof
+takes `f` to be well defined because the bar is a c-bar and its defining set is decidable (page
+66; his `B` and `C`); in Lean without `Classical.choice`,
+a proof that the value exists and is unique does not by itself give a function, and no
+choice-free definition of such a function from a `Bool`-valued c-bar was found here.
+`UniqueChoiceCN` supplies it as a hypothesis. Whether `UCBool → FanC` is provable over the tool's
+base (`propext`, `Quot.sound`) without that hypothesis is not settled here. With `fanD_of_ucBool`
+and `ucBool_of_fanC`, the tool gives `UCBool` the floor `FAN_D` and the upper bound `FAN_C`, and
+claims no exact principle: `fanC_of_ucBool_of_uniqueChoice` and `fanC_iff_ucBool_of_uniqueChoice`
+take `UniqueChoiceCN` as a hypothesis, so they are reported only among the conditional answers,
+never as edges of the search. The `.mp` direction of the iff is listed there too, although
+`ucBool_of_fanC` proves it with no hypothesis. If `UCBool → FanC` were proved outright, the separation of
+FAN_Δ from FAN_c (Lubarsky and Diener, over IZF, conditional on unique choice; `separations/`)
+would also give that FAN_D does not imply `UCBool`; as it stands, the tool derives no separation
+for `UCBool` from that entry.
 
 The form of continuity is the pointwise one, on `Nat → Bool` with the product topology: a test is
 pointwise continuous if each sequence has a prefix length fixing the test's value near it, and
@@ -65,7 +93,8 @@ def CantorUniformlyContinuous (f : (Nat → Bool) → Bool) : Prop :=
 
 /-- **UC for Boolean tests**: every pointwise continuous Boolean test on Cantor space is
 uniformly continuous. Listed as equivalent to FAN_c by Diener (Proposition 3.4.1, item 7, page
-65); only `UCBool → FAN_Δ` is proved here (`fanD_of_ucBool`). -/
+65). Proved here: `FanC → UCBool` (`ucBool_of_fanC`), `UCBool → FanD` (`fanD_of_ucBool`), and
+`UCBool → FanC` given unique choice (`fanC_of_ucBool_of_uniqueChoice`). -/
 def UCBool : Prop :=
   ∀ f : (Nat → Bool) → Bool, CantorPointwiseContinuous f → CantorUniformlyContinuous f
 
@@ -369,5 +398,213 @@ theorem ucBool_of_fanC (h : FanC) : UCBool := by
   have ha := eq_of_mem_stableWords_cbar f hf a n hw
   have hb := eq_of_mem_stableWords_cbar f hf b n (by rw [hs]; exact hw)
   rw [ha, hb, hs]
+
+/-! ## UC for ℕ-valued tests
+
+This section and the next are adapted from the ZeroParadox probe named in the module note,
+except `ucBool_of_ucNat` and `ucBool_iff_ucNat`, which are new here. -/
+
+/-- An ℕ-valued test on Cantor space is **pointwise continuous**. -/
+def CantorPointwiseContinuousNat (f : (Nat → Bool) → Nat) : Prop :=
+  ∀ a : Nat → Bool, ∃ n, ∀ b : Nat → Bool, (∀ i, i < n → b i = a i) → f b = f a
+
+/-- An ℕ-valued test on Cantor space is **uniformly continuous**. -/
+def CantorUniformlyContinuousNat (f : (Nat → Bool) → Nat) : Prop :=
+  ∃ N, ∀ a b : Nat → Bool, (∀ i, i < N → a i = b i) → f a = f b
+
+/-- **UC for ℕ-valued tests**: every pointwise continuous `f : 2^ℕ → ℕ` is uniformly continuous.
+Diener, arXiv:1804.05495v3, Proposition 3.4.1, item 6, page 65. Equivalent to `UCBool`
+(`ucBool_iff_ucNat`). -/
+def UCNat : Prop :=
+  ∀ f : (Nat → Bool) → Nat, CantorPointwiseContinuousNat f → CantorUniformlyContinuousNat f
+
+/-- The even-indexed entries of a sequence. -/
+def cantorEvens (a : Nat → Bool) : Nat → Bool := fun i => a (2 * i)
+
+/-- The odd-indexed entries of a sequence. -/
+def cantorOdds (a : Nat → Bool) : Nat → Bool := fun i => a (2 * i + 1)
+
+/-- Two sequences interleaved: `a` at even indices, `b` at odd ones. -/
+def cantorInterleave (a b : Nat → Bool) : Nat → Bool := fun k => if k % 2 = 0 then a (k / 2) else b (k / 2)
+
+theorem cantorEvens_interleave (a b : Nat → Bool) : cantorEvens (cantorInterleave a b) = a := by
+  funext i
+  simp only [cantorEvens, cantorInterleave]
+  split
+  · congr 1; omega
+  · omega
+
+theorem cantorOdds_interleave (a b : Nat → Bool) : cantorOdds (cantorInterleave a b) = b := by
+  funext i
+  simp only [cantorOdds, cantorInterleave]
+  split
+  · omega
+  · congr 1; omega
+
+/-- **UC for Boolean tests gives UC for ℕ-valued tests**, by the even/odd coding of Diener's
+proof that Proposition 3.4.1, item 7, implies item 5 (page 66), specialised from `2^ℕ → ℕ^ℕ` to
+`2^ℕ → ℕ`: `f` is uniformly continuous if the Boolean test "`f` agrees on the even and the odd
+entries" is. -/
+theorem ucNat_of_ucBool (hU : UCBool) : UCNat := by
+  intro f hf
+  let g : (Nat → Bool) → Bool := fun a => decide (f (cantorEvens a) = f (cantorOdds a))
+  have hg : CantorPointwiseContinuous g := by
+    intro a
+    obtain ⟨n1, h1⟩ := hf (cantorEvens a)
+    obtain ⟨n2, h2⟩ := hf (cantorOdds a)
+    refine ⟨2 * (n1 + n2) + 2, fun v hv => ?_⟩
+    have e1 : f (cantorEvens v) = f (cantorEvens a) := h1 _ fun i hi => hv _ (by omega)
+    have e2 : f (cantorOdds v) = f (cantorOdds a) := h2 _ fun i hi => hv _ (by omega)
+    simp only [g, e1, e2]
+  obtain ⟨N, hN⟩ := hU g hg
+  refine ⟨N, fun a b hab => ?_⟩
+  have hagree : ∀ i, i < N → cantorInterleave a b i = cantorInterleave a a i := by
+    intro i hi
+    simp only [cantorInterleave]
+    split
+    · rfl
+    · exact (hab (i / 2) (by omega)).symm
+  have e := hN _ _ hagree
+  have hta : g (cantorInterleave a a) = true := by
+    simp only [g, cantorEvens_interleave, cantorOdds_interleave, decide_eq_true_eq]
+  rw [← e] at hta
+  simpa only [g, cantorEvens_interleave, cantorOdds_interleave, decide_eq_true_eq] using hta
+
+/-- **UC for ℕ-valued tests gives UC for Boolean tests**: read a Boolean test as `0`/`1`. -/
+theorem ucBool_of_ucNat (hU : UCNat) : UCBool := by
+  intro f hf
+  have hg : CantorPointwiseContinuousNat fun a => (f a).toNat := by
+    intro a
+    obtain ⟨n, hn⟩ := hf a
+    exact ⟨n, fun b hb => by show (f b).toNat = (f a).toNat; rw [hn b hb]⟩
+  obtain ⟨N, hN⟩ := hU _ hg
+  refine ⟨N, fun a b hab => ?_⟩
+  have e : (f a).toNat = (f b).toNat := hN a b hab
+  cases ha : f a <;> cases hb : f b <;> rw [ha, hb] at e <;> first | rfl | cases e
+
+/-- **UC for Boolean tests is UC for ℕ-valued tests** (Diener, Proposition 3.4.1, items 6 and 7). -/
+theorem ucBool_iff_ucNat : UCBool ↔ UCNat := ⟨ucNat_of_ucBool, ucBool_of_ucNat⟩
+
+/-! ## UC for Boolean tests and unique choice give FAN_c
+
+Diener's route from boundedness of pointwise continuous `f : 2^ℕ → ℕ` to FAN_c (Proposition 3.4.2,
+page 66) reads, along each sequence, the stage of the last word outside the decidable set `C`.
+`LastFail` takes the stage after it (`0` when there is none), which exists and is unique on a
+c-bar (`lastFail_existsUnique`), with no choice; making it a function needs unique choice from Cantor space to ℕ (`UniqueChoiceCN`), taken here as a
+hypothesis. -/
+
+/-- **Unique choice from Cantor space to ℕ.** A relation with exactly one value at every sequence
+is the graph of a function. Not a principle of the tool: it appears only as a hypothesis. -/
+def UniqueChoiceCN : Prop :=
+  ∀ R : (Nat → Bool) → Nat → Prop, (∀ a, ∃ n, R a n ∧ ∀ n', R a n' → n' = n) →
+    ∃ m : (Nat → Bool) → Nat, ∀ a, R a (m a)
+
+theorem initSeg_split_le (a : Nat → Bool) {n k : Nat} (h : n ≤ k) :
+    initSeg a k = initSeg a n ++ (initSeg a k).drop n := by
+  conv => lhs; rw [← List.take_append_drop n (initSeg a k)]
+  rw [initSeg_take a h]
+
+theorem initSeg_padWord_self (u : List Bool) : initSeg (padWord u) u.length = u := by
+  apply List.ext_getElem (by rw [initSeg_length])
+  intro i h1 h2
+  simp [initSeg, padWord, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2]
+
+/-- Every function on the words of one length `N` is bounded. -/
+theorem exists_bound_of_length (N : Nat) :
+    ∀ h : List Bool → Nat, ∃ K, ∀ u : List Bool, u.length = N → h u ≤ K := by
+  induction N with
+  | zero => intro h; exact ⟨h [], fun u hu => by rw [List.length_eq_zero_iff.1 hu]; exact Nat.le_refl _⟩
+  | succ N ih =>
+    intro h
+    obtain ⟨K, hK⟩ := ih fun u => max (h (false :: u)) (h (true :: u))
+    refine ⟨K, fun u hu => ?_⟩
+    cases u with
+    | nil => cases hu
+    | cons b u =>
+      have := hK u (by simpa using hu)
+      cases b
+      · exact Nat.le_trans (Nat.le_max_left _ _) this
+      · exact Nat.le_trans (Nat.le_max_right _ _) this
+
+/-- `m` is the stage after the last word of `a` outside `C` (`0` if there is none): `C` holds at
+every stage from `m` on, and fails at stage `m - 1` when `m > 0`. -/
+def LastFail (C : List Bool → Bool) (a : Nat → Bool) (m : Nat) : Prop :=
+  (∀ k, m ≤ k → C (initSeg a k) = true) ∧ ∀ k, k + 1 = m → C (initSeg a k) = false
+
+theorem lastFail_unique {C : List Bool → Bool} {a : Nat → Bool} {m m' : Nat}
+    (h : LastFail C a m) (h' : LastFail C a m') : m' = m := by
+  rcases Nat.lt_trichotomy m' m with hl | he | hg
+  · have := h'.1 (m - 1) (by omega)
+    rw [h.2 (m - 1) (by omega)] at this; cases this
+  · exact he
+  · have := h.1 (m' - 1) (by omega)
+    rw [h'.2 (m' - 1) (by omega)] at this; cases this
+
+/-- If `C` holds along `a` at every stage from `n` on, `a` has a last failure. -/
+theorem lastFail_exists (C : List Bool → Bool) (a : Nat → Bool) :
+    ∀ n, (∀ k, n ≤ k → C (initSeg a k) = true) → ∃ m, LastFail C a m := by
+  intro n
+  induction n with
+  | zero => intro h; exact ⟨0, h, fun k hk => absurd hk (by omega)⟩
+  | succ n ih =>
+    intro h
+    cases hc : C (initSeg a n) with
+    | true =>
+      exact ih fun k hk => by
+        rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+        · exact hc
+        · exact h k hlt
+    | false => exact ⟨n + 1, h, fun k hk => by rw [show k = n by omega]; exact hc⟩
+
+/-- On a c-bar, every sequence has exactly one last failure. -/
+theorem lastFail_existsUnique (C : List Bool → Bool)
+    (hbar : ∀ a : Nat → Bool, ∃ n, ∀ w : List Bool, C (initSeg a n ++ w) = true) (a : Nat → Bool) :
+    ∃ m, LastFail C a m ∧ ∀ m', LastFail C a m' → m' = m := by
+  obtain ⟨n, hn⟩ := hbar a
+  obtain ⟨m, hm⟩ := lastFail_exists C a n fun k hk => by
+    rw [initSeg_split_le a hk]; exact hn _
+  exact ⟨m, hm, fun _ h' => lastFail_unique hm h'⟩
+
+/-- `UCNat` and a last-failure function make a c-bar uniform. -/
+theorem fanC_bound_of_ucNat_of_lastFail (hU : UCNat) (C : List Bool → Bool)
+    (hbar : ∀ a : Nat → Bool, ∃ n, ∀ w : List Bool, C (initSeg a n ++ w) = true)
+    (m : (Nat → Bool) → Nat) (hm : ∀ a, LastFail C a (m a)) :
+    ∃ N, ∀ a : Nat → Bool, ∃ n, n ≤ N ∧ ∀ w : List Bool, C (initSeg a n ++ w) = true := by
+  have hcont : CantorPointwiseContinuousNat m := by
+    intro a
+    obtain ⟨n0, hn0⟩ := hbar a
+    refine ⟨max n0 (m a), fun v hv => ?_⟩
+    have hpre : ∀ k, k ≤ max n0 (m a) → initSeg v k = initSeg a k := fun k hk =>
+      initSeg_congr fun i hi => hv i (by omega)
+    have hL : LastFail C v (m a) := by
+      refine ⟨fun k hk => ?_, fun k hk => ?_⟩
+      · rcases Nat.lt_or_ge k (max n0 (m a)) with hlt | hge
+        · rw [hpre k (Nat.le_of_lt hlt)]; exact (hm a).1 k hk
+        · rw [initSeg_split_le v (show n0 ≤ k by omega), hpre n0 (Nat.le_max_left _ _)]
+          exact hn0 _
+      · rw [hpre k (by omega)]; exact (hm a).2 k hk
+    exact lastFail_unique hL (hm v)
+  obtain ⟨M, hM⟩ := hU m hcont
+  obtain ⟨K, hK⟩ := exists_bound_of_length M fun u => m (padWord u)
+  have hmK : ∀ a, m a ≤ K := fun a => by
+    rw [hM a (padWord (initSeg a M)) fun i hi => (padWord_initSeg a hi).symm]
+    exact hK _ (initSeg_length a M)
+  refine ⟨K, fun a => ⟨K, Nat.le_refl K, fun w => ?_⟩⟩
+  have hlen : K ≤ (initSeg a K ++ w).length := by
+    rw [List.length_append, initSeg_length]; omega
+  have := (hm (padWord (initSeg a K ++ w))).1 _ (Nat.le_trans (hmK _) hlen)
+  rw [initSeg_padWord_self] at this
+  exact this
+
+/-- **UC for Boolean tests and unique choice from Cantor space to ℕ give FAN_c.** Without the
+unique-choice hypothesis, `UCBool → FanC` is not proved here (see the module note). -/
+theorem fanC_of_ucBool_of_uniqueChoice (hU : UCBool) (hAC : UniqueChoiceCN) : FanC := by
+  intro C hbar
+  obtain ⟨m, hm⟩ := hAC (LastFail C) (lastFail_existsUnique C hbar)
+  exact fanC_bound_of_ucNat_of_lastFail (ucNat_of_ucBool hU) C hbar m hm
+
+/-- **Under unique choice from Cantor space to ℕ, FAN_c is UC for Boolean tests.** -/
+theorem fanC_iff_ucBool_of_uniqueChoice (hAC : UniqueChoiceCN) : FanC ↔ UCBool :=
+  ⟨ucBool_of_fanC, fun hU => fanC_of_ucBool_of_uniqueChoice hU hAC⟩
 
 end LeanMindMap
