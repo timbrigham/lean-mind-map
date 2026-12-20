@@ -298,7 +298,7 @@ def padWord (x : List Bool) : Nat → Bool := fun i => x.getD i false
 
 theorem padWord_initSeg (β : Nat → Bool) {m i : Nat} (h : i < m) :
     padWord (initSeg β m) i = β i := by
-  simp [padWord, initSeg, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range, h]
+  simp [padWord, initSeg, List.getD_eq_getElem?_getD, h]
 
 theorem padWord_append_initSeg (β : Nat → Bool) (m : Nat) (w : List Bool) {i : Nat} (h : i < m) :
     padWord (initSeg β m ++ w) i = β i := by
