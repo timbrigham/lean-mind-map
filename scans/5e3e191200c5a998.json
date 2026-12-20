@@ -1,0 +1,27 @@
+{
+  "repository": "koteitan/googology-lean",
+  "commit": "6da2de5cb3dae4a02004b0e06d1ae41131a067d9",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.30.0",
+  "license": "MIT (some files Apache-2.0, per NOTICE)",
+  "scope": "All 3000 .lean files, searched by shape; static, nothing built or run",
+  "outcome": "nothing-found",
+  "found": [
+    {
+      "declaration": "Googology.Notation.OmegaY.no_infinite_official_chain",
+      "path": "Googology/Notation/OmegaY/WellFounded.lean",
+      "principle": "DC",
+      "result": "different-statement"
+    }
+  ],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "No principle is stated as a Lean Prop. The one entry is a well-foundedness theorem for one rewrite relation, not a choice principle. The repository declares project axioms in its Cited*.lean files.",
+  "submitted_by": "AI (Claude), disclosed"
+}

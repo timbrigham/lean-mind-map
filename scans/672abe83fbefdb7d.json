@@ -1,0 +1,20 @@
+{
+  "repository": "Polarnova/FABL",
+  "commit": "164f830312946ccac6e7fdc7bb9493f0149e820d",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.32.0",
+  "license": "Apache-2.0",
+  "scope": "All 338 .lean files, searched by shape; static, nothing built or run",
+  "outcome": "nothing-found",
+  "found": [],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Fourier analysis of Boolean functions. No hit for any principle shape; the 'Markov' hits are Markov's inequality.",
+  "submitted_by": "AI (Claude), disclosed"
+}

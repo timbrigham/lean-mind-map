@@ -1,0 +1,61 @@
+{
+  "repository": "LeanPool/lean-pool",
+  "commit": "bb5157f0f70bf326aa913a00310efc2ad77979ad",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "license": "Apache-2.0 (each pooled project keeps its authors' copyright, per NOTICE)",
+  "scope": "All 105928 .lean files of the 575 sub-projects under LeanPool/ (105938 in the whole repository), searched by shape on the HEAD tree; static, nothing built or run",
+  "outcome": "nothing-found",
+  "found": [
+    {
+      "declaration": "LeanPool.ToposTheoreticBridges.IsDeMorganTopos",
+      "path": "LeanPool/ToposTheoreticBridges/DeMorgan.lean",
+      "principle": "WLEM",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "LeanPool.ToposTheoreticBridges.IsBooleanTopos",
+      "path": "LeanPool/ToposTheoreticBridges/Boolean.lean",
+      "principle": "LEM",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "LO.Axioms.LEM",
+      "path": "LeanPool/Incompleteness/Foundation/Logic/Axioms.lean",
+      "principle": "LEM",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "dependent_choice",
+      "path": "LeanPool/Incompleteness/Foundation/Vorspiel/BinaryRelations.lean",
+      "principle": "DC",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "OAI.TuringRigidity.BoundedSetTheory.Choice",
+      "path": "LeanPool/TuringConeRigidity/SetModels/InternalChoice.lean",
+      "principle": "ACC",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "TopologyByExample.SetTheory.MartinsAxiom",
+      "path": "LeanPool/TopologyByExample/Axioms/SetTheoryFoundation.lean",
+      "result": "no-counterpart"
+    },
+    {
+      "declaration": "TopologyByExample.OrdinalCombinatorics.Diamond",
+      "path": "LeanPool/TopologyByExample/Axioms/Diamond.lean",
+      "result": "no-counterpart"
+    }
+  ],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "No statement of a principle in LeanMindMap/Principles.lean's scope. The LEM, WLEM, DC and AC entries are a lattice condition on subobjects of a topos, object-level formulas of a Hilbert system, a theorem proved with choose, and choice inside a set model. TopologyByExample states set-theoretic axioms independent of ZFC (Martin's axiom, Diamond, club guessing, a binary Souslin tree, a P-point, a Luzin set); they are outside the constructive principles this tool prices, so none is proposed.",
+  "submitted_by": "AI (Claude), disclosed"
+}

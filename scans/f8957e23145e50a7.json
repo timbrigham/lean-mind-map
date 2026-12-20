@@ -1,0 +1,45 @@
+{
+  "repository": "TauCetiProject/TauCeti",
+  "commit": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.37.0",
+  "license": "Apache-2.0",
+  "scope": "All .lean files under TauCeti/, searched by shape and read where they hit; static, nothing built or run",
+  "outcome": "nothing-found",
+  "found": [
+    {
+      "declaration": "IsLocallyConstant.exists_finset_dependsOn",
+      "path": "TauCeti/Topology/LocallyConstant/Compact.lean",
+      "principle": "FAN_D",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "TauCeti.TypeTwo.CantorComputableIn.exists_modulus",
+      "path": "TauCeti/Computability/TypeTwo/Cantor.lean",
+      "principle": "FAN_D",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "Descriptive.Tree.isWellFounded_iff_forall_exists_notMem",
+      "path": "TauCeti/SetTheory/Descriptive/Tree.lean",
+      "principle": "BI_D",
+      "result": "different-statement"
+    },
+    {
+      "declaration": "TauCeti.forallExistsAlt_iff_exists_skolem",
+      "path": "TauCeti/Logic/ForallExistsAlt.lean",
+      "principle": "ACC",
+      "result": "different-statement"
+    }
+  ],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "No principle is stated as a Lean Prop. The entries are theorems proved classically (classical, choose and IsCompact.elim_finite_subcover; the well-foundedness one through by_contra!), close to the fan theorems or choice in content but not principles a bridge could reach. exists_modulus cites C. Freer's computable-analysis (PrefixTable.lean) as related work.",
+  "submitted_by": "AI (Claude), disclosed"
+}

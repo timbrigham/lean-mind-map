@@ -1,0 +1,20 @@
+{
+  "repository": "corpetty/information-book",
+  "commit": "75cc341bd6febadf8bf788ac52b171c14216247b",
+  "public": true,
+  "scanned_on": "2026-12-20",
+  "language": "lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "license": "none found for formal/ (LICENSE covers the tooling and the prose, not formal/)",
+  "scope": "The Lean library formal/ (39 .lean files), searched by shape; static, nothing built or run",
+  "outcome": "nothing-found",
+  "found": [],
+  "candidate_principles": [],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Description complexity (Kolmogorov, Shannon, circuits). No hit for any principle shape.",
+  "submitted_by": "AI (Claude), disclosed"
+}
