@@ -173,7 +173,11 @@ on others, so the tool can be added to a project pinned to one of them:
 | v4.24.0, v4.28.0 | yes | no: two exact axiom locks in `LeanMindMapTest/Arrows.lean` print `[propext]` there where `[propext, Quot.sound]` is locked, and on v4.24 the guard target's `core_files` and `test_files` input steps fail with "is a directory" |
 | v4.32.2, v4.34.1, v4.35.0 (pinned), v4.36.0 | yes | yes |
 
-CI builds each of these on every change: the pinned one in the core job, the others in the versions job. Where an API changed between versions,
+CI builds each of these on every change: the pinned one in the core job, the others in the versions job.
+When a project on another toolchain adds LeanMindMap as a dependency, run `lake update` with
+`--keep-toolchain` before the first build: without it, when this repository's toolchain is the
+newer one, Lake replaces the project's `lean-toolchain` with it on first resolving the
+dependency (seen with a v4.29.0-rc1 project). Where an API changed between versions,
 the source uses a spelling every one of them accepts, and a deprecated one only behind
 `set_option linter.deprecated false` with a comment naming the versions. To build the current
 commit locally under other toolchains, each in its own worktree:
