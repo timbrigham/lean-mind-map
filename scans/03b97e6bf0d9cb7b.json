@@ -1,0 +1,33 @@
+{
+  "repository": "cj-xu/cj-xu.github.io",
+  "commit": "5acd5389f8eaac3c02ea12ab8cc1ee09ab70d1be",
+  "public": true,
+  "scanned_on": "2026-12-19",
+  "language": "agda",
+  "license": "GPL-3.0",
+  "scope": "teaching/agda17/FanTheorem/Fan.lagda only",
+  "outcome": "not-mineable",
+  "found": [
+    {
+      "declaration": "Prop[MUC→Fanᴰ]",
+      "path": "teaching/agda17/FanTheorem/Fan.lagda",
+      "principle": "FAN_D",
+      "result": "catalogued",
+      "lean_mind_map": "priorart: cj-xu Fan.lagda entry"
+    },
+    {
+      "declaration": "Prop[Fanᴰ→MUC]",
+      "path": "teaching/agda17/FanTheorem/Fan.lagda",
+      "principle": "FAN_D",
+      "result": "catalogued",
+      "lean_mind_map": "priorart: cj-xu Fan.lagda entry"
+    }
+  ],
+  "scorecard": {
+    "new_principle_nodes": 0,
+    "new_arrows": 0,
+    "zeroparadox_floors_changed": null
+  },
+  "notes": "Agda, so it cannot be mined; read for prior art only. Prop[MUC→Fanᴰ] uses the postulate Prop[uc→CH-uc].",
+  "submitted_by": "AI (Claude), disclosed"
+}

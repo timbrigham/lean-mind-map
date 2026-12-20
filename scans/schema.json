@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One scan of one repository at one commit",
+  "description": "A record that a repository was scanned for statements of the principles in LeanMindMap/Principles.lean, at a pinned commit, and what came of it. One file per scan, named by the first 16 hex digits of the SHA-256 of its bytes; a rescan at a new commit is a new file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repository",
+    "commit",
+    "public",
+    "scanned_on",
+    "language",
+    "license",
+    "scope",
+    "outcome",
+    "found",
+    "scorecard",
+    "submitted_by"
+  ],
+  "properties": {
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "description": "owner/name on GitHub."
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "The full commit id scanned."
+    },
+    "public": {
+      "type": "boolean",
+      "description": "Whether the commit was on a public branch when scanned."
+    },
+    "scanned_on": {
+      "type": "string",
+      "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "The UTC date of the scan."
+    },
+    "language": {
+      "enum": [
+        "lean",
+        "agda",
+        "coq",
+        "isabelle",
+        "other"
+      ]
+    },
+    "toolchain": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For a Lean repository, its lean-toolchain at the commit."
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SPDX id, or 'none found'."
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What was scanned: the whole repository, or the paths or modules."
+    },
+    "outcome": {
+      "enum": [
+        "bridged",
+        "catalogued",
+        "nothing-found",
+        "not-mineable",
+        "blocked"
+      ],
+      "description": "bridged: at least one proved bridge; catalogued: prior-art entries only; nothing-found: no statement of a principle; not-mineable: not Lean; blocked: could not be scanned (say why in notes)."
+    },
+    "found": {
+      "type": "array",
+      "description": "Each candidate statement looked at, with what came of it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "declaration",
+          "path",
+          "result"
+        ],
+        "properties": {
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "principle": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The LeanMindMap principle label it was compared with, if any."
+          },
+          "result": {
+            "enum": [
+              "bridged",
+              "one-direction-only",
+              "no-counterpart",
+              "not-proved",
+              "different-statement",
+              "catalogued"
+            ]
+          },
+          "lean_mind_map": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The bridge theorem or prior-art entry, if any."
+          }
+        }
+      }
+    },
+    "candidate_principles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Principles found with no counterpart in Principles.lean, proposed for a later integration branch."
+    },
+    "scorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "new_principle_nodes",
+        "new_arrows",
+        "zeroparadox_floors_changed"
+      ],
+      "properties": {
+        "new_principle_nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new_arrows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "zeroparadox_floors_changed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "ZeroParadox statements whose floor changed when the scan's bridges were added; null when not measured."
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Pull requests, bridge files, prior-art entries."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "submitted_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who did the scan; disclose AI assistance."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "language": {
+            "const": "lean"
+          }
+        },
+        "required": [
+          "language"
+        ]
+      },
+      "then": {
+        "required": [
+          "toolchain"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "bridged"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "properties": {
+          "found": {
+            "contains": {
+              "properties": {
+                "result": {
+                  "const": "bridged"
+                }
+              },
+              "required": [
+                "result"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "not-mineable"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "properties": {
+          "language": {
+            "not": {
+              "const": "lean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "blocked"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "bridged",
+              "catalogued"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "properties": {
+          "found": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}
