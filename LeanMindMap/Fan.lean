@@ -124,7 +124,7 @@ theorem hitStep_acc (p : Nat → Bool) {n : Nat} (hn : p n = true) :
     exact Acc.intro k fun k' ⟨hk', _⟩ => ih k' (by omega)
 
 /-- The search from `k`, given that it stops. -/
-def hitFrom (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) : Nat :=
+noncomputable def hitFrom (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) : Nat :=
   Acc.rec (motive := fun _ _ => Nat)
     (fun k _ ih => if hk : p k = true then k else ih (k + 1) ⟨rfl, by simpa using hk⟩) h
 
@@ -148,7 +148,7 @@ theorem hitFrom_spec (p : Nat → Bool) (k : Nat) (h : Acc (HitStep p) k) :
       · exact h3 j hlt hjr
 
 /-- The first `n` with `p n = true`. -/
-def firstHit (p : Nat → Bool) (h : ∃ n, p n = true) : Nat :=
+noncomputable def firstHit (p : Nat → Bool) (h : ∃ n, p n = true) : Nat :=
   hitFrom p 0 (let ⟨n, hn⟩ := h; hitStep_acc p hn n 0 (Nat.zero_add n))
 
 theorem firstHit_spec (p : Nat → Bool) (h : ∃ n, p n = true) : p (firstHit p h) = true :=
@@ -209,7 +209,7 @@ theorem ucDecBarred_of_fanD (hF : FanD) : UCDecBarred := by
 def barStages (B : List Bool → Bool) (a : Nat → Bool) : Nat → Bool := fun n => B (initSeg a n)
 
 /-- The test reading `a`'s bit at the first stage where `a` meets the bar `B`. -/
-def pastBar (B : List Bool → Bool) (hB : ∀ a : Nat → Bool, ∃ n, B (initSeg a n) = true)
+noncomputable def pastBar (B : List Bool → Bool) (hB : ∀ a : Nat → Bool, ∃ n, B (initSeg a n) = true)
     (a : Nat → Bool) : Bool :=
   a (firstHit (barStages B a) (hB a))
 

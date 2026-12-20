@@ -165,6 +165,20 @@ no Batteries. `#mindmap_graph "graph/edges.json"` writes the principle-to-princi
 same reports as one JSON object each, for programs (the MCP server in `server/` uses them,
 driving Lean through the Lean REPL, leanprover-community/repl).
 
+**Toolchains.** The repository pins one Lean version (`lean-toolchain`), but the same source builds
+on others, so the tool can be added to a project pinned to one of them:
+
+| Lean | library and both executables | whole build and tests |
+|---|---|---|
+| v4.24.0, v4.28.0 | yes | no: two exact axiom locks in `LeanMindMapTest/Arrows.lean` print `[propext]` there where `[propext, Quot.sound]` is locked, and on v4.24 the guard target's `core_files` and `test_files` input steps fail with "is a directory" |
+| v4.32.2, v4.34.1, v4.35.0 (pinned), v4.36.0 | yes | yes |
+
+CI builds each of these on every change: the pinned one in the core job, the others in the versions job. Where an API changed between versions,
+the source uses a spelling every one of them accepts, and a deprecated one only behind
+`set_option linter.deprecated false` with a comment naming the versions. To build the current
+commit locally under other toolchains, each in its own worktree:
+`python ci/build_versions.py v4.28.0 v4.36.0` (the last line it prints is the result).
+
 `#mindmap_slice Some.Prefix to "file"` prices a whole library slice from the principles' side:
 for each principle, the statements located that imply it and that it implies, with chains, plus
 edge counts split by witness footprint. Its output has no timings, so it serves as a **golden
@@ -248,8 +262,9 @@ about two hours after the previous run of that size. The cache was eight jobs of
 
 ## CI gates
 
-The hygiene, content and core jobs run on every pull request and on every push to main, the core
-job waits for hygiene, and the mathlib job runs after all three when they pass; drift runs on a
+The hygiene, content, core and versions jobs run on every pull request and on every push to main,
+core and versions wait for hygiene, and the mathlib job runs after hygiene, content and core when
+they pass; drift runs on a
 schedule. A failing run marks the pull request red; whether that blocks merging depends on the
 repository's branch protection settings.
 
@@ -309,7 +324,8 @@ repository's branch protection settings.
   `LeanMindMapGuards.lean` do. Replay: every safe, non-partial constant is re-checked by the
   kernel (constructors and recursors by comparison with the regenerated ones); unsafe and partial constants are skipped, and no safe
   declaration can refer to them in the kernel. All local modules are replayed in one pass, on top
-  of a single import of the toolchain's modules (`Lean.Kernel.Environment.replay`), so that memory
+  of a single import of the toolchain's modules (`Lean.Environment.replay`, which on recent
+  toolchains calls `Lean.Kernel.Environment.replay`), so that memory
   does not grow with the number of modules; a constant that refers to a name found neither in the
   toolchain nor among the local constants is rejected, and a declaration that was added with
   kernel checking switched off (`debug.skipKernelTC`) is rejected for real, not only by the text
@@ -368,13 +384,16 @@ repository's branch protection settings.
 - **core** builds the Lean core, which has no Mathlib, and its tests with the pinned toolchain,
   fails on any warning, and builds the core graph. The kernel-level guards above run as part of
   that build, which also builds the `lmm_axioms` program.
-- **mathlib** runs after the three above. For each contributed arrow, the metadata file names its
+- **versions** builds the library and both executables on each toolchain other than the pinned one in the table under
+  [Running it](#running-it), and from v4.32.2 on also the whole build with its tests. A failure on
+  one toolchain does not stop the others.
+- **mathlib** runs after hygiene, content and core. For each contributed arrow, the metadata file names its
   theorem. The arrow is compiled alone, and its printed output is ignored. A separate compiled
   program, `lmm_axioms`, built from `tools/LmmAxioms.lean`, then imports the result and computes
   the axioms of the named theorem with `Lean.collectAxioms`. It never enables initializers, so the
   arrow's own code, including an `initialize` block, is not run in the measuring process, and a
   printed or forged report is never read. Before it computes the axioms it sends every constant
-  that the arrow declares through the kernel again (`Lean.Kernel.Environment.replay`, on top of
+  that the arrow declares through the kernel again (`Lean.Environment.replay`, on top of
   the arrow's own imports), so a declaration added with kernel checking switched off is rejected;
   as above, unsafe and partial constants are skipped by that replay, so the named constant must be
   a theorem declared in the arrow's own module, and the program exits with an error for anything

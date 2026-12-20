@@ -128,10 +128,7 @@ def expectSpecialized : MetaM Unit := do
 
 /-- Run `x` with a boolean `mindmap.*` option set. -/
 def withMindmapOption (o : Lean.Option Bool) (v : Bool) {α : Type} (x : MetaM α) : MetaM α :=
-  withTheReader Core.Context (fun c =>
-    let opts := o.set c.toCold.options v
-    let cold := { c.toCold with options := opts }
-    { c with toCold := cold }) x
+  withOptions (o.set · v) x
 /-! ## The base-axiom rule
 
 In a classical library excluded middle is a theorem (`Classical.em`, from `Classical.choice`), so

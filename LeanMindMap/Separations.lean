@@ -123,7 +123,7 @@ def loadSeparations (dir : System.FilePath) : IO (Option (Array Separation)) := 
   let mut out : Array Separation := #[]
   for e in files do
     let j ← readJsonFile e.path
-    let id := (e.fileName.dropEnd 5).toString
+    let id := (System.FilePath.mk e.fileName).fileStem.getD e.fileName
     match checkSchema schema j id >>= fun _ => separationOfJson id e.path.toString j with
     | .ok s => out := out.push s
     | .error msg =>

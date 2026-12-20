@@ -134,7 +134,7 @@ command and aborted the whole report. A tool query now runs without the global l
 under per-step budgets. Locked by pricing under a global limit far too small for the query. -/
 def expectNoGlobalHeartbeatCrash : MetaM Unit := do
   let tiny {α : Type} (x : MetaM α) : MetaM α := withTheReader Core.Context
-    (fun c => { c with toCold := { c.toCold with maxHeartbeats := 1 } }) x
+    (fun c => { c with maxHeartbeats := 1 }) x
   -- control: the same mining under the tiny global limit, without the wrapper, must abort
   let failed ← tryCatchRuntimeEx
     (tiny do let _ ← mineEdges #[] (← instanceTypes); Core.checkMaxHeartbeats "control"; pure false)
@@ -155,9 +155,7 @@ def expectNoGlobalHeartbeatCrash : MetaM Unit := do
 def expectMineBudgetNamed : MetaM Unit := do
   let names0 := (← mineTimeoutNames.get).size
   let count0 ← mineTimeoutStats.get
-  let lowBudget {α : Type} (x : MetaM α) : MetaM α := withTheReader Core.Context (fun c =>
-    { c with toCold := { c.toCold with
-      options := mindmap.matchHeartbeats.set c.toCold.options 1 } }) x
+  let lowBudget {α : Type} (x : MetaM α) : MetaM α := withOptions (mindmap.matchHeartbeats.set · 1) x
   let _ ← lowBudget (withPerStepBudgets
     (mineEdges #[`LeanMindMapTest.Regressions] (← instanceTypes)))
   let names := (← mineTimeoutNames.get).extract names0

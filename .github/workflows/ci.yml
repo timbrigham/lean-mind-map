@@ -1,12 +1,13 @@
 name: CI
 
-# Four jobs:
+# Five jobs:
 #   hygiene  every text file: encoding, no conflict markers, no leaked private paths, no holes
 #            (sorry, admit, axiom, native_decide, implemented_by, extern) in the core, links
 #            resolve; then mutation controls prove each of those gates can go red
 #   content  fact files: names match content hashes, JSON matches each folder's schema
 #   core     (after hygiene) lake build of the framework-free core and its tests (no Mathlib), then the core
 #            graph graph/principles.json, uploaded as an artifact (graph/ is never committed)
+#   versions (after hygiene) the same commit under older and newer Lean toolchains (see the job)
 #   mathlib  contributed arrows against the pinned Mathlib: axiom allow-list, then the
 #            golden slice re-run. Needs a Mathlib build, so it runs after core passes.
 
@@ -85,6 +86,43 @@ jobs:
           name: graph-core
           path: graph/principles.json
           if-no-files-found: error
+
+  versions:
+    # The same commit under other Lean toolchains, so the tool can run inside a project pinned to
+    # one of them. `lake +<toolchain>` overrides lean-toolchain for that build only. On every
+    # toolchain: the library and both executables (what a user's project builds). From v4.32:
+    # also the whole test suite. On older toolchains two exact axiom locks in
+    # LeanMindMapTest/Arrows.lean print [propext] where [propext, Quot.sound] is locked, and on
+    # v4.24 the guard target's `core_files` and `test_files` input steps fail ("is a directory").
+    # The pinned toolchain is built by the core job.
+    needs: [hygiene]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - toolchain: v4.24.0
+            full: false
+          - toolchain: v4.28.0
+            full: false
+          - toolchain: v4.32.2
+            full: true
+          - toolchain: v4.34.1
+            full: true
+          - toolchain: v4.36.0
+            full: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Library and executables
+        run: lake +leanprover/lean4:${{ matrix.toolchain }} build LeanMindMap lmm_axioms mindmap-cache
+      - name: Whole build and tests
+        if: ${{ matrix.full }}
+        run: lake +leanprover/lean4:${{ matrix.toolchain }} build
 
   mathlib:
     needs: [hygiene, content, core]

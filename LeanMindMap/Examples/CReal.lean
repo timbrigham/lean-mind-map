@@ -99,22 +99,31 @@ noncomputable def enc (s a : Nat → Bool) : Nat → Int
   | 0 => start s a 0
   | n + 1 => if enc s a n = 0 then start s a (n + 1) else 2 * enc s a n
 
+/-- `if` on a true condition. Stated here because core's name for it changed between toolchains
+(`if_pos`, later `ite_eq_left`). -/
+theorem iteL {c : Prop} [Decidable c] {α : Sort _} {a b : α} (h : c) : (if c then a else b) = a := by
+  simp [h]
+
+/-- `if` on a false condition (`if_neg`, later `ite_eq_right`). -/
+theorem iteR {c : Prop} [Decidable c] {α : Sort _} {a b : α} (h : ¬ c) : (if c then a else b) = b := by
+  simp [h]
+
 theorem start_bounds (s a : Nat → Bool) (k : Nat) : -1 ≤ start s a k ∧ start s a k ≤ 1 := by
   unfold start; cases a k <;> cases s k <;> decide
 
 theorem start_of_false (s a : Nat → Bool) (k : Nat) (h : a k = false) : start s a k = 0 := by
-  unfold start; rw [ite_eq_right (by rw [h]; decide)]
+  unfold start; rw [iteR (by rw [h]; decide)]
 
 theorem start_ne_zero (s a : Nat → Bool) (k : Nat) (h : a k = true) : start s a k ≠ 0 := by
-  unfold start; rw [ite_eq_left h]; cases s k <;> decide
+  unfold start; rw [iteL h]; cases s k <;> decide
 
 theorem start_neg (s a : Nat → Bool) (k : Nat) (h : a k = true) (hs : s k = true) :
     start s a k = -1 := by
-  unfold start; rw [ite_eq_left h, ite_eq_left hs]
+  unfold start; rw [iteL h, iteL hs]
 
 theorem start_pos (s a : Nat → Bool) (k : Nat) (h : a k = true) (hs : s k = false) :
     start s a k = 1 := by
-  unfold start; rw [ite_eq_left h, ite_eq_right (by rw [hs]; decide)]
+  unfold start; rw [iteL h, iteR (by rw [hs]; decide)]
 
 theorem start_nonneg (s a : Nat → Bool) (k : Nat) (hs : s k = false) : 0 ≤ start s a k := by
   unfold start; rw [hs]; cases a k <;> decide
@@ -124,12 +133,12 @@ theorem enc_zero (s a : Nat → Bool) : enc s a 0 = start s a 0 := rfl
 theorem enc_succ_of_zero (s a : Nat → Bool) (n : Nat) (h : enc s a n = 0) :
     enc s a (n + 1) = start s a (n + 1) := by
   show (if enc s a n = 0 then start s a (n + 1) else 2 * enc s a n) = _
-  rw [ite_eq_left h]
+  rw [iteL h]
 
 theorem enc_succ_of_ne (s a : Nat → Bool) (n : Nat) (h : ¬ enc s a n = 0) :
     enc s a (n + 1) = 2 * enc s a n := by
   show (if enc s a n = 0 then start s a (n + 1) else 2 * enc s a n) = _
-  rw [ite_eq_right h]
+  rw [iteR h]
 
 /-- From any index `m`, `d` steps on: the numerator has been doubled `d` times, or it was `0` at
 `m` and is still at most `2 ^ d` in size. -/

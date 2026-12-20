@@ -57,6 +57,12 @@ def allowedUnsafe : List Name :=
    `LeanMindMap.footprintGo._unsafe_rec, `LeanMindMap.jsonSortedText._unsafe_rec,
    `LeanMindMap.leadingInstances.go._unsafe_rec, `LeanMindMap.pathBack._unsafe_rec]
 
+/-- Unsafe constants the compiler generates on some toolchains only, allowed but not required
+(so their absence is not a stale entry): from v4.36, `ctorIdx._impl` for each enumeration's
+constructor index. -/
+def allowedUnsafeOptional : List Name :=
+  [`LeanMindMap.EdgeKind.ctorIdx._impl]
+
 /-- The only axioms a guarded constant may depend on. -/
 def trusted : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
@@ -146,17 +152,20 @@ def unsafeProblems (env : Environment) (inScope : Name → Bool) (allowed : List
     if let some ci := env.find? n then
       if ci.isUnsafe || ci.isPartial then
         found := found.push n
-        unless allowed.contains n do
+        unless allowed.contains n || allowedUnsafeOptional.contains n do
           out := out.push s!"{n} is unsafe or partial, which the kernel replay skips, and is not in the allow-list"
   for a in allowed do
     unless found.contains a do out := out.push s!"{a} is in the allow-list but is not an unsafe or partial constant there"
   return out
 
+-- `Lean.Environment.replay`: present from v4.28 to v4.36 at least, deprecated from v4.34 in favour
+-- of `Kernel.Environment.replay`, which older toolchains lack.
+set_option linter.deprecated false in
 /-- Send the safe, non-partial constants of `consts` through the kernel again, on top of `base`.
 Throws if the kernel rejects one. Returns how many were sent. -/
 def kernelReplay (base : Environment) (consts : Array ConstantInfo) : IO Nat := do
   let m : Std.HashMap Name ConstantInfo := consts.foldl (fun m c => m.insert c.name c) {}
-  discard <| base.toKernelEnv.replay m
+  discard <| Lean.Environment.replay m base
   return (consts.filter fun c => !c.isUnsafe && !c.isPartial).size
 
 /-- Replay the constants of every loaded module that is not the toolchain's, in one pass, on top of a
