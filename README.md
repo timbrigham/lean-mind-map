@@ -130,18 +130,27 @@ at. `set_option mindmap.profile true` adds per-stage timings to the report.
 
 ## Principles
 
-`LeanMindMap/Principles.lean` states ten principles, all in `Prop`: LEM, WLEM, LPO, WLPO, LLPO,
-Markov's principle, the decidable fan theorem, decidable bar induction, countable choice and
-dependent choice. LEM and WLEM quantify over propositions; LPO, WLPO, LLPO, Markov's principle
-and the fan theorem over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
+`LeanMindMap/Principles.lean` states eleven principles, all in `Prop`: LEM, WLEM, LPO, WLPO,
+LLPO, Markov's principle, the decidable fan theorem (FAN_D), the fan theorem for c-bars (FAN_C),
+decidable bar induction, countable choice and dependent choice. LEM and WLEM quantify over
+propositions; LPO, WLPO, LLPO, Markov's principle and the fan theorems over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
 principles over types in `Type`. The forms of the first six, of countable and
-dependent choice, and of the decidable fan theorem (section 3.3, page 51, with a Bool-valued bar)
-follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
+dependent choice, and of the fan theorems (introduction to chapter 3, page 51, with Bool-valued
+bars) follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
 follows Kawai (arXiv:1808.04082, section 5.1). A project can register its own
 principle with `mindmap_principle "label" Its.Decl`.
 
 `LeanMindMap/Arrows.lean` proves a basic set of implications among them, none using
 `Classical.choice`; `LeanMindMapTest/Arrows.lean` locks each footprint with `#print axioms`.
+
+`LeanMindMap/Fan.lean` adds the fan family: FAN_C implies FAN_D; FAN_D is equivalent to uniform
+continuity of every Boolean test on Cantor space that is constant past a decidable bar
+(`UCDecBarred`, a Boolean form of Berger's MUC equivalence); and FAN_C implies uniform
+continuity of every pointwise continuous Boolean test (`UCBool`), which implies FAN_D. `UCBool`
+is listed as equivalent to FAN_C in the literature (Diener, Proposition 3.4.1); `UCBool → FAN_C`
+is not proved here, so the tool reports `UCBool` with floor FAN_D, upper bound FAN_C and no
+exact principle. The earlier proofs these follow or
+cite are in `priorart/`.
 
 ## Running it
 
@@ -219,6 +228,7 @@ about two hours after the previous run of that size. The cache was eight jobs of
 |---|---|
 | `LeanMindMap/Principles.lean` | the principles (the `principles/` of the design) |
 | `LeanMindMap/Arrows.lean` | proved implications between them (the `arrows/` of the design) |
+| `LeanMindMap/Fan.lean` | the fan family: FAN_C → FAN_D, FAN_D ↔ `UCDecBarred`, FAN_C → `UCBool` → FAN_D, all mined like the arrows |
 | `LeanMindMap/Mine.lean` | the miner, matcher, principle registry and options |
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
@@ -230,6 +240,7 @@ about two hours after the previous run of that size. The cache was eight jobs of
 | `separations/` | cited non-implications, one JSON file each (`separations/schema.json`), read by the price report |
 | `misses/` | reported wrong or missing answers, one JSON file each (`misses/schema.json`); a resolved one points at its arrow |
 | `arrows/` | contributed reductions (a library statement to a principle), `<hash>.lean` plus `<hash>.json` provenance |
+| `priorart/` | earlier proofs of relations the tool knows, in formal libraries (pinned commit, declarations, license) and papers, one JSON file each (`priorart/schema.json`); not read by the price report |
 | `graph/` | generated output (`principles.json`, built by CI and uploaded as an artifact); not tracked |
 | `server/` | a local MCP server over the JSON commands (elaborate, price, graph, contribute), built on the Lean REPL (leanprover-community/repl) |
 | `ci/` | content and axiom checks run by CI |
@@ -344,16 +355,16 @@ repository's branch protection settings.
   a vendored `lakefile.lean` and `lakefile.toml`, and changes to the pinned lakefile
   (`leanLibDir`, `buildDir`, `packagesDir`, and `srcDir`, `roots` or `globs` on a library). A
   local module loaded from a decoy copy, or with no file in the build output, is a planted case of
-  the guard. The content controls cover, in each of the three folders where it applies, a wrong
+  the guard. The content controls cover, in each of the four folders where it applies, a wrong
   file name, a missing or orphaned half of an arrow, a wrong `hash` field, JSON that does not
   parse, a schema violation, an empty folder, and a missing folder or schema. A check that can no
   longer go red is itself a failure.
 - **content** requires every Lean file in `arrows/` to be named by the hash of its own bytes, and
   to have a metadata file of the same name whose `hash` field names that hash. It requires every
-  JSON entry in `arrows/`, `separations/` and `misses/` to validate against that folder's
-  `schema.json`, and every entry in `separations/` and `misses/` to be named by the hash of its
-  own bytes. Each of the three folders must contain at least one entry, and a missing folder or
-  schema stops the check.
+  JSON entry in `arrows/`, `separations/`, `misses/` and `priorart/` to validate against that
+  folder's `schema.json`, and every entry in `separations/`, `misses/` and `priorart/` to be named
+  by the hash of its own bytes. Each of the four folders must contain at least one entry, and a
+  missing folder or schema stops the check.
 - **core** builds the Lean core, which has no Mathlib, and its tests with the pinned toolchain,
   fails on any warning, and builds the core graph. The kernel-level guards above run as part of
   that build, which also builds the `lmm_axioms` program.

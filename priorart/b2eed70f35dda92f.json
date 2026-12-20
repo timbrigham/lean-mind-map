@@ -1,0 +1,39 @@
+{
+  "relation": {
+    "statement": "FAN_Δ is equivalent to uniform continuity of every Bool-valued test on Cantor space that is constant past a decidable bar (UCDecBarred); 'continuous iff finitely supported' over choice-free topologies is equivalent to UCBool and implies FAN_Δ.",
+    "kind": "iff",
+    "principles": [
+      "FAN_D"
+    ]
+  },
+  "source": {
+    "kind": "lean",
+    "repository": "timbrigham/ZeroParadox",
+    "commit": "65cad7e19bbf963e7285c1dcf9546a7ae258b49e",
+    "public": false,
+    "path": "ZeroParadox/Category/ChoiceCantorTopology.lean",
+    "declarations": [
+      "ZeroParadox.ftd_iff_ucDecBarred",
+      "ZeroParadox.ftd_of_ucDecBarred",
+      "ZeroParadox.ucDecBarred_of_ucBool",
+      "ZeroParadox.ftd_of_cantorContinuousIffSupports",
+      "ZeroParadox.cantorContinuousIffSupports_iff_ucBool"
+    ],
+    "license": "Apache-2.0",
+    "toolchain": "leanprover/lean4:v4.35.0"
+  },
+  "lean_mind_map": {
+    "relationship": "ported",
+    "declarations": [
+      "LeanMindMap.fanD_iff_ucDecBarred",
+      "LeanMindMap.fanD_of_ucDecBarred",
+      "LeanMindMap.ucDecBarred_of_ucBool",
+      "LeanMindMap.fanD_of_ucBool"
+    ],
+    "status": "proved"
+  },
+  "located": "ChoiceCantorTopology.lean section III: ucDecBarred_of_ftd, ftd_of_ucDecBarred, ftd_iff_ucDecBarred, ucDecBarred_of_ucBool, ftd_of_cantorContinuousIffSupports",
+  "read": "at source, 2026-12-19 (local checkout of the illustrated branch)",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "Adapted, not independently re-proved: LeanMindMap/Fan.lean's pastBar, barPast, barPast_succ, decBarredBy_pastBar, ucDecBarred_of_fanD, fanD_of_ucDecBarred and ucDecBarred_of_ucBool follow this file's code step by step, with Mathlib's Nat.find replaced by the core-only firstHit and seqPrefix by initSeg. Same license (Apache-2.0) and owner. The commit was not on a public branch on 2026-12-19 (checked against the local checkout's remote-tracking refs); recheck the pin once it is published. Statement names differ: ZeroParadox's FTD is LeanMindMap.FanD (bridges/ZeroParadox.lean, ftd_iff). LeanMindMap has the UCDecBarred part only: the statements over ZeroParadox's hand-built topologies (CantorContinuousIffSupports) are not in LeanMindMap."
+}

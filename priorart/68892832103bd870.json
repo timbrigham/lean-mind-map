@@ -1,0 +1,29 @@
+{
+  "relation": {
+    "statement": "FAN_Δ is equivalent to: every continuous function 2^N -> N with a continuous modulus of continuity is uniformly continuous (MUC). The half MUC -> FAN_Δ takes f(α) = min {n | ᾱn ∈ B}, which is its own modulus.",
+    "kind": "iff",
+    "principles": [
+      "FAN_D"
+    ]
+  },
+  "source": {
+    "kind": "paper",
+    "citation": {
+      "authors": "Josef Berger",
+      "title": "The Fan Theorem and Uniform Continuity",
+      "year": 2005,
+      "venue": "New Computational Paradigms (CiE 2005), Lecture Notes in Computer Science 3526, pp. 18-22"
+    }
+  },
+  "lean_mind_map": {
+    "relationship": "argument-followed",
+    "declarations": [
+      "LeanMindMap.fanD_iff_ucDecBarred"
+    ],
+    "status": "cited, not proved"
+  },
+  "located": "As reported in Diener, arXiv:1804.05495v3, Proposition 3.3.7 (page 63), reference [7]; and in Berger, arXiv:2001.00064v2, Proposition 7 (page 12), reference [1]",
+  "read": "as reported in Diener arXiv:1804.05495v3 and Berger arXiv:2001.00064v2, both read at source 2026-12-19; the CiE 2005 paper itself was not retrieved",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "LeanMindMap proves a Bool-valued form (UCDecBarred, fanD_iff_ucDecBarred), not the N-valued MUC equivalence: its test reads the bit at the first hit rather than the first-hit index, so it stays Bool-valued."
+}

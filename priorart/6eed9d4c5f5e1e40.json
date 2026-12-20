@@ -1,0 +1,36 @@
+{
+  "relation": {
+    "statement": "The decidable fan theorem is equivalent to: every oracle-total functional of the project's oracle combinator calculus has a modulus over the oracle points. The converse half codes a decidable bar as an oracle stream and returns the bit at the first stage meeting the bar; flipping that bit refutes any modulus shorter than the first hit.",
+    "kind": "iff",
+    "principles": [
+      "FAN_D"
+    ]
+  },
+  "source": {
+    "kind": "lean",
+    "repository": "sigilante/lean-ski",
+    "commit": "8f8a64d4034dbefb422211f34430e6e7b42e97c3",
+    "public": true,
+    "path": "Ski/FanReverse.lean",
+    "declarations": [
+      "FanReverse.FB",
+      "FanReverse.localO'_fanDelta",
+      "FanReverse.fanDelta_iff",
+      "FanReverse.fanDelta_iff'"
+    ],
+    "license": "MIT",
+    "toolchain": "leanprover/lean4:v4.31.0"
+  },
+  "lean_mind_map": {
+    "relationship": "cited-only",
+    "declarations": [
+      "LeanMindMap.fanD_of_ucDecBarred",
+      "LeanMindMap.fanD_iff_ucDecBarred"
+    ],
+    "status": "cited, not proved"
+  },
+  "located": "Ski/FanReverse.lean: module docstring lines 5-49 (the first-hit bit flip), FB line 424, localO'_fanDelta line 478, fanDelta_iff line 521, fanDelta_iff' line 526; FanDelta is imported from Ski/Fan.lean",
+  "read": "at source, 2026-12-19 (GitHub API, file at the pinned commit)",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "The statement is over lean-ski's own calculus, so it cannot be ported as an arrow a user's statement would match; the shared content is the argument, the same first-hit bit flip as LeanMindMap.fanD_of_ucDecBarred. Its docstring states that everything in the module uses only propext and Quot.sound; not re-checked here (different toolchain)."
+}
