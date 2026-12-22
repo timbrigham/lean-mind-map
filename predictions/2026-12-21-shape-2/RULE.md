@@ -79,3 +79,12 @@ beat the baseline.
 2. The 18 names and statements are listed, both predictions are written for each, and that file is
    committed before any proof is attempted.
 3. The items are settled, and the results are committed.
+
+## Amendment (2026-12-21, committed before any selection was run)
+
+`Mathlib.Logic.Basic` does not exist at the pinned commit: there is no `Mathlib/Logic/Basic.lean`.
+The `.olean` on disk is a leftover of an older build (header `4.30.0-rc2`), and Lean refuses to load
+it. The substitute is chosen mechanically, before any theorem is looked at: of the modules that are
+files directly in `Mathlib/Logic/` at that commit, the one whose module name has the smallest SHA-256.
+Everything else in the rule is unchanged.
+Result: `Mathlib.Logic.Relator` (SHA-256 prefix 189e95ba6f06; the files there are Hydra, OpClass, Pairwise, Relation, Relator).
