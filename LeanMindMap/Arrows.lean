@@ -170,4 +170,101 @@ theorem barInductionD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : BarIndu
 theorem fanD_of_lem_of_dc (hEM : LEM) (hDC : DependentChoice) : FanD :=
   fanD_of_barInductionD (barInductionD_of_lem_of_dc hEM hDC)
 
+/-! ## Disjunctive Markov's principle, unique choice and choice on `Bool` -/
+
+/-- LLPO gives MP∨, which only adds a hypothesis. Diener, arXiv:1804.05495, Remark 2.3.2. -/
+theorem mpOr_of_llpo (h : LLPO) : MPOr := fun a hone _ => h a hone
+
+/-- MP gives MP∨: a sequence that is not `false` everywhere has a `true` term, and with at most one
+`true` term the other parity is `false` everywhere. -/
+theorem mpOr_of_mp (h : MP) : MPOr := fun a hone hne => by
+  obtain ⟨k, hk⟩ := h a fun hn => hne fun n => by
+    cases e : a n
+    · rfl
+    · exact absurd ⟨n, e⟩ hn
+  rcases Nat.mod_two_eq_zero_or_one k with hm | hm
+  · refine Or.inr fun n => ?_
+    cases e : a (2 * n + 1)
+    · rfl
+    · have := hone _ _ e hk; omega
+  · refine Or.inl fun n => ?_
+    cases e : a (2 * n)
+    · rfl
+    · have := hone _ _ e hk; omega
+
+theorem uniqueChoiceBool_of_uniqueChoice (h : UniqueChoice) : UniqueChoiceBool :=
+  fun A R hR => h A Bool R hR
+
+/-- Unique choice into `Bool` is equivalent to its truncated form, a function that picks the
+element of every uniquely inhabited predicate on `Bool`, under `Nonempty`. The proof follows
+`ucAt_iff_frr` in the ZeroParadox project (`ZeroParadox/Category/ChoicePerCarrier.lean`,
+timbrigham/ZeroParadox@4ac0d09d). -/
+theorem uniqueChoiceBool_iff_nonempty : UniqueChoiceBool ↔
+    Nonempty (∀ P : Bool → Prop, (∃ b, P b ∧ ∀ b', P b' → b' = b) → {b : Bool // P b}) := by
+  constructor
+  · intro h
+    obtain ⟨f, hf⟩ := h {P : Bool → Prop // ∃ b, P b ∧ ∀ b', P b' → b' = b}
+      (fun i b => i.1 b) (fun i => i.2)
+    exact ⟨fun P hP => ⟨f ⟨P, hP⟩, hf ⟨P, hP⟩⟩⟩
+  · rintro ⟨uc⟩ A R hR
+    exact ⟨fun a => (uc (R a) (hR a)).1, fun a => (uc (R a) (hR a)).2⟩
+
+/-- **Diaconescu's argument**: choice on `Bool` gives LEM. Given `p`, the predicates
+`b = true ∨ p` and `b = false ∨ p` are inhabited; if the chosen values differ, `p` fails (by
+`funext` and `propext`, `p` would make the predicates equal), and if they agree, `p` holds. The
+proof follows `em_of_choiceFragment` in the ZeroParadox project
+(`ZeroParadox/Category/ExcludedMiddleBridge.lean`). -/
+theorem lem_of_choiceBool (h : ChoiceBool) : LEM := by
+  obtain ⟨ch, hch⟩ := h
+  intro p
+  let A : Bool → Prop := fun b => b = true ∨ p
+  let B : Bool → Prop := fun b => b = false ∨ p
+  have hA : A (ch A) := hch A ⟨true, Or.inl rfl⟩
+  have hB : B (ch B) := hch B ⟨false, Or.inl rfl⟩
+  have hpAB : p → ch A = ch B := fun hp => by
+    have : A = B := funext fun _ => propext ⟨fun _ => Or.inr hp, fun _ => Or.inr hp⟩
+    rw [this]
+  cases Bool.decEq (ch A) (ch B) with
+  | isFalse hne => exact Or.inr fun hp => hne (hpAB hp)
+  | isTrue heq =>
+    rcases hA with hAt | hp
+    · rcases hB with hBf | hp
+      · exact absurd (hAt.symm.trans (heq.trans hBf)) (by decide)
+      · exact Or.inl hp
+    · exact Or.inl hp
+
+/-- Choice on `Bool` gives unique choice into `Bool`: choose from each `R a`. -/
+theorem uniqueChoiceBool_of_choiceBool (h : ChoiceBool) : UniqueChoiceBool := by
+  obtain ⟨ch, hch⟩ := h
+  intro A R hR
+  exact ⟨fun a => ch (R a), fun a => hch (R a) ((hR a).elim fun b hb => ⟨b, hb.1⟩)⟩
+
+/-- LEM and unique choice into `Bool` give choice on `Bool`: decide `S true` by LEM, and take the
+unique value of that decision as data. With `lem_of_choiceBool` and
+`uniqueChoiceBool_of_choiceBool`, choice on `Bool` is exactly LEM together with unique choice into
+`Bool`. The relation `R` is the one in `dtdOfUCBool`, and the equivalence is `cf_iff_em_and_ucBool`,
+both in the ZeroParadox project (`ZeroParadox/Category/ChoicePerCarrier.lean`,
+timbrigham/ZeroParadox@4ac0d09d). An earlier result of the same shape, for Boolean comprehension
+in place of choice on `Bool`, is `boolComp_iff` in dbccpage/omega_codex
+(`priorart/2b37de4fd3693843.json`). -/
+theorem choiceBool_of_lem_of_uniqueChoiceBool (hEM : LEM) (hUC : UniqueChoiceBool) :
+    ChoiceBool := by
+  let R : (Bool → Prop) → Bool → Prop := fun S b => (S true ∧ b = true) ∨ (¬ S true ∧ b = false)
+  have hR : ∀ S, ∃ b, R S b ∧ ∀ b', R S b' → b' = b := fun S =>
+    (hEM (S true)).elim
+      (fun h => ⟨true, Or.inl ⟨h, rfl⟩, fun _ hb => hb.elim And.right fun hn => absurd h hn.1⟩)
+      (fun h => ⟨false, Or.inr ⟨h, rfl⟩, fun _ hb => hb.elim (fun hs => absurd hs.1 h) And.right⟩)
+  obtain ⟨f, hf⟩ := hUC _ R hR
+  refine ⟨f, fun S ⟨b, hb⟩ => ?_⟩
+  rcases hf S with ⟨ht, e⟩ | ⟨hn, e⟩
+  · rw [e]; exact ht
+  · rw [e]
+    cases b
+    · exact hb
+    · exact absurd hb hn
+
+theorem choiceBool_iff_lem_and_uniqueChoiceBool : ChoiceBool ↔ LEM ∧ UniqueChoiceBool :=
+  ⟨fun h => ⟨lem_of_choiceBool h, uniqueChoiceBool_of_choiceBool h⟩,
+   fun ⟨hEM, hUC⟩ => choiceBool_of_lem_of_uniqueChoiceBool hEM hUC⟩
+
 end LeanMindMap

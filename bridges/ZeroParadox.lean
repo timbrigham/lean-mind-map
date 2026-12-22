@@ -1,5 +1,7 @@
 import LeanMindMap
 import ZeroParadox.Category.ChoiceCalibration
+import ZeroParadox.Category.ChoicePerCarrier
+import ZeroParadox.Category.ExcludedMiddleBridge
 import ZeroParadox.Computability.ArrivalRungs
 
 /-!
@@ -40,6 +42,14 @@ theorem bid_iff : _root_.ZeroParadox.BID ↔ LeanMindMap.BarInductionD := by
   simp only [_root_.ZeroParadox.BID, _root_.ZeroParadox.BarInduction,
     LeanMindMap.BarInductionD, seqPrefix_eq_initSeg]
 
+/-- The project's choice fragment and `ChoiceBool` have the same body. -/
+theorem choiceFragment_iff : _root_.ZeroParadox.ChoiceFragment ↔ LeanMindMap.ChoiceBool := Iff.rfl
+
+/-- Unique choice into `Bool`, truncated (`UCAt Bool`), is the functional-relation form; the
+project's `ucAt_iff_frr` at `Bool` states exactly this, up to unfolding `∃!`. -/
+theorem ucAt_bool_iff : _root_.ZeroParadox.PerCarrier.UCAt Bool ↔ LeanMindMap.UniqueChoiceBool :=
+  _root_.ZeroParadox.PerCarrier.ucAt_iff_frr Bool
+
 end LeanMindMapBridge.ZeroParadox
 
 #print axioms LeanMindMapBridge.ZeroParadox.excludedMiddle_iff
@@ -51,3 +61,5 @@ end LeanMindMapBridge.ZeroParadox
 #print axioms LeanMindMapBridge.ZeroParadox.seqPrefix_eq_initSeg
 #print axioms LeanMindMapBridge.ZeroParadox.ftd_iff
 #print axioms LeanMindMapBridge.ZeroParadox.bid_iff
+#print axioms LeanMindMapBridge.ZeroParadox.choiceFragment_iff
+#print axioms LeanMindMapBridge.ZeroParadox.ucAt_bool_iff

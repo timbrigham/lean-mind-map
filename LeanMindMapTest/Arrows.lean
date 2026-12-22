@@ -62,3 +62,21 @@ open LeanMindMap
 #guard_msgs in #print axioms fanC_of_ucBool_of_uniqueChoice
 /-- info: 'LeanMindMap.fanC_iff_ucBool_of_uniqueChoice' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms fanC_iff_ucBool_of_uniqueChoice
+/-- info: 'LeanMindMap.mpOr_of_llpo' does not depend on any axioms -/
+#guard_msgs in #print axioms mpOr_of_llpo
+/-- info: 'LeanMindMap.mpOr_of_mp' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms mpOr_of_mp
+/-- info: 'LeanMindMap.uniqueChoiceBool_of_uniqueChoice' does not depend on any axioms -/
+#guard_msgs in #print axioms uniqueChoiceBool_of_uniqueChoice
+/-- info: 'LeanMindMap.uniqueChoiceBool_iff_nonempty' does not depend on any axioms -/
+#guard_msgs in #print axioms uniqueChoiceBool_iff_nonempty
+/-- info: 'LeanMindMap.lem_of_choiceBool' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms lem_of_choiceBool
+/-- info: 'LeanMindMap.uniqueChoiceBool_of_choiceBool' does not depend on any axioms -/
+#guard_msgs in #print axioms uniqueChoiceBool_of_choiceBool
+/-- info: 'LeanMindMap.choiceBool_of_lem_of_uniqueChoiceBool' does not depend on any axioms -/
+#guard_msgs in #print axioms choiceBool_of_lem_of_uniqueChoiceBool
+/-- info: 'LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms choiceBool_iff_lem_and_uniqueChoiceBool
+/-- info: 'LeanMindMap.uniqueChoiceCN_of_uniqueChoice' does not depend on any axioms -/
+#guard_msgs in #print axioms uniqueChoiceCN_of_uniqueChoice

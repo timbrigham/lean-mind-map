@@ -5,7 +5,7 @@ import LeanMindMap.Principles
 
 Statements about Boolean tests `f : (Nat → Bool) → Bool` on Cantor space, and their relations to
 the fan theorems `FanD` and `FanC`. No theorem here uses `Classical.choice`;
-`LeanMindMapTest/Arrows.lean` locks the footprints of the thirteen results below. The miner reads
+`LeanMindMapTest/Arrows.lean` locks the footprints of the fourteen results below. The miner reads
 this module like `LeanMindMap.Arrows`.
 
 Proved here:
@@ -43,13 +43,17 @@ Proved here:
 - `fanC_of_ucBool_of_uniqueChoice`, `fanC_iff_ucBool_of_uniqueChoice`: `UCBool` implies FAN_c
   given unique choice from Cantor space to ℕ (`UniqueChoiceCN`), so under that hypothesis the two
   are equivalent. The route is Diener's (Proposition 3.4.2, page 66), through `UCNat`.
-Everything in the last two sections of this file except `ucBool_of_ucNat` and `ucBool_iff_ucNat`
+- `uniqueChoiceCN_of_uniqueChoice`: `UniqueChoiceCN` is the instance of unique choice (`UniqueChoice`,
+  in `LeanMindMap/Principles.lean`) from Cantor space to ℕ.
+Everything in the last two sections of this file except `ucBool_of_ucNat`, `ucBool_iff_ucNat` and
+`uniqueChoiceCN_of_uniqueChoice`
 (the definitions, the helper lemmas, `ucNat_of_ucBool`, the `LastFail` lemmas,
 `exists_bound_of_length`, `fanC_bound_of_ucNat_of_lastFail` and the two unique-choice theorems) is
 adapted from
 `ProbeFanC.lean` (2026-12-20), an unpublished scratch probe in the author's ZeroParadox project,
 written with an AI assistant (Claude), and restated here on `initSeg` and `padWord`; the probe is
-not in a public repository. `ucBool_of_ucNat` and `ucBool_iff_ucNat` are new here.
+not in a public repository. `ucBool_of_ucNat`, `ucBool_iff_ucNat` and `uniqueChoiceCN_of_uniqueChoice`
+are new here.
 
 Proved given unique choice from Cantor space to ℕ; open without it: `UCBool → FanC`. Diener's
 proof that boundedness of pointwise continuous `f : 2^ℕ → ℕ` implies FAN_c (Proposition 3.4.2,
@@ -498,6 +502,10 @@ is the graph of a function. Not a principle of the tool: it appears only as a hy
 def UniqueChoiceCN : Prop :=
   ∀ R : (Nat → Bool) → Nat → Prop, (∀ a, ∃ n, R a n ∧ ∀ n', R a n' → n' = n) →
     ∃ m : (Nat → Bool) → Nat, ∀ a, R a (m a)
+
+/-- Unique choice gives `UniqueChoiceCN`, its instance from Cantor space to `Nat`. -/
+theorem uniqueChoiceCN_of_uniqueChoice (h : UniqueChoice) : UniqueChoiceCN :=
+  fun R hR => h _ _ R hR
 
 theorem initSeg_split_le (a : Nat → Bool) {n k : Nat} (h : n ≤ k) :
     initSeg a k = initSeg a n ++ (initSeg a k).drop n := by

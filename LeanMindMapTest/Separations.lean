@@ -62,9 +62,9 @@ def expectLlpoNotLpo : MetaM Unit := do
 
 * R1: WLEM does not imply LPO (cited, unconditional) and WLEM → WLPO (`wlpo_of_wlem`) give WLPO
   does not imply LPO.
-* LLPO does not imply MP is NOT an unconditional conclusion: the only source is WLPO does not
-  imply MP, which is conditional, so with WLPO → LLPO (`llpo_of_wlpo`) it holds only under that
-  entry's condition (reported under `condNotImplies`).
+* LLPO does not imply MP is NOT an unconditional conclusion: both sources are conditional (WLPO
+  does not imply MP, and WLEM does not imply MP from X_U, whose sequential form awaits review), so
+  it is reported only under `condNotImplies`.
 * R1 then R2: LPO does not imply LEM (cited), LPO → MP and nothing but LEM implies LEM give
   MP does not imply LEM. -/
 
@@ -76,16 +76,14 @@ def expectDerived : MetaM Unit := do
   logInfo m!"PASS derived (R1) WLPO does not imply LPO: {c.fact.provenance}"
   let r ← priceOf ``LLPO
   if r.seps.notImplies.any (·.other == "MP") then
-    throwError "LLPO/MP: reported unconditionally, but its only source is conditional"
-  let e ← entryFor "WLPO" "MP"
-  let some d := r.seps.condNotImplies.find? (·.other == "MP")
-    | throwError "LLPO/MP: not reported under a condition; got {r.seps.condNotImplies.map (·.other)}"
-  unless d.fact.entry.id == e.id do
-    throwError "LLPO/MP: conditional cites {d.fact.entry.id}, expected the (WLPO, MP) entry {e.id}"
-  unless d.fact.fwd.map edgeLabel == [toString ``llpo_of_wlpo] do
-    throwError "LLPO/MP: R1 chain {d.fact.fwd.map edgeLabel}, expected [llpo_of_wlpo]"
-  logInfo m!"PASS conditional (R1) LLPO does not imply MP, only under WLPO/MP's condition: \
-    {d.fact.provenance}"
+    throwError "LLPO/MP: reported unconditionally, but its sources are conditional"
+  let srcs := [(← entryFor "WLPO" "MP").id, (← entryFor "WLEM" "MP").id]
+  let ds := r.seps.condNotImplies.filter (·.other == "MP")
+  if ds.isEmpty then
+    throwError "LLPO/MP: not reported under a condition; got {r.seps.condNotImplies.map (·.other)}"
+  unless ds.all (fun d => srcs.contains d.fact.entry.id) do
+    throwError "LLPO/MP: a conditional report cites {ds.map (·.fact.entry.id)}, expected {srcs}"
+  logInfo m!"PASS conditional (R1) LLPO does not imply MP, only under its sources' conditions"
   let m ← expectNotImplies ``MP "LEM" "LPO" "LEM" false
   logInfo m!"PASS derived (R1) MP does not imply LEM: {m.fact.provenance}"
 
@@ -238,7 +236,8 @@ def expectConditional : MetaM Unit := do
     let inCond := r.seps.condNotImplies.any fun c =>
       c.other == "WLEM" && c.fact.entry.conditions == cond
     unless inCond do throwError "conditional: LLPO does not imply WLEM is not under the condition"
-    let derived := r.seps.condFacts.find? fun f => f.y == "LLPO" && f.w == "LEM"
+    -- several conditional facts can share the pair (other entries carry other conditions)
+    let derived := r.seps.condFacts.filter fun f => f.y == "LLPO" && f.w == "LEM"
     unless derived.any (fun f => f.entry.conditions == cond &&
         f.bwd.map edgeLabel == [toString ``wlem_of_lem]) do
       throwError "conditional: the R2 consequence LLPO does not imply LEM is not carried under C"

@@ -30,7 +30,8 @@ namespace LeanMindMap
 def builtinPrinciples : Array (String × Name) := #[
   ("LEM", ``LEM), ("WLEM", ``WLEM), ("LPO", ``LPO), ("WLPO", ``WLPO), ("LLPO", ``LLPO),
   ("MP", ``MP), ("FAN_D", ``FanD), ("FAN_C", ``FanC), ("BI_D", ``BarInductionD), ("ACC", ``CountableChoice),
-  ("DC", ``DependentChoice)]
+  ("DC", ``DependentChoice), ("MP_or", ``MPOr), ("AC!", ``UniqueChoice),
+  ("AC!_Bool", ``UniqueChoiceBool), ("AC_Bool", ``ChoiceBool)]
 
 /-- Built-in principles followed by registered ones. -/
 def allPrinciples : CoreM (Array (String × Name)) := do
@@ -169,6 +170,28 @@ def search (S : Expr) (Sps : List Name) (single : Array Edge) (idx : SearchIndex
         unless seen do
           next := next.push nodes.size
           nodes := nodes.push { e := dst, lps := ed.lps, parent := some (i, j), key := dk }
+      -- forward only: a conjunction implies each of its parts (`And.left`, `And.right`)
+      -- (a definition that unfolds to a conjunction counts)
+      let ew ← if forward then (try withTransparency .default (whnf n.e) catch _ => pure n.e)
+        else pure n.e
+      if forward && ew.isAppOfArity ``And 2 && !ew.hasLooseBVars then
+        let A := ew.appFn!.appArg!
+        let B := ew.appArg!
+        for (part, proj) in [(A, ``And.left), (B, ``And.right)] do
+          if nodes.size ≥ maxNodes then break
+          let head := Expr.lam `h n.e (mkApp3 (mkConst proj) A B (.bvar 0)) .default
+          let ed : Edge := { src := proj, lps := n.lps, hyps := #[n.e], concl := part,
+                             head? := some head }
+          edges := edges.push ed
+          let j := edges.size - 1
+          let dk ← if idx.enabled then shapeKeySafe part n.lps else pure wildKey
+          let mut seen := false
+          for m in nodes do
+            unless keysCompatible dk m.key do continue
+            if ← stmtMatch part n.lps m.e m.lps then seen := true; break
+          unless seen do
+            next := next.push nodes.size
+            nodes := nodes.push { e := part, lps := n.lps, parent := some (i, j), key := dk }
       -- forward only: a type-quantified statement implies each of its instances (never the
       -- converse, so an answer through an instance is never generalized)
       unless instOn do continue
@@ -333,10 +356,11 @@ def answers (S : Expr) (Sps : List Name) (nodes : Array Node) (single : Array Ed
       -- an unconstrained statement universe stays a parameter; a constrained one is recorded
       let mut spec : List (Name × Level) := []
       for (u, p) in us.zip Sps do
-        if ← isLevelMVarAssigned u.mvarId! then
-          let l ← instantiateLevelMVars u
-          spec := spec ++ [(p, (zeroLevelMVars (mkSort l)).sortLevel!)]
-        else assignLevelMVar u.mvarId! (.param p)
+        -- a universe that unification only linked to another unassigned metavariable is still
+        -- unconstrained, whichever way the link points
+        match ← instantiateLevelMVars u with
+        | .mvar m => assignLevelMVar m (.param p)
+        | l => spec := spec ++ [(p, (zeroLevelMVars (mkSort l)).sortLevel!)]
       return (zeroLevelMVars (← instantiateMVars t), zeroLevelMVars (← instantiateMVars Si), spec)
     try
       let (t, Si, spec) ← attempt

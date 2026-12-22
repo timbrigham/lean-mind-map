@@ -1,0 +1,39 @@
+{
+  "relation": {
+    "statement": "Boolean comprehension (every predicate on every type in Type has a Bool-valued characteristic function) is equivalent to excluded middle together with unique choice into Bool; the same for negated predicates with the weak law of excluded middle in place of excluded middle.",
+    "kind": "iff",
+    "principles": [
+      "LEM",
+      "WLEM",
+      "AC!_Bool"
+    ]
+  },
+  "source": {
+    "kind": "lean",
+    "repository": "dbccpage/omega_codex",
+    "commit": "ee60c4034a970c9988065dfabeaf165e56e47adc",
+    "public": true,
+    "path": "fm/lean/Math/WitnessedDifference/LocatedCellPrices.lean",
+    "declarations": [
+      "WitnessedDifference.LocatedCellPrices.boolComp_iff",
+      "WitnessedDifference.LocatedCellPrices.negBoolComp_iff",
+      "WitnessedDifference.LocatedCellPrices.boolComp_em",
+      "WitnessedDifference.LocatedCellPrices.boolComp_uniqueChoice",
+      "WitnessedDifference.LocatedCellPrices.boolComp_of_em_uniqueChoice"
+    ],
+    "license": "Apache-2.0",
+    "toolchain": "leanprover/lean4:v4.35.0"
+  },
+  "lean_mind_map": {
+    "relationship": "cited-only",
+    "declarations": [
+      "LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool",
+      "LeanMindMap.choiceBool_of_lem_of_uniqueChoiceBool"
+    ],
+    "status": "cited, not proved"
+  },
+  "located": "LocatedCellPrices.lean: definitions EM (line 66), BoolComp (70), UniqueChoiceBool (75), NegBoolComp (80); boolComp_iff (122), negBoolComp_iff (440)",
+  "read": "at source, 2026-12-21 (fetched at the pinned commit with the GitHub API)",
+  "submitted_by": "AI-drafted (Claude), disclosed",
+  "notes": "Earlier than lean-mind-map's neighbouring result: the file's first commit in that repository is 8a023442, 2026-12-04. lean-mind-map proves a different statement of the same shape, choice on Bool (a choice function for the inhabited predicates on Bool) is exactly LEM together with unique choice into Bool; its proof was written from ZeroParadox's cf_iff_em_and_ucBool, not from this file, and BoolComp itself is not a lean-mind-map principle. The source's UniqueChoiceBool states uniqueness as a separate hypothesis; lean-mind-map's AC!_Bool states it inside the existential; the two are interderivable but no bridge is proved here. The same repository's ChoicePrinciplePrices.lean (same commit) has related results, for example fin_total_rel_has_selector (choice over Fin n, no axiom stated in the type) and partialTests_iff_uniqueChoiceBool; they were listed, not read in full."
+}

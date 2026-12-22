@@ -51,7 +51,11 @@
               "FAN_C",
               "BI_D",
               "ACC",
-              "DC"
+              "DC",
+              "MP_or",
+              "AC!",
+              "AC!_Bool",
+              "AC_Bool"
             ]
           }
         }

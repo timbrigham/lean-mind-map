@@ -130,14 +130,17 @@ at. `set_option mindmap.profile true` adds per-stage timings to the report.
 
 ## Principles
 
-`LeanMindMap/Principles.lean` states eleven principles, all in `Prop`: LEM, WLEM, LPO, WLPO,
-LLPO, Markov's principle, the decidable fan theorem (FAN_D), the fan theorem for c-bars (FAN_C),
-decidable bar induction, countable choice and dependent choice. LEM and WLEM quantify over
-propositions; LPO, WLPO, LLPO, Markov's principle and the fan theorems over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
-principles over types in `Type`. The forms of the first six, of countable and
+`LeanMindMap/Principles.lean` states fifteen principles, all in `Prop`: LEM, WLEM, LPO, WLPO,
+LLPO, Markov's principle, disjunctive Markov's principle (MP∨), the decidable fan theorem (FAN_D),
+the fan theorem for c-bars (FAN_C), decidable bar induction, countable choice, dependent choice,
+unique choice (AC!), unique choice into `Bool` (AC!_Bool) and choice on `Bool` (AC_Bool). LEM and
+WLEM quantify over propositions; LPO, WLPO, LLPO, the two Markov principles and the fan theorems
+over `Nat → Bool`; bar induction over `Nat → Nat`; the choice principles over types in `Type`
+(choice on `Bool` over predicates on `Bool`). The forms of the first six, of MP∨, of countable and
 dependent choice, and of the fan theorems (introduction to chapter 3, page 51, with Bool-valued
 bars) follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
-follows Kawai (arXiv:1808.04082, section 5.1). A project can register its own
+follows Kawai (arXiv:1808.04082, section 5.1); unique choice is functional relation reification
+as in the Rocq standard library's `Logic/ChoiceFacts.v`. A project can register its own
 principle with `mindmap_principle "label" Its.Decl`.
 
 `LeanMindMap/Arrows.lean` proves a basic set of implications among them, none using
@@ -165,6 +168,27 @@ no Batteries. `#mindmap_graph "graph/edges.json"` writes the principle-to-princi
 `#mindmap_price_json`, `#mindmap_price_json_type (<term>)` and `#mindmap_graph_json` print the
 same reports as one JSON object each, for programs (the MCP server in `server/` uses them,
 driving Lean through the Lean REPL, leanprover-community/repl).
+
+`#mindmap_table S₁ S₂ … (in Mod …)?` prints one row per statement: floor, upper bounds, exact,
+an **exact pair** `S ↔ P ∧ Q` when one is proved, and, for each principle in the option
+`mindmap.tableGiven` (default `LEM,AC!_Bool,AC!`), **what is left once that principle is free**:
+`free`, `exact Q` (with the weakest residue first and equivalent ones after it), `between`, or `not
+located`. Under a principle `P`, each answer is kernel-checked as `P → (S → Q)`, `P → (Q → S)` or
+`P → (S ↔ Q)`; principles `P` proves on its own are left out of the floor, since every statement
+would carry them. The option `mindmap.tableExclude` names theorems the table must not use, to check
+whether a row is derived from its pieces rather than read off its own iff. `#mindmap_table_json`
+prints the same rows as JSON. Details and limits: the module note of `LeanMindMap/Table.lean`.
+
+`#mindmap_price_at S (in Mod …)?` prices a statement about every type, `S : ∀ (α : Type) [insts],
+body` (or a family `(α : Type) → … → Prop`), at a **fixed but arbitrary carrier** `α`, against
+**operators** at `α`: decided, weakly decided and `¬¬`-stable equality, and per-type LPO and WLPO
+(`LeanMindMap/Operators.lean`), plus any registered with `mindmap_operator "label" decl`. The local
+price is lifted to a global one through **witness carriers**, types built from a proposition `q`
+with a proved calibration `Op (C q) → Φ q` (registered with `mindmap_witness`). Every hypothesis of
+the statement must be proved at `C q` inside the composed term; when one is not, the report says
+`no lift … is not shown to satisfy …`, and nothing is lifted. Local answers are checked as
+`∀ α [insts], body → Op α` and the converse; global ones as `S → P` and `P → S`. Details and limits:
+the module note of `LeanMindMap/PriceAt.lean`.
 
 `#mindmap_slice Some.Prefix to "file"` prices a whole library slice from the principles' side:
 for each principle, the statements located that imply it and that it implies, with chains, plus
@@ -234,6 +258,9 @@ about two hours after the previous run of that size. The cache was eight jobs of
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
+| `LeanMindMap/Table.lean` | `#mindmap_table` and `#mindmap_table_json`: one row per statement, with exact pairs and prices under a hypothesis |
+| `LeanMindMap/Operators.lean` | operators at one carrier, the witness carriers `BoolQ q` and `PLift q` with their calibrations, and the arrows the lifts use |
+| `LeanMindMap/PriceAt.lean` | `#mindmap_price_at`, `mindmap_operator`, `mindmap_witness`: pricing at one carrier, and the lift to a global price |
 | `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
@@ -452,8 +479,19 @@ repository's branch protection settings.
   `arrows/`; the golden slice imports the arrows).
 - **Matching is definitional unfolding.** Two statements that are equivalent but not
   definitionally equal match only through a proved bridge.
-- **Conditional answers are listed, not searched.** Side hypotheses are printed and never
-  discharged.
+- **Conditional answers are listed, not searched,** in `#mindmap_price`: side hypotheses are
+  printed and never discharged. `#mindmap_table` discharges them from one given principle at a
+  time, from the statements reached forward from it (three rounds at most): an edge with two or
+  more hypotheses outside those statements is not used.
+- **Pricing at one carrier lifts only through a registered witness.** A local price with no
+  witness, or whose witness is not shown to satisfy the statement's hypotheses, is not lifted, and
+  the global "not located" there is a search null: a missing witness, not a fact about the
+  statement. A statement that is a registered operator is reported locally as that operator, not as
+  a local price; its global price is still lifted through the operator's witnesses. Carriers range
+  over `Type` (not a tape or a point), and a local answer names one operator, never a pair of them.
+- **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
+  The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table` (its pairs, and
+  conjunction hypotheses in its cells under a given principle).
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
   a principle over `Type` is priced at that instance.
 - **Only axiom footprints are cached.** They are memoized per process; each query mines its
