@@ -10,7 +10,10 @@
 - **The rules:** R1 to R3 as in `2026-12-21-shape-2/RULE.md`, with R4 split as below. These rules
   are fixed before the sample is seen.
 
-### R4, split (from the miss in run 2, item 3)
+### R4, split (from run 2, item 3)
+
+Both parts are predictions to test. Neither is established. RelZ is relational choice over all types
+in `Type`.
 
 - **R4a.** A statement asserting that a function exists, on a domain that is not a finite list,
   whose value at each point is already unique, costs unique choice (AC!).

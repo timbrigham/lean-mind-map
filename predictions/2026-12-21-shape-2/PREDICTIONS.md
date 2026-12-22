@@ -7,7 +7,7 @@ Selection is by `RULE.md` and its two amendments, from Mathlib 56a00585:
 - 2 from `Mathlib.Data.Fintype.Lattice` and 4 from `Mathlib.Data.Fintype.Order`, the fallbacks for
   `Mathlib.Data.Fintype.Basic`.
 
-The walk that chose them is in `C:\lmm_scratch\sel2_walk.txt` (scratch).
+The walk through the fallback modules is in `selection-walk.txt`.
 
 Every item's Mathlib proof uses `Classical.choice`, and its type does not.
 

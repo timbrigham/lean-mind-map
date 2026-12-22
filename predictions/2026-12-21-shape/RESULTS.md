@@ -8,7 +8,7 @@ before any proof was attempted. The proofs were then checked against Mathlib
 
 None.
 
-## Hits: 12 of 12
+## Hits: 10 of 12, and 2 unsettled under the rule's definitions
 
 - **Free, proved by Mathlib's own proof, whose `#print axioms` has no `Classical.choice`: 9.**
   - 1 `Function.instReflSwapProp`, 2 `Function.LeftInverse.surjective`,
@@ -16,17 +16,20 @@ None.
     8 `Set.exists_mem_of_nonempty` and 9 `SetCoe.ext_iff`, 11 `Set.sep_subset_ofPred`,
     12 `SetCoe.exists`: no axioms.
   - 7 `Set.left_eq_inter`: [propext, Quot.sound].
-- **Not free, because the statement's own carrier is classical: 2.** 4 `Function.invFun_eq` and
+- **Unsettled under the rule: 2, not free because the statement's own carrier is classical.**
+  4 `Function.invFun_eq` and
   6 `Function.invFun_eq_of_injective_of_rightInverse` both name `Function.invFun`, and
   `#print axioms Function.invFun` is [propext, Classical.choice, Quot.sound]. Every proof of these
   statements carries `Classical.choice`, so no logical principle over the base pays for them.
+  That is what was predicted, but `RULE.md` defines a hit only for an exact price or a free one,
+  and calls anything that is neither a hit nor a miss unsettled.
 - **LEM, exact: 1.** 10 `Set.empty_ssubset`, as the closed statement
   `∀ {α : Type u} {s : Set α}, ∅ ⊂ s ↔ s.Nonempty`, is equivalent to LEM.
   - Both directions are proved with [propext, Quot.sound] only.
   - LEM → statement: case on `∃ x, x ∈ s`.
   - Statement → LEM: at `PUnit` with `s = {_ | p}`, `∅ ⊂ s` follows from `¬¬p`, and the statement
     gives `p`. That is double-negation elimination, hence LEM.
-  - Proof file: `C:\lmm_scratch\P10.lean` (scratch; not in this repository).
+  - Proof file: `proofs/P10.lean`.
 
 ## What the test does and does not show
 
@@ -41,9 +44,21 @@ None.
 
 ## A tool finding from the test
 
-Pricing #10 with its iff in scope came out "floor LEM, upper LEM, exact not located: the two
-directions specialize the statement's universes differently". The cause was a universe metavariable
+Pricing #10 with its iff in scope gave no exact answer. For LEM the tool reported "the two directions
+specialize the statement's universes differently". The cause was a universe metavariable
 that unification had only linked to another unassigned metavariable: this was read as a
-specialization in one direction and not the other. It is fixed on `principles/unique-choice`
-(eb0dbd9, with `regression_universeLink`). The same fix makes the ZeroParadox control's Kuratowski
-row exact LEM, matching the hand-made table.
+specialization in one direction and not the other. It is fixed in commit
+eb0dbd9 (with `regression_universeLink`), which reached main through pull request 20.
+
+## Corrections (2026-12-22)
+
+- This file first counted 12 hits of 12. Items 4 and 6 fit neither of the rule's definitions of a
+  hit, so they are unsettled under the rule. The message of commit 49a836c still says "12 hits".
+- The proof of #10 was first cited as a local file. It is now in `proofs/`.
+- A remark about a ZeroParadox table row was removed.
+- The tool's output for #10 was first quoted inexactly.
+- `RULE.md` says no statement from the two modules is priced in this repository. Two theorems of
+  `Mathlib.Data.Set.Basic` already had proved floors here: `Set.eq_empty_or_nonempty` (LPO) and
+  `Set.nonempty_iff_ne_empty` (MP). Neither was selected.
+- `PREDICTIONS.md` says the statements are as `#check` prints them. They are abridged.
+- `RULE.md` cites a ZeroParadox scratch report for the pattern under test. That report is not public.

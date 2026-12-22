@@ -4,12 +4,15 @@ Order of commits on `predictions/shape-test`:
 - 5d6e363: the rule;
 - 6adcab2 and bd4d6a5: two amendments, made before any statement was read;
 - 0ddd09a: the predictions, made before any proof;
-- this commit: the results.
+- 7ff8658: the results;
+- e73775a and later: the addendum and the corrections.
 
 Proofs are in `proofs/`: `P2set.lean`, `P2s3.lean`, `P2rest.lean`, `P2hydra.lean`. They are not part
 of the lake build, since they import Mathlib. Each was checked with `lean` against Mathlib 56a00585
-(toolchain v4.35.0). Each file also checks every proof against Mathlib's own statement (`example :
-type_of% @<Mathlib name> := @<proof>`) and prints its axioms.
+(toolchain v4.35.0). `P2set.lean`, `P2rest.lean` and
+`P2hydra.lean` also check every proof against Mathlib's own statement (`example :
+type_of% @<Mathlib name> := @<proof>`). `P2s3.lean` checks that its hypothesis is Mathlib's
+statement. Each file prints the axioms.
 
 ## Do the shape rules beat the baseline?
 
@@ -35,10 +38,8 @@ every such statement, even though Mathlib's own proof uses `Classical.choice`.
 - **Not proved:** any upper bound within the base. Getting the statement from a registered principle
   looks like it needs choice beyond `Bool`.
 - **Verdict:** under the rule this is unsettled, so it scores nothing for either side.
-- **What the floor suggests:** the floor is LEM. So the R4 prediction "AC!" is too low, unless AC!
-  implies LEM. That implication was not checked here, and no entry in `separations/` covers it. The
-  item points against R4 as written: a statement that picks one point per fibre is relational
-  choice, which costs at least LEM. Unique choice is not the right description.
+- **What the floor shows:** the statement implies LEM. Whether AC! implies LEM was not checked here,
+  and no entry in `separations/` covers it. So this does not show that R4's prediction is wrong.
 
 ## Settled: accidental, 17 items
 
@@ -78,38 +79,46 @@ Where Mathlib's choice came from in these items, as observed while proving:
 ## What this means
 
 - **The selection filter:** "Mathlib's proof uses choice and the statement does not" did not pick
-  out priced statements. In this sample, 17 of the 18 had choice-free proofs. In these modules,
-  Mathlib's use of choice is mostly incidental.
+  out priced statements. In this sample, 17 of the 18 had choice-free proofs. Nothing outside the sample was
+  settled.
 - **The priced side:** as in the first run, the shape rules' priced side is barely tested. The only
-  priced item (#3) suggests that R4 underestimates.
+  item where a rule fired (#3) is not scored.
 - **The tool:** no predicting feature goes into it on this evidence. A test of R1 to R4 would need
   a sample where rules fire. One option is statements already priced in an independent source, with
   the predictions written before the source is read.
 
-## Addendum (2026-12-21, after the results above): #3 is settled, a miss for both
+## Addendum (2026-12-21, rewritten 2026-12-22): the price of #3
 
-The ZeroParadox session proved that #3, over all types in `Type`, is exactly `RelZ`, with no axioms
-in either direction. The proof is in a ZeroParadox scratch probe, `SubBijOn.lean`, theorem
-`subBij_iff`.
+#3 over all types in `Type` is equivalent to relational choice.
 
-- **`RelZ`:** relational Zermelo choice. It is restated verbatim from that project's probe
-  `Sort2.lean`, line 25: `∀ β : Type, ∃ C : (β → Prop) → β → Prop, ∀ S : β → Prop, (∃ b, S b) →
-  ∃! b, C S b ∧ S b`.
-- **My check:** I compiled a copy here (`C:\lmm_scratch\SubBijCheck.lean`, scratch). All four
-  theorems there depend on no axioms. I added a check that the probe's `SubBij` is Mathlib's
-  statement at universes `{0, 0}`, up to implicit binders: `SubBij ↔ type_of%
-  @Set.exists_subset_bijOn.{0,0}`, proved in both directions.
-- **The instance:** the price is of the universe-`0` instance, not of the statement at its own
-  universe parameters, as `RULE.md` asked.
-- **Status:** the probe is scratch, and its prior art is not checked. Nothing public rests on it.
+- **Source:** ZeroParadox, `ZeroParadox/Category/ChoicePrices.lean` at commit
+  e75658f2477da30b2c87d896bf3564c2300f2ed6, theorem
+  `exists_subset_bijOn_all_iff_relationalChoice`. `RelationalChoice` is defined in the same file.
+- **The instance:** this prices the universe-`0` instance, not the statement at its own universe
+  parameters, as `RULE.md` asked.
+- **Scoring:** #3 is not scored for either side. Relational choice implies LEM
+  (`em_of_relationalChoice`, same file). It was not shown here whether AC! or LEM implies relational
+  choice, so neither prediction is shown to differ from the price.
+- **Final:** of the 17 scored items, shape rules 17 and baseline 0. All 17 were predicted
+  accidental. No prediction made by R1 to R4 was scored.
 
-Scoring, with the shape rules left as they were:
-- **#3 is a miss for the shape rules.** R4 predicted AC!, and the price is RelZ, which implies LEM
-  (`P2.lem_of_stmt3`). Whether AC! gives RelZ was not shown; I expect it does not.
-- **#3 is also a miss for the baseline.** It predicted LEM, and the price is RelZ, which implies LEM.
-  That LEM gives RelZ was not shown.
-- **Final:** shape rules 17 of 18, accidental 17 of 17 and priced 0 of 1. Baseline 0 of 18.
+R4 does not separate a function whose value is already unique from a choice among several values. It
+is not changed here. The split rule is in `../NEXT.md`, for a new run.
 
-What the miss shows: R4 treats two cases as one. A function whose value is already unique costs
-AC!. Picking one of several values is a real choice principle, and it brings LEM with it. R4 is not
-patched here. The amended rule is written in `../NEXT.md`, for a new run.
+## Corrections (2026-12-22)
+
+- The addendum first cited an unpublished file. It now cites the public theorem.
+- The addendum first scored #3 as a miss for both sides, 17 of 18 and 0 of 18. That was not
+  established. The message of commit e73775a still says "a miss".
+- `PREDICTIONS.md` pointed to a local file for the selection walk. That sentence now names
+  `selection-walk.txt`, which covers the fallback modules only. Nothing else in that file was changed.
+- `PREDICTIONS.md` calls #10 "the Dershowitz–Manna well-foundedness". No source was checked for that
+  name.
+- `RULE.md` says R1 to R4 are "copied from the handoff". That handoff is not public.
+- `RULE.md` says the first run "went 12 for 12". The corrected count is 10 hits of 12.
+- The body said that #3 points against R4. That was not established, and it was removed.
+- The message of commit e73775a says "exactly RelZ". RelZ is relational choice, and the equivalence
+  is for the universe-`0` instance only.
+- The body said that every proof file checks its proofs against Mathlib's statements. `P2s3.lean`
+  checks its hypothesis instead.
+- A general remark about Mathlib's use of choice in these modules was removed.
