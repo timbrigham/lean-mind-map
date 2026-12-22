@@ -88,3 +88,19 @@ it. The substitute is chosen mechanically, before any theorem is looked at: of t
 files directly in `Mathlib/Logic/` at that commit, the one whose module name has the smallest SHA-256.
 Everything else in the rule is unchanged.
 Result: `Mathlib.Logic.Relator` (SHA-256 prefix 189e95ba6f06; the files there are Hydra, OpClass, Pairwise, Relation, Relator).
+
+## Amendment 2 (2026-12-21, committed before any selected statement was read)
+
+The selection step ran, and only theorem names and counts were looked at:
+
+| module | theorems | proof uses choice | eligible |
+|---|---|---|---|
+| `Mathlib.Logic.Relator` | 22 | 0 | 0 |
+| `Mathlib.Data.Fintype.Basic` | 30 | 28 | 0 (each type carries choice) |
+| `Mathlib.Data.Set.Function` | 302 | 104 | 71 |
+
+The fallback is mechanical. For a module with fewer than 6 eligible theorems, its 6 are taken by
+walking the other modules that are files in the same directory (`Mathlib/Logic/` or
+`Mathlib/Data/Fintype/`), in ascending SHA-256 of the module name. Modules already used in either
+run are skipped. Each module walked contributes its eligible theorems in hash order, until the 6 are
+filled.
