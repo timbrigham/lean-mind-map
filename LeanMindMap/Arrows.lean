@@ -197,7 +197,8 @@ theorem uniqueChoiceBool_of_uniqueChoice (h : UniqueChoice) : UniqueChoiceBool :
 
 /-- Unique choice into `Bool` is equivalent to its truncated form, a function that picks the
 element of every uniquely inhabited predicate on `Bool`, under `Nonempty`. The proof follows
-`ucAt_iff_frr` in the ZeroParadox project (a commit under review, not yet public). -/
+`ucAt_iff_frr` in the ZeroParadox project (`ZeroParadox/Category/ChoicePerCarrier.lean`,
+timbrigham/ZeroParadox@4ac0d09d). -/
 theorem uniqueChoiceBool_iff_nonempty : UniqueChoiceBool ↔
     Nonempty (∀ P : Bool → Prop, (∃ b, P b ∧ ∀ b', P b' → b' = b) → {b : Bool // P b}) := by
   constructor
@@ -242,7 +243,8 @@ theorem uniqueChoiceBool_of_choiceBool (h : ChoiceBool) : UniqueChoiceBool := by
 unique value of that decision as data. With `lem_of_choiceBool` and
 `uniqueChoiceBool_of_choiceBool`, choice on `Bool` is exactly LEM together with unique choice into
 `Bool`. The relation `R` is the one in `dtdOfUCBool`, and the equivalence is `cf_iff_em_and_ucBool`,
-both in the ZeroParadox project (a commit under review, not yet public). -/
+both in the ZeroParadox project (`ZeroParadox/Category/ChoicePerCarrier.lean`,
+timbrigham/ZeroParadox@4ac0d09d). -/
 theorem choiceBool_of_lem_of_uniqueChoiceBool (hEM : LEM) (hUC : UniqueChoiceBool) :
     ChoiceBool := by
   let R : (Bool → Prop) → Bool → Prop := fun S b => (S true ∧ b = true) ∨ (¬ S true ∧ b = false)
