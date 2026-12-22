@@ -6,3 +6,5 @@ import LeanMindMap.Separations
 import LeanMindMap.Price
 import LeanMindMap.CacheGen
 import LeanMindMap.Table
+import LeanMindMap.Operators
+import LeanMindMap.PriceAt

@@ -179,6 +179,17 @@ would carry them. The option `mindmap.tableExclude` names theorems the table mus
 whether a row is derived from its pieces rather than read off its own iff. `#mindmap_table_json`
 prints the same rows as JSON. Details and limits: the module note of `LeanMindMap/Table.lean`.
 
+`#mindmap_price_at S (in Mod …)?` prices a statement about every type, `S : ∀ (α : Type) [insts],
+body` (or a family `(α : Type) → … → Prop`), at a **fixed but arbitrary carrier** `α`, against
+**operators** at `α`: decided, weakly decided and `¬¬`-stable equality, and per-type LPO and WLPO
+(`LeanMindMap/Operators.lean`), plus any registered with `mindmap_operator "label" decl`. The local
+price is lifted to a global one through **witness carriers**, types built from a proposition `q`
+with a proved calibration `Op (C q) → Φ q` (registered with `mindmap_witness`). Every hypothesis of
+the statement must be proved at `C q` inside the composed term; when one is not, the report says
+`no lift … is not shown to satisfy …`, and nothing is lifted. Local answers are checked as
+`∀ α [insts], body → Op α` and the converse; global ones as `S → P` and `P → S`. Details and limits:
+the module note of `LeanMindMap/PriceAt.lean`.
+
 `#mindmap_slice Some.Prefix to "file"` prices a whole library slice from the principles' side:
 for each principle, the statements located that imply it and that it implies, with chains, plus
 edge counts split by witness footprint. Its output has no timings, so it serves as a **golden
@@ -248,6 +259,8 @@ about two hours after the previous run of that size. The cache was eight jobs of
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
 | `LeanMindMap/Table.lean` | `#mindmap_table` and `#mindmap_table_json`: one row per statement, with exact pairs and prices under a hypothesis |
+| `LeanMindMap/Operators.lean` | operators at one carrier, the witness carriers `BoolQ q` and `PLift q` with their calibrations, and the arrows the lifts use |
+| `LeanMindMap/PriceAt.lean` | `#mindmap_price_at`, `mindmap_operator`, `mindmap_witness`: pricing at one carrier, and the lift to a global price |
 | `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
@@ -470,6 +483,10 @@ repository's branch protection settings.
   printed and never discharged. `#mindmap_table` discharges them from one given principle at a
   time, and only one step deep: an edge with two or more hypotheses that the given principle does
   not supply is not used.
+- **Pricing at one carrier lifts only through a registered witness.** A local price with no
+  witness, or whose witness is not shown to satisfy the statement's hypotheses, is not lifted, and
+  the global "not located" there is a search null. Carriers range over `Type` (not a tape or a
+  point), and a local answer names one operator, never a pair of them.
 - **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
   The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table`'s pairs.
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
