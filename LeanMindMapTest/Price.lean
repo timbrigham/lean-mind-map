@@ -63,6 +63,13 @@ def expectPrice (n : Name) (exact : List String) (floorHas : List String := [])
 #eval expectPrice ``BarInductionD ["BI_D"]
 #eval expectPrice ``DependentChoice ["DC"] (floorHas := ["ACC"])
 #eval expectPrice ``CountableChoice ["ACC"] (floorNot := ["DC"]) (upperHas := ["DC"])
+-- Disjunctive Markov, unique choice and choice on Bool (Principles.lean, Arrows.lean).
+#eval expectPrice ``MPOr ["MP_or"] (floorNot := ["LLPO", "MP"]) (upperHas := ["LLPO", "MP", "LEM"])
+#eval expectPrice ``UniqueChoice ["AC!"] (floorHas := ["AC!_Bool"]) (floorNot := ["LEM", "AC_Bool"])
+#eval expectPrice ``UniqueChoiceBool ["AC!_Bool"] (floorNot := ["LEM", "AC_Bool", "AC!"])
+  (upperHas := ["AC!", "AC_Bool"])
+#eval expectPrice ``ChoiceBool ["AC_Bool"] (floorHas := ["LEM", "AC!_Bool", "MP_or"])
+  (floorNot := ["AC!"])
 
 /-! ## Control 1: a choice-free statement. Floor: search null. Proof axioms: none. -/
 

@@ -97,4 +97,32 @@ def DependentChoice : Prop :=
   ∀ (A : Type) (S : A → A → Prop), (∀ x, ∃ y, S x y) →
     ∀ a : A, ∃ s : Nat → A, s 0 = a ∧ ∀ n, S (s n) (s (n + 1))
 
+/-- **Disjunctive Markov's principle (MP∨)**, in the first of the binary-sequence forms that
+Diener, arXiv:1804.05495, section 2.3, Proposition 2.3.1 (page 45), lists as equivalent to it: a
+binary sequence with at most one `true` term that is not `false` everywhere is `false` at every
+even index or at every odd index. -/
+def MPOr : Prop :=
+  ∀ a : Nat → Bool, (∀ m n, a m = true → a n = true → m = n) → ¬ (∀ n, a n = false) →
+    (∀ n, a (2 * n) = false) ∨ (∀ n, a (2 * n + 1) = false)
+
+/-- **Unique choice (AC!), for types in the first universe.** A total functional relation contains
+a function. This is functional relation reification, `FunctionalRelReification` in the Rocq
+standard library's `Logic/ChoiceFacts.v`, whose comment calls it the axiom of unique choice. -/
+def UniqueChoice : Prop :=
+  ∀ (A B : Type) (R : A → B → Prop), (∀ a, ∃ b, R a b ∧ ∀ b', R a b' → b' = b) →
+    ∃ f : A → B, ∀ a, R a (f a)
+
+/-- **Unique choice into `Bool`.** `UniqueChoice` with the codomain fixed to `Bool`.
+`uniqueChoiceBool_iff_nonempty` (in `LeanMindMap/Arrows.lean`) shows it equivalent to the
+truncated form `Nonempty (∀ P : Bool → Prop, (∃! b, P b) → {b // P b})`. -/
+def UniqueChoiceBool : Prop :=
+  ∀ (A : Type) (R : A → Bool → Prop), (∀ a, ∃ b, R a b ∧ ∀ b', R a b' → b' = b) →
+    ∃ f : A → Bool, ∀ a, R a (f a)
+
+/-- **Choice on `Bool` (AC_Bool).** A choice function for the inhabited subsets of `Bool`. With
+`funext` and `propext` it gives LEM (`lem_of_choiceBool`, Diaconescu's argument as in the proof of
+`Classical.em` in Lean core's `Init/Classical.lean`, with `Bool` for the two-element type). -/
+def ChoiceBool : Prop :=
+  ∃ ch : (Bool → Prop) → Bool, ∀ S : Bool → Prop, (∃ b, S b) → S (ch S)
+
 end LeanMindMap

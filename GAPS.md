@@ -26,19 +26,23 @@ W → Z is proved, then X does not imply W. So one citation often settles severa
 
 ## LEM, WLEM and the omniscience principles
 
-No entry yet for five pairs: LPO and WLEM, WLPO and WLEM, LLPO and WLEM, LLPO and WLPO, and
-WLEM and MP.
+No entry yet for four pairs: LPO and WLEM, WLPO and WLEM, LLPO and WLEM, and LLPO and WLPO.
+Diener's overview table (section 7.2.6, page 111) does not settle them: none of its six rows
+validates LPO, WLPO or LLPO while refuting WLEM, or LLPO while refuting WLPO. (Read 2026-12-21.)
 
 A source this repository already cites may settle some of them: Hendtlass and Lubarsky,
 *Separating fragments of WLEM, LPO, and MP*, J. Symbolic Logic 81 (2016), reached through
 Diener's reference [67] in two entries, whose title names WLEM, LPO and MP. Reading it and
 entering the located results is work for this repository; if you know the exact theorem numbers,
 an issue saying so saves that reading. By R1, an entry for "LPO does not imply WLEM" also
-settles WLPO and LLPO against WLEM (LPO → WLPO → LLPO is proved), and an entry for "WLEM does
-not imply MP" makes the two conditional entries below unconditional.
+settles WLPO and LLPO against WLEM (LPO → WLPO → LLPO is proved).
 
-Conditional only: "WLPO does not imply MP" and "LLPO does not imply MP" rest on one inference in
-the cited source that has not been checked independently; the entry states the condition.
+"WLEM does not imply MP" now has an entry (`separations/bdff5bb87471c26b.json`, the model X_U, added
+after the counts above). It is conditional for now: Diener proves the real-number form in X_U, and
+the sequential form rests on a check made while drafting that has not been independently reviewed.
+Reviewed, it would make "WLPO does not imply MP" and "LLPO does not imply MP" unconditional. The
+older entry for "WLPO does not imply MP" rests on one inference in the cited source that has not
+been checked independently, and is conditional too.
 
 ## The fan theorem and bar induction
 
@@ -65,9 +69,22 @@ without countable choice: over a base that includes it, ACC holds and every prin
 
 ## Principles not yet stated
 
-The notes of `separations/388db93fe31f7299.json` use two forms of Markov's principle that are
-not in `Principles.lean`: WMP (weak Markov's principle) and MP∨. Stating them, with arrows to
-and from MP, is open work.
+The notes of `separations/388db93fe31f7299.json` use two forms of Markov's principle: WMP (weak
+Markov's principle) and MP∨. MP∨ is now stated (`MPOr`, with LLPO → MP∨ and MP → MP∨ proved);
+WMP is not, and stating it, with arrows to and from MP, is open work.
+
+## Unique choice and choice on `Bool`
+
+Added after the counts above: unique choice (AC!), unique choice into `Bool` (AC!_Bool), choice
+on `Bool` (AC_Bool) and MP∨. Proved: AC! → AC!_Bool, AC_Bool → LEM (Diaconescu's argument),
+AC_Bool → AC!_Bool, and LEM together with AC!_Bool → AC_Bool, so AC_Bool is exactly LEM and
+AC!_Bool together. AC! also gives `UniqueChoiceCN` (`LeanMindMap/Fan.lean`), so
+`fanC_of_ucBool_of_uniqueChoice` reads as "UCBool → FAN_C given AC!".
+
+No entry yet between AC! or AC!_Bool and any logical principle, in either direction. In
+particular, whether LEM gives AC!_Bool over the tool's base (`propext`, `Quot.sound`) is not
+settled here: a proof would make AC_Bool equivalent to LEM, and a model of Lean's type theory
+with LEM and without unique choice into `Bool` would show the two are separate.
 
 ## Library statements
 

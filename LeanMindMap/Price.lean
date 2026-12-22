@@ -30,7 +30,8 @@ namespace LeanMindMap
 def builtinPrinciples : Array (String × Name) := #[
   ("LEM", ``LEM), ("WLEM", ``WLEM), ("LPO", ``LPO), ("WLPO", ``WLPO), ("LLPO", ``LLPO),
   ("MP", ``MP), ("FAN_D", ``FanD), ("FAN_C", ``FanC), ("BI_D", ``BarInductionD), ("ACC", ``CountableChoice),
-  ("DC", ``DependentChoice)]
+  ("DC", ``DependentChoice), ("MP_or", ``MPOr), ("AC!", ``UniqueChoice),
+  ("AC!_Bool", ``UniqueChoiceBool), ("AC_Bool", ``ChoiceBool)]
 
 /-- Built-in principles followed by registered ones. -/
 def allPrinciples : CoreM (Array (String × Name)) := do

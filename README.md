@@ -130,14 +130,17 @@ at. `set_option mindmap.profile true` adds per-stage timings to the report.
 
 ## Principles
 
-`LeanMindMap/Principles.lean` states eleven principles, all in `Prop`: LEM, WLEM, LPO, WLPO,
-LLPO, Markov's principle, the decidable fan theorem (FAN_D), the fan theorem for c-bars (FAN_C),
-decidable bar induction, countable choice and dependent choice. LEM and WLEM quantify over
-propositions; LPO, WLPO, LLPO, Markov's principle and the fan theorems over `Nat → Bool`; bar induction over `Nat → Nat`; the two choice
-principles over types in `Type`. The forms of the first six, of countable and
+`LeanMindMap/Principles.lean` states fifteen principles, all in `Prop`: LEM, WLEM, LPO, WLPO,
+LLPO, Markov's principle, disjunctive Markov's principle (MP∨), the decidable fan theorem (FAN_D),
+the fan theorem for c-bars (FAN_C), decidable bar induction, countable choice, dependent choice,
+unique choice (AC!), unique choice into `Bool` (AC!_Bool) and choice on `Bool` (AC_Bool). LEM and
+WLEM quantify over propositions; LPO, WLPO, LLPO, the two Markov principles and the fan theorems
+over `Nat → Bool`; bar induction over `Nat → Nat`; the choice principles over types in `Type`
+(choice on `Bool` over predicates on `Bool`). The forms of the first six, of MP∨, of countable and
 dependent choice, and of the fan theorems (introduction to chapter 3, page 51, with Bool-valued
 bars) follow Diener's *Constructive Reverse Mathematics* (arXiv:1804.05495); decidable bar induction
-follows Kawai (arXiv:1808.04082, section 5.1). A project can register its own
+follows Kawai (arXiv:1808.04082, section 5.1); unique choice is functional relation reification
+as in the Rocq standard library's `Logic/ChoiceFacts.v`. A project can register its own
 principle with `mindmap_principle "label" Its.Decl`.
 
 `LeanMindMap/Arrows.lean` proves a basic set of implications among them, none using
