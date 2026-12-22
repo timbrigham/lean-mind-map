@@ -244,7 +244,9 @@ unique value of that decision as data. With `lem_of_choiceBool` and
 `uniqueChoiceBool_of_choiceBool`, choice on `Bool` is exactly LEM together with unique choice into
 `Bool`. The relation `R` is the one in `dtdOfUCBool`, and the equivalence is `cf_iff_em_and_ucBool`,
 both in the ZeroParadox project (`ZeroParadox/Category/ChoicePerCarrier.lean`,
-timbrigham/ZeroParadox@4ac0d09d). -/
+timbrigham/ZeroParadox@4ac0d09d). An earlier result of the same shape, for Boolean comprehension
+in place of choice on `Bool`, is `boolComp_iff` in dbccpage/omega_codex
+(`priorart/2b37de4fd3693843.json`). -/
 theorem choiceBool_of_lem_of_uniqueChoiceBool (hEM : LEM) (hUC : UniqueChoiceBool) :
     ChoiceBool := by
   let R : (Bool → Prop) → Bool → Prop := fun S b => (S true ∧ b = true) ∨ (¬ S true ∧ b = false)

@@ -78,7 +78,8 @@ WMP is not, and stating it, with arrows to and from MP, is open work.
 Added after the counts above: unique choice (AC!), unique choice into `Bool` (AC!_Bool), choice
 on `Bool` (AC_Bool) and MP∨. Proved: AC! → AC!_Bool, AC_Bool → LEM (Diaconescu's argument),
 AC_Bool → AC!_Bool, and LEM together with AC!_Bool → AC_Bool, so AC_Bool is exactly LEM and
-AC!_Bool together. AC! also gives `UniqueChoiceCN` (`LeanMindMap/Fan.lean`), so
+AC!_Bool together. The same shape for Boolean comprehension was proved earlier, in
+dbccpage/omega_codex (`priorart/2b37de4fd3693843.json`). AC! also gives `UniqueChoiceCN` (`LeanMindMap/Fan.lean`), so
 `fanC_of_ucBool_of_uniqueChoice` reads as "UCBool → FAN_C given AC!".
 
 No entry yet between AC! or AC!_Bool and any logical principle, in either direction. In
