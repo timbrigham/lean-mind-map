@@ -6,12 +6,13 @@
 slice: [Mathlib.Order, LeanMindMapArrows]
 base axioms: [propext, Quot.sound]; outside-base edges allowed: false
 search bounds: depth <= 6, <= 2000 statements per closure
-constants visited 35084; theorems inspected 18560; edges 287893 (of which instantiated 269283)
-instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ]
-witnesses (distinct): within base 9371; use Classical.choice 9168; other axioms 0
-edges usable (witness within base): 114729; not usable: 173164
-single-hypothesis edges usable: 969; not usable: 2040
-implies LEM (statements with LEM in their floor): 13 located
+constants visited 35101; theorems inspected 18569; edges 307013 (of which instantiated 288385)
+instantiation types: [Prop, Bool, ℕ, ℕ → Bool, List Bool → Bool, List Bool, List ℕ → Bool, List ℕ, List ℕ → Prop, ℕ → ℕ, Bool → Prop, (Bool → Prop) → Bool]
+witnesses (distinct): within base 9378; use Classical.choice 9167; other axioms 0
+edges usable (witness within base): 122253; not usable: 184760
+single-hypothesis edges usable: 1097; not usable: 2349
+implies LEM (statements with LEM in their floor): 15 located
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le'
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne
@@ -25,8 +26,10 @@ implies LEM (statements with LEM in their floor): 13 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le'
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min
-LEM implies (statements with upper bound LEM): 9 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool
+LEM implies (statements with upper bound LEM): 11 located
   LeanMindMap.DependentChoice → LeanMindMap.BarInductionD  via LeanMindMap.barInductionD_of_lem_of_dc
+  LeanMindMap.UniqueChoiceBool → LeanMindMap.ChoiceBool  via LeanMindMap.choiceBool_of_lem_of_uniqueChoiceBool
   LeanMindMap.DependentChoice → LeanMindMap.FanD  via LeanMindMap.fanD_of_lem_of_dc
   LeanMindMap.LPO  via LeanMindMap.lpo_of_lem
   LeanMindMap.MP  via LeanMindMap.mp_of_lem
@@ -34,10 +37,12 @@ LEM implies (statements with upper bound LEM): 9 located
   LeanMindMap.LLPO  via LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_of_lem → LeanMindMap.lpo_iff_wlpo_and_mp.mp
   LeanMindMap.WLPO  via LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
+  LeanMindMap.MPOr  via LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo → LeanMindMap.lpo_of_wlpo_of_mp
-implies WLEM (statements with WLEM in their floor): 15 located
+implies WLEM (statements with WLEM in their floor): 17 located
   LeanMindMap.LEM  via LeanMindMap.wlem_of_lem
   ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.wlem_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.wlem_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.wlem_of_lem
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.wlem_of_lem
@@ -51,14 +56,17 @@ implies WLEM (statements with WLEM in their floor): 15 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.wlem_of_lem
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq → LeanMindMap.wlem_of_lem
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.wlem_of_lem
-WLEM implies (statements with upper bound WLEM): 3 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.wlem_of_lem
+WLEM implies (statements with upper bound WLEM): 4 located
   LeanMindMap.WLPO  via LeanMindMap.wlpo_of_wlem
   LeanMindMap.LLPO  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.wlpo_of_wlem → LeanMindMap.lpo_of_wlpo_of_mp
-implies LPO (statements with LPO in their floor): 16 located
+  LeanMindMap.MPOr  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
+implies LPO (statements with LPO in their floor): 18 located
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem
   ∀ {α : Type} (s : Set α), s = ∅ ∨ s.Nonempty  via LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.lpo_of_lem
@@ -72,19 +80,22 @@ implies LPO (statements with LPO in their floor): 16 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq → LeanMindMap.lpo_of_lem
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem
-LPO implies (statements with upper bound LPO): 5 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem
+LPO implies (statements with upper bound LPO): 6 located
   LeanMindMap.LLPO  via LeanMindMap.llpo_of_lpo
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mp
   LeanMindMap.MP  via LeanMindMap.mp_of_lpo
   LeanMindMap.WLPO  via LeanMindMap.wlpo_of_lpo
+  LeanMindMap.MPOr  via LeanMindMap.llpo_of_lpo → LeanMindMap.mpOr_of_llpo
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.wlpo_of_lpo → LeanMindMap.lpo_of_wlpo_of_mp
-implies WLPO (statements with WLPO in their floor): 19 located
+implies WLPO (statements with WLPO in their floor): 21 located
   LeanMindMap.LPO  via LeanMindMap.wlpo_of_lpo
   LeanMindMap.WLEM  via LeanMindMap.wlpo_of_wlem
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.wlpo_of_lpo
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} (s : Set α), s = ∅ ∨ s.Nonempty  via LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
@@ -98,16 +109,19 @@ implies WLPO (statements with WLPO in their floor): 19 located
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
-WLPO implies (statements with upper bound WLPO): 2 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
+WLPO implies (statements with upper bound WLPO): 3 located
   LeanMindMap.LLPO  via LeanMindMap.llpo_of_wlpo
   LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.lpo_of_wlpo_of_mp
-implies LLPO (statements with LLPO in their floor): 20 located
+  LeanMindMap.MPOr  via LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
+implies LLPO (statements with LLPO in their floor): 22 located
   LeanMindMap.LPO  via LeanMindMap.llpo_of_lpo
   LeanMindMap.WLPO  via LeanMindMap.llpo_of_wlpo
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.llpo_of_lpo
   LeanMindMap.LEM  via LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} (s : Set α), s = ∅ ∨ s.Nonempty  via LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty → LeanMindMap.llpo_of_lpo
   LeanMindMap.WLEM  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
@@ -122,12 +136,15 @@ implies LLPO (statements with LLPO in their floor): 20 located
   ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
-LLPO implies (statements with upper bound LLPO): 0 located
-implies MP (statements with MP in their floor): 19 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
+LLPO implies (statements with upper bound LLPO): 1 located
+  LeanMindMap.MPOr  via LeanMindMap.mpOr_of_llpo
+implies MP (statements with MP in their floor): 21 located
   LeanMindMap.LEM  via LeanMindMap.mp_of_lem
   LeanMindMap.LPO  via LeanMindMap.mp_of_lpo
   ∀ {α : Type} [inst : Preorder α] {a b : α}, ¬a < b ↔ ¬a ≤ b ∨ b ≤ a  via LeanMindMapArrows.mp_of_not_lt_iff_not_le_or_ge
   ∀ {α : Type} {s : Set α}, s.Nonempty ↔ s ≠ ∅  via LeanMindMapArrows.mp_of_set_nonempty_iff_ne_empty
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem
   ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem
   ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.mp_of_lem
@@ -143,7 +160,9 @@ implies MP (statements with MP in their floor): 19 located
   ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem
   LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.mp_of_lpo
   ∀ {α : Type} (s : Set α), s = ∅ ∨ s.Nonempty  via LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty → LeanMindMap.mp_of_lpo
-MP implies (statements with upper bound MP): 0 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem
+MP implies (statements with upper bound MP): 1 located
+  LeanMindMap.MPOr  via LeanMindMap.mpOr_of_mp
 implies FAN_D (statements with FAN_D in their floor): 5 located
   LeanMindMap.UCDecBarred  via LeanMindMap.fanD_iff_ucDecBarred.mpr
   LeanMindMap.BarInductionD  via LeanMindMap.fanD_of_barInductionD
@@ -166,7 +185,7 @@ BI_D implies (statements with upper bound BI_D): 2 located
   LeanMindMap.UCDecBarred  via LeanMindMap.fanD_of_barInductionD → LeanMindMap.fanD_iff_ucDecBarred.mp
 implies ACC (statements with ACC in their floor): 1 located
   LeanMindMap.DependentChoice  via LeanMindMap.countableChoice_of_dependentChoice
-ACC implies (statements with upper bound ACC): 10 located
+ACC implies (statements with upper bound ACC): 12 located
   ∀ (S : ℕ → Prop → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := Prop
   ∀ (S : ℕ → Bool → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := Bool
   ∀ (S : ℕ → ℕ → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := ℕ
@@ -177,8 +196,10 @@ ACC implies (statements with upper bound ACC): 10 located
   ∀ (S : ℕ → List ℕ → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := List ℕ
   ∀ (S : ℕ → (List ℕ → Prop) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := List ℕ → Prop
   ∀ (S : ℕ → (ℕ → ℕ) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := ℕ → ℕ
+  ∀ (S : ℕ → (Bool → Prop) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := Bool → Prop
+  ∀ (S : ℕ → ((Bool → Prop) → Bool) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via instantiated B := (Bool → Prop) → Bool
 implies DC (statements with DC in their floor): 0 located
-DC implies (statements with upper bound DC): 21 located
+DC implies (statements with upper bound DC): 25 located
   LeanMindMap.CountableChoice  via LeanMindMap.countableChoice_of_dependentChoice
   ∀ (S : Prop → Prop → Prop), (∀ (x : Prop), ∃ y, S x y) → ∀ (a : Prop), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := Prop
   ∀ (S : Bool → Bool → Prop), (∀ (x : Bool), ∃ y, S x y) → ∀ (a : Bool), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := Bool
@@ -190,6 +211,8 @@ DC implies (statements with upper bound DC): 21 located
   ∀ (S : List ℕ → List ℕ → Prop), (∀ (x : List ℕ), ∃ y, S x y) → ∀ (a : List ℕ), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := List ℕ
   ∀ (S : (List ℕ → Prop) → (List ℕ → Prop) → Prop), (∀ (x : List ℕ → Prop), ∃ y, S x y) → ∀ (a : List ℕ → Prop), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := List ℕ → Prop
   ∀ (S : (ℕ → ℕ) → (ℕ → ℕ) → Prop), (∀ (x : ℕ → ℕ), ∃ y, S x y) → ∀ (a : ℕ → ℕ), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := ℕ → ℕ
+  ∀ (S : (Bool → Prop) → (Bool → Prop) → Prop), (∀ (x : Bool → Prop), ∃ y, S x y) → ∀ (a : Bool → Prop), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := Bool → Prop
+  ∀ (S : ((Bool → Prop) → Bool) → ((Bool → Prop) → Bool) → Prop), (∀ (x : (Bool → Prop) → Bool), ∃ y, S x y) →  ∀ (a : (Bool → Prop) → Bool), ∃ s, s 0 = a ∧ ∀ (n : ℕ), S (s n) (s (n + 1))  via instantiated A := (Bool → Prop) → Bool
   ∀ (S : ℕ → Prop → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := Prop
   ∀ (S : ℕ → Bool → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := Bool
   ∀ (S : ℕ → ℕ → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := ℕ
@@ -200,6 +223,132 @@ DC implies (statements with upper bound DC): 21 located
   ∀ (S : ℕ → List ℕ → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := List ℕ
   ∀ (S : ℕ → (List ℕ → Prop) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := List ℕ → Prop
   ∀ (S : ℕ → (ℕ → ℕ) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := ℕ → ℕ
+  ∀ (S : ℕ → (Bool → Prop) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := Bool → Prop
+  ∀ (S : ℕ → ((Bool → Prop) → Bool) → Prop), (∀ (n : ℕ), ∃ b, S n b) → ∃ f, ∀ (n : ℕ), S n (f n)  via LeanMindMap.countableChoice_of_dependentChoice → instantiated B := (Bool → Prop) → Bool
+implies MP_or (statements with MP_or in their floor): 26 located
+  LeanMindMap.LLPO  via LeanMindMap.mpOr_of_llpo
+  LeanMindMap.MP  via LeanMindMap.mpOr_of_mp
+  LeanMindMap.LPO  via LeanMindMap.llpo_of_lpo → LeanMindMap.mpOr_of_llpo
+  LeanMindMap.WLPO  via LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
+  LeanMindMap.LEM  via LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : Preorder α] {a b : α}, ¬a < b ↔ ¬a ≤ b ∨ b ≤ a  via LeanMindMapArrows.mp_of_not_lt_iff_not_le_or_ge → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} {s : Set α}, s.Nonempty ↔ s ≠ ∅  via LeanMindMapArrows.mp_of_set_nonempty_iff_ne_empty → LeanMindMap.mpOr_of_mp
+  LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lpo_iff_wlpo_and_mp.mpr → LeanMindMap.llpo_of_lpo → LeanMindMap.mpOr_of_llpo
+  ∀ {α : Type} (s : Set α), s = ∅ ∨ s.Nonempty  via LeanMindMapArrows.lpo_of_set_eq_empty_or_nonempty → LeanMindMap.llpo_of_lpo → LeanMindMap.mpOr_of_llpo
+  LeanMindMap.WLEM  via LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
+  LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a = b ∨ a < b  via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → a = b ∨ b < a  via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} (x y : α), x = y ∨ x ≠ y  via LeanMindMapArrows.lem_of_eq_or_ne → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderTop α] (a : α), a = ⊤ ∨ a < ⊤  via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} {r : α → α → Prop}, WellFounded r → ∀ (s : Set α), s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a  via LeanMindMapArrows.lem_of_has_min → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b ↔ a = b ∨ a < b  via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a ↔ a = b ∨ b < a  via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b ↔ a < b ∨ a = b  via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a ↔ b < a ∨ a = b  via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, a ≤ b → a < b ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] {a b : α}, b ≤ a → b < a ∨ a = b  via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} (x y : α), x ≠ y ∨ x = y  via LeanMindMapArrows.lem_of_ne_or_eq → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} {r : α → α → Prop}, WellFounded r ↔ ∀ (s : Set α), s.Nonempty → ∃ m ∈ s, ∀ x ∈ s, ¬r x m  via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  ∀ {α : Type} [inst : PartialOrder α] [inst_1 : OrderBot α] (a : α), a = ⊥ ∨ ⊥ < a  via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+MP_or implies (statements with upper bound MP_or): 0 located
+implies AC! (statements with AC! in their floor): 0 located
+AC! implies (statements with upper bound AC!): 45 located
+  LeanMindMap.UniqueChoiceBool  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice
+  LeanMindMap.UniqueChoiceCN  via LeanMindMap.uniqueChoiceCN_of_uniqueChoice
+  ∀ (R : Prop → Prop → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : Prop), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := Prop
+  ∀ (R : Prop → Bool → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := Bool
+  ∀ (R : Prop → ℕ → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := ℕ
+  ∀ (R : Prop → (ℕ → Bool) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := ℕ → Bool
+  ∀ (R : Prop → (List Bool → Bool) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : List Bool → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := List Bool → Bool
+  ∀ (R : Prop → List Bool → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : List Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := List Bool
+  ∀ (R : Prop → (List ℕ → Bool) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : List ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := List ℕ → Bool
+  ∀ (R : Prop → List ℕ → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : List ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := List ℕ
+  ∀ (R : Prop → (List ℕ → Prop) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : List ℕ → Prop), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := List ℕ → Prop
+  ∀ (R : Prop → (ℕ → ℕ) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : ℕ → ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := ℕ → ℕ
+  ∀ (R : Prop → (Bool → Prop) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : Bool → Prop), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := Bool → Prop
+  ∀ (R : Prop → ((Bool → Prop) → Bool) → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : (Bool → Prop) → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop, B := (Bool → Prop) → Bool
+  ∀ (R : Bool → Prop → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : Prop), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := Prop
+  ∀ (R : Bool → Bool → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := Bool
+  ∀ (R : Bool → ℕ → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := ℕ
+  ∀ (R : Bool → (ℕ → Bool) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := ℕ → Bool
+  ∀ (R : Bool → (List Bool → Bool) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : List Bool → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := List Bool → Bool
+  ∀ (R : Bool → List Bool → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : List Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := List Bool
+  ∀ (R : Bool → (List ℕ → Bool) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : List ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := List ℕ → Bool
+  ∀ (R : Bool → List ℕ → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : List ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := List ℕ
+  ∀ (R : Bool → (List ℕ → Prop) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : List ℕ → Prop), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := List ℕ → Prop
+  ∀ (R : Bool → (ℕ → ℕ) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : ℕ → ℕ), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := ℕ → ℕ
+  ∀ (R : Bool → (Bool → Prop) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : Bool → Prop), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := Bool → Prop
+  ∀ (R : Bool → ((Bool → Prop) → Bool) → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : (Bool → Prop) → Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool, B := (Bool → Prop) → Bool
+  ∀ (R : ℕ → Prop → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : Prop), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := Prop
+  ∀ (R : ℕ → Bool → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := Bool
+  ∀ (R : ℕ → ℕ → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : ℕ), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := ℕ
+  ∀ (R : ℕ → (ℕ → Bool) → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := ℕ → Bool
+  ∀ (R : ℕ → (List Bool → Bool) → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : List Bool → Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := List Bool → Bool
+  ∀ (R : ℕ → List Bool → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : List Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := List Bool
+  ∀ (R : ℕ → (List ℕ → Bool) → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : List ℕ → Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := List ℕ → Bool
+  ∀ (R : ℕ → List ℕ → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : List ℕ), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ, B := List ℕ
+  Nonempty ((P : Bool → Prop) → (∃ b, P b ∧ ∀ (b' : Bool), P b' → b' = b) → { b // P b })  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → LeanMindMap.uniqueChoiceBool_iff_nonempty.mp
+  ∀ (R : (ℕ → Bool) → Bool → Prop), (∀ (a : ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := ℕ → Bool
+  ∀ (R : (List Bool → Bool) → Bool → Prop), (∀ (a : List Bool → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := List Bool → Bool
+  ∀ (R : List Bool → Bool → Prop), (∀ (a : List Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := List Bool
+  ∀ (R : (List ℕ → Bool) → Bool → Prop), (∀ (a : List ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := List ℕ → Bool
+  ∀ (R : List ℕ → Bool → Prop), (∀ (a : List ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := List ℕ
+  ∀ (R : (List ℕ → Prop) → Bool → Prop), (∀ (a : List ℕ → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Prop), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := List ℕ → Prop
+  ∀ (R : (ℕ → ℕ) → Bool → Prop), (∀ (a : ℕ → ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → ℕ), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := ℕ → ℕ
+  ∀ (R : (Bool → Prop) → Bool → Prop), (∀ (a : Bool → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool → Prop), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := Bool → Prop
+  ∀ (R : ((Bool → Prop) → Bool) → Bool → Prop), (∀ (a : (Bool → Prop) → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) →  ∃ f, ∀ (a : (Bool → Prop) → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice → instantiated A := (Bool → Prop) → Bool
+  LeanMindMap.FanC ↔ LeanMindMap.UCBool  via LeanMindMap.uniqueChoiceCN_of_uniqueChoice → LeanMindMap.fanC_iff_ucBool_of_uniqueChoice
+implies AC!_Bool (statements with AC!_Bool in their floor): 4 located
+  Nonempty ((P : Bool → Prop) → (∃ b, P b ∧ ∀ (b' : Bool), P b' → b' = b) → { b // P b })  via LeanMindMap.uniqueChoiceBool_iff_nonempty.mpr
+  LeanMindMap.ChoiceBool  via LeanMindMap.uniqueChoiceBool_of_choiceBool
+  LeanMindMap.UniqueChoice  via LeanMindMap.uniqueChoiceBool_of_uniqueChoice
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr → LeanMindMap.uniqueChoiceBool_of_choiceBool
+AC!_Bool implies (statements with upper bound AC!_Bool): 13 located
+  Nonempty ((P : Bool → Prop) → (∃ b, P b ∧ ∀ (b' : Bool), P b' → b' = b) → { b // P b })  via LeanMindMap.uniqueChoiceBool_iff_nonempty.mp
+  ∀ (R : Prop → Bool → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via instantiated A := Prop
+  ∀ (R : Bool → Bool → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via instantiated A := Bool
+  ∀ (R : ℕ → Bool → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via instantiated A := ℕ
+  ∀ (R : (ℕ → Bool) → Bool → Prop), (∀ (a : ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → Bool), R a (f a)  via instantiated A := ℕ → Bool
+  ∀ (R : (List Bool → Bool) → Bool → Prop), (∀ (a : List Bool → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool → Bool), R a (f a)  via instantiated A := List Bool → Bool
+  ∀ (R : List Bool → Bool → Prop), (∀ (a : List Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool), R a (f a)  via instantiated A := List Bool
+  ∀ (R : (List ℕ → Bool) → Bool → Prop), (∀ (a : List ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Bool), R a (f a)  via instantiated A := List ℕ → Bool
+  ∀ (R : List ℕ → Bool → Prop), (∀ (a : List ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ), R a (f a)  via instantiated A := List ℕ
+  ∀ (R : (List ℕ → Prop) → Bool → Prop), (∀ (a : List ℕ → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Prop), R a (f a)  via instantiated A := List ℕ → Prop
+  ∀ (R : (ℕ → ℕ) → Bool → Prop), (∀ (a : ℕ → ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → ℕ), R a (f a)  via instantiated A := ℕ → ℕ
+  ∀ (R : (Bool → Prop) → Bool → Prop), (∀ (a : Bool → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool → Prop), R a (f a)  via instantiated A := Bool → Prop
+  ∀ (R : ((Bool → Prop) → Bool) → Bool → Prop), (∀ (a : (Bool → Prop) → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) →  ∃ f, ∀ (a : (Bool → Prop) → Bool), R a (f a)  via instantiated A := (Bool → Prop) → Bool
+implies AC_Bool (statements with AC_Bool in their floor): 1 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mpr
+AC_Bool implies (statements with upper bound AC_Bool): 27 located
+  LeanMindMap.LEM ∧ LeanMindMap.UniqueChoiceBool  via LeanMindMap.choiceBool_iff_lem_and_uniqueChoiceBool.mp
+  LeanMindMap.LEM  via LeanMindMap.lem_of_choiceBool
+  LeanMindMap.UniqueChoiceBool  via LeanMindMap.uniqueChoiceBool_of_choiceBool
+  LeanMindMap.DependentChoice → LeanMindMap.BarInductionD  via LeanMindMap.lem_of_choiceBool → LeanMindMap.barInductionD_of_lem_of_dc
+  LeanMindMap.UniqueChoiceBool → LeanMindMap.ChoiceBool  via LeanMindMap.lem_of_choiceBool → LeanMindMap.choiceBool_of_lem_of_uniqueChoiceBool
+  LeanMindMap.DependentChoice → LeanMindMap.FanD  via LeanMindMap.lem_of_choiceBool → LeanMindMap.fanD_of_lem_of_dc
+  LeanMindMap.LPO  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem
+  LeanMindMap.MP  via LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem
+  LeanMindMap.WLEM  via LeanMindMap.lem_of_choiceBool → LeanMindMap.wlem_of_lem
+  Nonempty ((P : Bool → Prop) → (∃ b, P b ∧ ∀ (b' : Bool), P b' → b' = b) → { b // P b })  via LeanMindMap.uniqueChoiceBool_of_choiceBool → LeanMindMap.uniqueChoiceBool_iff_nonempty.mp
+  ∀ (R : Prop → Bool → Prop), (∀ (a : Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Prop), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := Prop
+  ∀ (R : Bool → Bool → Prop), (∀ (a : Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := Bool
+  ∀ (R : ℕ → Bool → Prop), (∀ (a : ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := ℕ
+  ∀ (R : (ℕ → Bool) → Bool → Prop), (∀ (a : ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := ℕ → Bool
+  ∀ (R : (List Bool → Bool) → Bool → Prop), (∀ (a : List Bool → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := List Bool → Bool
+  ∀ (R : List Bool → Bool → Prop), (∀ (a : List Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := List Bool
+  ∀ (R : (List ℕ → Bool) → Bool → Prop), (∀ (a : List ℕ → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := List ℕ → Bool
+  ∀ (R : List ℕ → Bool → Prop), (∀ (a : List ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := List ℕ
+  ∀ (R : (List ℕ → Prop) → Bool → Prop), (∀ (a : List ℕ → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : List ℕ → Prop), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := List ℕ → Prop
+  ∀ (R : (ℕ → ℕ) → Bool → Prop), (∀ (a : ℕ → ℕ), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : ℕ → ℕ), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := ℕ → ℕ
+  ∀ (R : (Bool → Prop) → Bool → Prop), (∀ (a : Bool → Prop), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) → ∃ f, ∀ (a : Bool → Prop), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := Bool → Prop
+  ∀ (R : ((Bool → Prop) → Bool) → Bool → Prop), (∀ (a : (Bool → Prop) → Bool), ∃ b, R a b ∧ ∀ (b' : Bool), R a b' → b' = b) →  ∃ f, ∀ (a : (Bool → Prop) → Bool), R a (f a)  via LeanMindMap.uniqueChoiceBool_of_choiceBool → instantiated A := (Bool → Prop) → Bool
+  LeanMindMap.LLPO  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
+  LeanMindMap.WLPO ∧ LeanMindMap.MP  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.lpo_iff_wlpo_and_mp.mp
+  LeanMindMap.WLPO  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
+  LeanMindMap.MPOr  via LeanMindMap.lem_of_choiceBool → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
+  LeanMindMap.MP → LeanMindMap.LPO  via LeanMindMap.lem_of_choiceBool → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo → LeanMindMap.lpo_of_wlpo_of_mp
 slice theorems with a principle in their floor: 17
   LE.le.eq_or_lt: LEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   LE.le.eq_or_lt: WLEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.wlem_of_lem
@@ -207,95 +356,115 @@ slice theorems with a principle in their floor: 17
   LE.le.eq_or_lt: WLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   LE.le.eq_or_lt: LLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   LE.le.eq_or_lt: MP in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem
+  LE.le.eq_or_lt: MP_or in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   LE.le.eq_or_lt': LEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le'
   LE.le.eq_or_lt': WLEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.wlem_of_lem
   LE.le.eq_or_lt': LPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem
   LE.le.eq_or_lt': WLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   LE.le.eq_or_lt': LLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   LE.le.eq_or_lt': MP in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem
+  LE.le.eq_or_lt': MP_or in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   LE.le.lt_or_eq: LEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le
   LE.le.lt_or_eq: WLEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.wlem_of_lem
   LE.le.lt_or_eq: LPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem
   LE.le.lt_or_eq: WLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   LE.le.lt_or_eq: LLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   LE.le.lt_or_eq: MP in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.mp_of_lem
+  LE.le.lt_or_eq: MP_or in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   LE.le.lt_or_eq': LEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le'
   LE.le.lt_or_eq': WLEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.wlem_of_lem
   LE.le.lt_or_eq': LPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem
   LE.le.lt_or_eq': WLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   LE.le.lt_or_eq': LLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   LE.le.lt_or_eq': MP in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.mp_of_lem
+  LE.le.lt_or_eq': MP_or in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   WellFounded.has_min: LEM in its floor via LeanMindMapArrows.lem_of_has_min
   WellFounded.has_min: WLEM in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.wlem_of_lem
   WellFounded.has_min: LPO in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.lpo_of_lem
   WellFounded.has_min: WLPO in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   WellFounded.has_min: LLPO in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   WellFounded.has_min: MP in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.mp_of_lem
+  WellFounded.has_min: MP_or in its floor via LeanMindMapArrows.lem_of_has_min → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   WellFounded.wellFounded_iff_has_min: LEM in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min
   WellFounded.wellFounded_iff_has_min: WLEM in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.wlem_of_lem
   WellFounded.wellFounded_iff_has_min: LPO in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem
   WellFounded.wellFounded_iff_has_min: WLPO in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   WellFounded.wellFounded_iff_has_min: LLPO in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   WellFounded.wellFounded_iff_has_min: MP in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem
+  WellFounded.wellFounded_iff_has_min: MP_or in its floor via LeanMindMapArrows.lem_of_wellFounded_iff_has_min → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   eq_bot_or_bot_lt: WLEM in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt
   eq_bot_or_bot_lt: WLPO in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem
   eq_bot_or_bot_lt: LLPO in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo
+  eq_bot_or_bot_lt: MP_or in its floor via LeanMindMapArrows.wlem_of_eq_bot_or_bot_lt → LeanMindMap.wlpo_of_wlem → LeanMindMap.llpo_of_wlpo → LeanMindMap.mpOr_of_llpo
   eq_or_lt_of_le: LEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le
   eq_or_lt_of_le: WLEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.wlem_of_lem
   eq_or_lt_of_le: LPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem
   eq_or_lt_of_le: WLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   eq_or_lt_of_le: LLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   eq_or_lt_of_le: MP in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem
+  eq_or_lt_of_le: MP_or in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   eq_or_lt_of_le': LEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le'
   eq_or_lt_of_le': WLEM in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.wlem_of_lem
   eq_or_lt_of_le': LPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem
   eq_or_lt_of_le': WLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   eq_or_lt_of_le': LLPO in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   eq_or_lt_of_le': MP in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem
+  eq_or_lt_of_le': MP_or in its floor via LeanMindMapArrows.lem_of_eq_or_lt_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   eq_top_or_lt_top: LEM in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top
   eq_top_or_lt_top: WLEM in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.wlem_of_lem
   eq_top_or_lt_top: LPO in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.lpo_of_lem
   eq_top_or_lt_top: WLPO in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   eq_top_or_lt_top: LLPO in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   eq_top_or_lt_top: MP in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.mp_of_lem
+  eq_top_or_lt_top: MP_or in its floor via LeanMindMapArrows.lem_of_eq_top_or_lt_top → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   le_iff_eq_or_lt: LEM in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt
   le_iff_eq_or_lt: WLEM in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.wlem_of_lem
   le_iff_eq_or_lt: LPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.lpo_of_lem
   le_iff_eq_or_lt: WLPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   le_iff_eq_or_lt: LLPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   le_iff_eq_or_lt: MP in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.mp_of_lem
+  le_iff_eq_or_lt: MP_or in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   le_iff_eq_or_lt': LEM in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt'
   le_iff_eq_or_lt': WLEM in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.wlem_of_lem
   le_iff_eq_or_lt': LPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.lpo_of_lem
   le_iff_eq_or_lt': WLPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   le_iff_eq_or_lt': LLPO in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   le_iff_eq_or_lt': MP in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.mp_of_lem
+  le_iff_eq_or_lt': MP_or in its floor via LeanMindMapArrows.lem_of_le_iff_eq_or_lt' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   le_iff_lt_or_eq: LEM in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq
   le_iff_lt_or_eq: WLEM in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.wlem_of_lem
   le_iff_lt_or_eq: LPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.lpo_of_lem
   le_iff_lt_or_eq: WLPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   le_iff_lt_or_eq: LLPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   le_iff_lt_or_eq: MP in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.mp_of_lem
+  le_iff_lt_or_eq: MP_or in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   le_iff_lt_or_eq': LEM in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq'
   le_iff_lt_or_eq': WLEM in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.wlem_of_lem
   le_iff_lt_or_eq': LPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.lpo_of_lem
   le_iff_lt_or_eq': WLPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   le_iff_lt_or_eq': LLPO in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   le_iff_lt_or_eq': MP in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.mp_of_lem
+  le_iff_lt_or_eq': MP_or in its floor via LeanMindMapArrows.lem_of_le_iff_lt_or_eq' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   lt_or_eq_of_le: LEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le
   lt_or_eq_of_le: WLEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.wlem_of_lem
   lt_or_eq_of_le: LPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem
   lt_or_eq_of_le: WLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   lt_or_eq_of_le: LLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   lt_or_eq_of_le: MP in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.mp_of_lem
+  lt_or_eq_of_le: MP_or in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   lt_or_eq_of_le': LEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le'
   lt_or_eq_of_le': WLEM in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.wlem_of_lem
   lt_or_eq_of_le': LPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem
   lt_or_eq_of_le': WLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.wlpo_of_lpo
   lt_or_eq_of_le': LLPO in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.lpo_of_lem → LeanMindMap.llpo_of_lpo
   lt_or_eq_of_le': MP in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.mp_of_lem
+  lt_or_eq_of_le': MP_or in its floor via LeanMindMapArrows.lem_of_lt_or_eq_of_le' → LeanMindMap.mp_of_lem → LeanMindMap.mpOr_of_mp
   not_lt_iff_not_le_or_ge: MP in its floor via LeanMindMapArrows.mp_of_not_lt_iff_not_le_or_ge
-budget exhaustions: matches 0; shape keys 0; instance syntheses 0; theorems mined 3
+  not_lt_iff_not_le_or_ge: MP_or in its floor via LeanMindMapArrows.mp_of_not_lt_iff_not_le_or_ge → LeanMindMap.mpOr_of_mp
+budget exhaustions: matches 0; shape keys 0; instance syntheses 0; theorems mined 6
   theorem not mined (budget exhausted): Filter.EventuallyEq.const_smul
+  theorem not mined (budget exhausted): Filter.EventuallyEq.fun_const_smul
   theorem not mined (budget exhausted): Filter.EventuallyEq.smul
   theorem not mined (budget exhausted): Filter.mulActionFilter.eq_1
+  theorem not mined (budget exhausted): Filter.smul_pure
+  theorem not mined (budget exhausted): IsUnit.smul_tendsto_smul_iff
