@@ -11,5 +11,5 @@
   },
   "located": "Theorem 6.1, page 24 (WKL does not imply WLPO), by Model 17, page 25, where LLPO is shown to hold directly, DC holds and WLPO fails. LLPO and WLPO are stated for binary sequences on page 2.",
   "model": "Model 17: the full topological model over ω plus two points * and ∞, where each {k} and {∞} are open and the basic neighbourhoods of * are the sets u ∪ {*, ∞} with u in a non-principal ultrafilter",
-  "submitted_by": "AI-drafted (Claude), disclosed; read at source in the publisher's online-first version (pages numbered 1 to 29; the page numbers here are those)"
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in a PDF of the article with pages numbered 1 to 29; the page numbers here are those"
 }

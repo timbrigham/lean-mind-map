@@ -1,6 +1,6 @@
 # Gaps: entries not yet in this repository
 
-As of 2026-12-17. A contribution can be as small as one citation with its exact location, or a
+As of 2026-12-22. A contribution can be as small as one citation with its exact location, or a
 short Lean proof. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 "No entry yet" means only that this repository records neither a proved implication nor a cited
@@ -10,15 +10,15 @@ one is the easiest first contribution.
 
 ## The principles
 
-`LeanMindMap/Principles.lean` states ten principles: LEM, WLEM, LPO, WLPO, LLPO, MP (Markov's
-principle), FAN_D (the decidable fan theorem, Diener's FAN_Δ, with a Bool-valued bar), BI_D
-(decidable bar induction), ACC (countable choice) and DC (dependent choice). LEM and WLEM
-quantify over propositions; LPO, WLPO, LLPO, MP and FAN_D over `Nat → Bool`; BI_D over
+The counts below cover ten of the principles stated in `LeanMindMap/Principles.lean`: LEM, WLEM,
+LPO, WLPO, LLPO, MP (Markov's principle), FAN_D (the decidable fan theorem, Diener's FAN_Δ, with a
+Bool-valued bar), BI_D (decidable bar induction), ACC (countable choice) and DC (dependent choice).
+LEM and WLEM quantify over propositions; LPO, WLPO, LLPO, MP and FAN_D over `Nat → Bool`; BI_D over
 `Nat → Nat` (Baire space); ACC and DC over types in `Type`.
 
-Of the 90 ordered pairs, 29 have an entry: 13 proved implications (some composed from shorter
-ones), 12 non-implications that are cited or follow from cited ones, and 4 non-implications that
-hold only under a stated condition. 61 have no entry yet.
+Of the 90 ordered pairs, 34 have an entry: 13 proved implications (some composed from shorter
+ones), 19 non-implications that are cited or follow from cited ones, and 2 non-implications that
+hold only under a stated condition. 56 have no entry yet.
 
 A non-implication follows from a cited one by two rules over the proved implications. R1: if
 X → Y is proved and X does not imply Z, then Y does not imply Z. R2: if X does not imply Z and
@@ -26,11 +26,11 @@ W → Z is proved, then X does not imply W. So one citation often settles severa
 
 ## LEM, WLEM and the omniscience principles
 
-Every ordered pair among these six now has a proved implication or an unconditional entry. The
-last four gaps (LPO, WLPO and LLPO against WLEM, and LLPO against WLPO) were closed after the
-counts above, from Hendtlass and Lubarsky, *Separating fragments of WLEM, LPO, and MP*, J. Symbolic
-Logic 81 (2016): "LPO does not imply WLEM" (Theorem 4.1), which by R1 also settles WLPO and LLPO
-against WLEM, and "LLPO does not imply WLPO" (Theorem 6.1).
+Every ordered pair among these six has a proved implication or an unconditional entry. The last
+four gaps (LPO, WLPO and LLPO against WLEM, and LLPO against WLPO) were closed from Hendtlass and
+Lubarsky, *Separating fragments of WLEM, LPO, and MP*, J. Symbolic Logic 81 (2016): "LPO does not
+imply WLEM" (Theorem 4.1), which by R1 also settles WLPO and LLPO against WLEM, and "LLPO does not
+imply WLPO" (Theorem 6.1).
 
 "WLEM does not imply MP" is cited from the same paper (Theorem 5.1 and its Model 6) and is
 unconditional, so by R1 "WLPO does not imply MP" and "LLPO does not imply MP" are too. An older
@@ -45,7 +45,7 @@ FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
 (`separations/cf69c683fdb8a6ef.json`), and "MP does not imply BI_D", which follows from it by R2
 and carries the same condition. That leaves 31 pairs.
 
-The relations between FAN_C and `UCBool` (in `LeanMindMap/Fan.lean`, added after the counts
+The relations between FAN_C and `UCBool` (in `LeanMindMap/Fan.lean`, not in the counts
 above) have one gap with a known shape: `UCBool → FAN_C`. It is proved given unique choice from
 Cantor space to ℕ (`UniqueChoiceCN`, in `fanC_of_ucBool_of_uniqueChoice`), which is a different
 condition from the unique choice for Bool-valued sets of words that the separations above carry. A proof over the
@@ -68,7 +68,7 @@ WMP is not, and stating it, with arrows to and from MP, is open work.
 
 ## Unique choice and choice on `Bool`
 
-Added after the counts above: unique choice (AC!), unique choice into `Bool` (AC!_Bool), choice
+Not in the counts above: unique choice (AC!), unique choice into `Bool` (AC!_Bool), choice
 on `Bool` (AC_Bool) and MP∨. Proved: AC! → AC!_Bool, AC_Bool → LEM (Diaconescu's argument),
 AC_Bool → AC!_Bool, and LEM together with AC!_Bool → AC_Bool, so AC_Bool is exactly LEM and
 AC!_Bool together. The same shape for Boolean comprehension was proved earlier, in

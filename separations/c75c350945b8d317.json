@@ -11,6 +11,6 @@
   },
   "located": "Theorem 5.1, page 13 (WLEM does not imply WMP), proof by Model 6, page 14: the full topological model satisfies WLEM and DC, and MP fails in it for the generic binary sequence. MP is stated for binary sequences on page 3.",
   "model": "Model 6: the full topological model over ω plus a point *, where each {k} is open and the neighbourhoods of * are the sets u ∪ {*} with u in a non-principal ultrafilter. Diener (arXiv:1804.05495v3, section 7.2) calls this model X_U.",
-  "submitted_by": "AI-drafted (Claude), disclosed; read at source in the publisher's online-first version (pages numbered 1 to 29; the page numbers here are those)",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in a PDF of the article with pages numbered 1 to 29; the page numbers here are those",
   "notes": "The theorem is about WMP, which MP implies; page 14 also shows the failure of MP itself, directly. The source states the hypothesis of MP as 'not all terms are zero' where this repository has 'not not some term is true'; the two are equivalent for a binary sequence without any choice. The real-number form MP_R fails in the same model by Diener, Proposition 7.2.12(1), page 110."
 }

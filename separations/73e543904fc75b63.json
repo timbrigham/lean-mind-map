@@ -11,6 +11,6 @@
   },
   "located": "Theorem 4.1, page 12 (LPO does not imply WLEM_ω), by Model 2 on the same page, in which LPO and DC hold and WLEM_ω fails; LPO is stated for binary sequences on page 2. WLEM implies WLEM_ω: Figure 1, page 4.",
   "model": "Model 2: the full topological model over ℕ plus a point *, with ℕ discrete and the whole space the only neighbourhood of *; equivalently the full Kripke model with root * and the natural numbers as its immediate successors",
-  "submitted_by": "AI-drafted (Claude), disclosed; read at source in the publisher's online-first version (pages numbered 1 to 29; the page numbers here are those)",
+  "submitted_by": "AI-drafted (Claude), disclosed; read at source in a PDF of the article with pages numbered 1 to 29; the page numbers here are those",
   "notes": "WLEM_ω says that among countably many pairwise incompatible propositions, some one is false. The step from WLEM is short: apply WLEM to the first proposition; if it is not false, it is not not true, and then the second, being incompatible with it, is false."
 }

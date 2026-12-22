@@ -64,8 +64,7 @@ def expectLlpoNotLpo : MetaM Unit := do
   does not imply LPO.
 * R1: WLEM does not imply MP (cited, unconditional) and WLEM → LLPO give LLPO does not imply MP. The
   older WLPO entry stays conditional and must not be the source.
-* R1 then R2: LPO does not imply LEM (cited), LPO → MP and nothing but LEM implies LEM give
-  MP does not imply LEM. -/
+* R1: LPO does not imply LEM (cited) and LPO → MP (`mp_of_lpo`) give MP does not imply LEM. -/
 
 def expectDerived : MetaM Unit := do
   let c ← expectNotImplies ``WLPO "LPO" "WLEM" "LPO" false
