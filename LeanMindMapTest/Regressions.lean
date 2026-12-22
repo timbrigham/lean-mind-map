@@ -185,4 +185,25 @@ def expectFootprintSplit : MetaM Unit := do
 
 #eval expectFootprintSplit
 
+/-- regression_universeLink: a universe-polymorphic statement proved equivalent to LEM came out
+"the two directions specialize the statement's universes differently" (found 2026-12-21 on
+Mathlib's `Set.empty_ssubset` and on a ZeroParadox `_all_iff_em` row). Unification had only linked
+the statement's universe to another unassigned metavariable, in one direction and not the other.
+Both statements below must come out exact LEM, with no specialization note. -/
+def polyEM : Prop := ∀ (_ : Type u) (p : Prop), p ∨ ¬p
+theorem polyEM_iff_lem : polyEM.{u} ↔ LEM := ⟨fun h p => h PUnit p, fun h _ p => h p⟩
+def polyEM2 : Prop := ∀ {α : Type u} (_ : α → Prop) (p : Prop), p ∨ ¬p
+theorem lem_of_polyEM2 (h : polyEM2.{u}) : LEM := fun p => h (fun (_ : PUnit) => True) p
+theorem polyEM2_of_lem (h : LEM) : polyEM2.{u} := fun _ p => h p
+
+def expectUniverseLink : MetaM Unit := do
+  for n in [``polyEM, ``polyEM2] do
+    let r ← priceOf n
+    unless r.exact.contains "LEM" do
+      throwError "{n}: exact {r.exact}; notes {r.exactNotes}"
+    unless r.exactNotes.isEmpty do throwError "{n}: unexpected notes {r.exactNotes}"
+  logInfo m!"PASS regression_universeLink"
+
+#eval expectUniverseLink
+
 end LeanMindMapTest.Regressions

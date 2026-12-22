@@ -176,7 +176,7 @@ def givenAnswers (hP : Expr) (S : Expr) (Sps : List Name) (nodes : Array Node)
       let (src, tgt) := if forward then (Si, Q) else (Q, Si)
       let t ← compose src tgt chain
       for (u, p) in us.zip Sps do
-        unless ← isLevelMVarAssigned u.mvarId! do assignLevelMVar u.mvarId! (.param p)
+        if let .mvar m ← instantiateLevelMVars u then assignLevelMVar m (.param p)
       let t := zeroLevelMVars (← instantiateMVars t)
       let Si := zeroLevelMVars (← instantiateMVars Si)
       let inner := if forward then mkForall `h .default Si Q else mkForall `h .default Q Si
@@ -243,7 +243,7 @@ def conjUppers (S : Expr) (Sps : List Name) (nodes : Array Node) (es : Array Edg
       let conj := mkApp2 (mkConst ``And) PA PB
       let t ← compose conj Si ((pathBack nodes k).map (es[·]!))
       for (u, p) in us.zip Sps do
-        unless ← isLevelMVarAssigned u.mvarId! do assignLevelMVar u.mvarId! (.param p)
+        if let .mvar m ← instantiateLevelMVars u then assignLevelMVar m (.param p)
       let t := zeroLevelMVars (← instantiateMVars t)
       let Si := zeroLevelMVars (← instantiateMVars Si)
       if (← kernelCheck (mkForall `h .default conj Si) t).isNone then

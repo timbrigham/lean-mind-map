@@ -356,10 +356,11 @@ def answers (S : Expr) (Sps : List Name) (nodes : Array Node) (single : Array Ed
       -- an unconstrained statement universe stays a parameter; a constrained one is recorded
       let mut spec : List (Name × Level) := []
       for (u, p) in us.zip Sps do
-        if ← isLevelMVarAssigned u.mvarId! then
-          let l ← instantiateLevelMVars u
-          spec := spec ++ [(p, (zeroLevelMVars (mkSort l)).sortLevel!)]
-        else assignLevelMVar u.mvarId! (.param p)
+        -- a universe that unification only linked to another unassigned metavariable is still
+        -- unconstrained, whichever way the link points
+        match ← instantiateLevelMVars u with
+        | .mvar m => assignLevelMVar m (.param p)
+        | l => spec := spec ++ [(p, (zeroLevelMVars (mkSort l)).sortLevel!)]
       return (zeroLevelMVars (← instantiateMVars t), zeroLevelMVars (← instantiateMVars Si), spec)
     try
       let (t, Si, spec) ← attempt
