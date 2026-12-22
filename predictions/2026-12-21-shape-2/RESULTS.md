@@ -85,3 +85,31 @@ Where Mathlib's choice came from in these items, as observed while proving:
 - **The tool:** no predicting feature goes into it on this evidence. A test of R1 to R4 would need
   a sample where rules fire. One option is statements already priced in an independent source, with
   the predictions written before the source is read.
+
+## Addendum (2026-12-21, after the results above): #3 is settled, a miss for both
+
+The ZeroParadox session proved that #3, over all types in `Type`, is exactly `RelZ`, with no axioms
+in either direction. The proof is in a ZeroParadox scratch probe, `SubBijOn.lean`, theorem
+`subBij_iff`.
+
+- **`RelZ`:** relational Zermelo choice. It is restated verbatim from that project's probe
+  `Sort2.lean`, line 25: `∀ β : Type, ∃ C : (β → Prop) → β → Prop, ∀ S : β → Prop, (∃ b, S b) →
+  ∃! b, C S b ∧ S b`.
+- **My check:** I compiled a copy here (`C:\lmm_scratch\SubBijCheck.lean`, scratch). All four
+  theorems there depend on no axioms. I added a check that the probe's `SubBij` is Mathlib's
+  statement at universes `{0, 0}`, up to implicit binders: `SubBij ↔ type_of%
+  @Set.exists_subset_bijOn.{0,0}`, proved in both directions.
+- **The instance:** the price is of the universe-`0` instance, not of the statement at its own
+  universe parameters, as `RULE.md` asked.
+- **Status:** the probe is scratch, and its prior art is not checked. Nothing public rests on it.
+
+Scoring, with the shape rules left as they were:
+- **#3 is a miss for the shape rules.** R4 predicted AC!, and the price is RelZ, which implies LEM
+  (`P2.lem_of_stmt3`). Whether AC! gives RelZ was not shown; I expect it does not.
+- **#3 is also a miss for the baseline.** It predicted LEM, and the price is RelZ, which implies LEM.
+  That LEM gives RelZ was not shown.
+- **Final:** shape rules 17 of 18, accidental 17 of 17 and priced 0 of 1. Baseline 0 of 18.
+
+What the miss shows: R4 treats two cases as one. A function whose value is already unique costs
+AC!. Picking one of several values is a real choice principle, and it brings LEM with it. R4 is not
+patched here. The amended rule is written in `../NEXT.md`, for a new run.
