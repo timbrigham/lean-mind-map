@@ -170,6 +170,28 @@ def search (S : Expr) (Sps : List Name) (single : Array Edge) (idx : SearchIndex
         unless seen do
           next := next.push nodes.size
           nodes := nodes.push { e := dst, lps := ed.lps, parent := some (i, j), key := dk }
+      -- forward only: a conjunction implies each of its parts (`And.left`, `And.right`)
+      -- (a definition that unfolds to a conjunction counts)
+      let ew ← if forward then (try withTransparency .default (whnf n.e) catch _ => pure n.e)
+        else pure n.e
+      if forward && ew.isAppOfArity ``And 2 && !ew.hasLooseBVars then
+        let A := ew.appFn!.appArg!
+        let B := ew.appArg!
+        for (part, proj) in [(A, ``And.left), (B, ``And.right)] do
+          if nodes.size ≥ maxNodes then break
+          let head := Expr.lam `h n.e (mkApp3 (mkConst proj) A B (.bvar 0)) .default
+          let ed : Edge := { src := proj, lps := n.lps, hyps := #[n.e], concl := part,
+                             head? := some head }
+          edges := edges.push ed
+          let j := edges.size - 1
+          let dk ← if idx.enabled then shapeKeySafe part n.lps else pure wildKey
+          let mut seen := false
+          for m in nodes do
+            unless keysCompatible dk m.key do continue
+            if ← stmtMatch part n.lps m.e m.lps then seen := true; break
+          unless seen do
+            next := next.push nodes.size
+            nodes := nodes.push { e := part, lps := n.lps, parent := some (i, j), key := dk }
       -- forward only: a type-quantified statement implies each of its instances (never the
       -- converse, so an answer through an instance is never generalized)
       unless instOn do continue

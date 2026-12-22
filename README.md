@@ -169,6 +169,16 @@ no Batteries. `#mindmap_graph "graph/edges.json"` writes the principle-to-princi
 same reports as one JSON object each, for programs (the MCP server in `server/` uses them,
 driving Lean through the Lean REPL, leanprover-community/repl).
 
+`#mindmap_table S₁ S₂ … (in Mod …)?` prints one row per statement: floor, upper bounds, exact,
+an **exact pair** `S ↔ P ∧ Q` when one is proved, and, for each principle in the option
+`mindmap.tableGiven` (default `LEM,AC!_Bool,AC!`), **what is left once that principle is free**:
+`free`, `exact Q` (with the weakest residue first and equivalent ones after it), `between`, or `not
+located`. Under a principle `P`, each answer is kernel-checked as `P → (S → Q)`, `P → (Q → S)` or
+`P → (S ↔ Q)`; principles `P` proves on its own are left out of the floor, since every statement
+would carry them. The option `mindmap.tableExclude` names theorems the table must not use, to check
+whether a row is derived from its pieces rather than read off its own iff. `#mindmap_table_json`
+prints the same rows as JSON. Details and limits: the module note of `LeanMindMap/Table.lean`.
+
 `#mindmap_slice Some.Prefix to "file"` prices a whole library slice from the principles' side:
 for each principle, the statements located that imply it and that it implies, with chains, plus
 edge counts split by witness footprint. Its output has no timings, so it serves as a **golden
@@ -237,6 +247,7 @@ about two hours after the previous run of that size. The cache was eight jobs of
 | `LeanMindMap/Separations.lean` | loads and validates `separations/` (`mindmap.separationsDir`) |
 | `LeanMindMap/CacheGen.lean` | the edge-cache jobs: `#mindmap_cache_modules`, `#mindmap_cache_root`, and the plan `lake exe mindmap-cache` (`tools/LmmCacheGen.lean`) writes |
 | `LeanMindMap/Price.lean` | `#mindmap_price`, `mindmap_principle`, `#mindmap_graph`, the R1/R2 closure, and the JSON commands `#mindmap_price_json`, `#mindmap_price_json_type`, `#mindmap_graph_json` |
+| `LeanMindMap/Table.lean` | `#mindmap_table` and `#mindmap_table_json`: one row per statement, with exact pairs and prices under a hypothesis |
 | `LeanMindMap/Examples/CReal.lean` | a worked example, not imported by `LeanMindMap`: four statements about choice-free constructive reals (trichotomy, decidable equality, the sign split, apartness from nonzero), each proved equivalent to LPO, WLPO, LLPO or MP; priced with `in LeanMindMap.Examples` |
 | `LeanMindMapTest/` | tests: principles priced against each other, plus controls and regressions |
 | `LeanMindMapTest/golden/` | golden slice reports and the script that diffs a re-run against them |
@@ -455,8 +466,12 @@ repository's branch protection settings.
   `arrows/`; the golden slice imports the arrows).
 - **Matching is definitional unfolding.** Two statements that are equivalent but not
   definitionally equal match only through a proved bridge.
-- **Conditional answers are listed, not searched.** Side hypotheses are printed and never
-  discharged.
+- **Conditional answers are listed, not searched,** in `#mindmap_price`: side hypotheses are
+  printed and never discharged. `#mindmap_table` discharges them from one given principle at a
+  time, and only one step deep: an edge with two or more hypotheses that the given principle does
+  not supply is not used.
+- **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
+  The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table`'s pairs.
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
   a principle over `Type` is priced at that instance.
 - **Only axiom footprints are cached.** They are memoized per process; each query mines its
