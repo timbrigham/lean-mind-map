@@ -485,7 +485,8 @@ repository's branch protection settings.
   not supply is not used.
 - **Pricing at one carrier lifts only through a registered witness.** A local price with no
   witness, or whose witness is not shown to satisfy the statement's hypotheses, is not lifted, and
-  the global "not located" there is a search null. Carriers range over `Type` (not a tape or a
+  the global "not located" there is a search null: a missing witness, not a fact about the
+  statement. A statement that is a registered operator is reported as that operator, not priced. Carriers range over `Type` (not a tape or a
   point), and a local answer names one operator, never a pair of them.
 - **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
   The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table`'s pairs.

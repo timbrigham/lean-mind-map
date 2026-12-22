@@ -37,6 +37,9 @@ theorem subsing'_iff (α : Type) : Subsing' α ↔ SubsingAt α :=
   ⟨fun h x y => h y x, fun h y x => h x y⟩
 def subsingAll : Prop := ∀ α : Type, Subsing' α
 
+/-- The statement is the operator: an identity, never printed as an exact price. -/
+def subsingSelf : Prop := ∀ α : Type, SubsingAt α
+
 def resultOf (n : Name) : MetaM AtResult := do
   let (S, Sps, nHyps) ← statementAt n
   priceAt S Sps #[`LeanMindMapTest.PriceAt] nHyps
@@ -63,7 +66,12 @@ def expectCarrier : MetaM Unit := do
   unless r.noLift.contains "Subsing: no witness carrier registered, no lift" do
     throwError "subsingAll: {r.noLift}"
   unless r.globalExact.isEmpty do throwError "subsingAll: global exact {r.globalExact}"
-  logInfo m!"PASS carrier: exact locally and lifted; a hypothesis discharged at the witness; \
+  let r ← resultOf ``subsingSelf
+  unless r.localSelf.contains "Subsing" && !r.localExact.contains "Subsing" do
+    throwError "subsingSelf: self {r.localSelf}, exact {r.localExact}"
+  let r ← resultOf ``triAll
+  if r.localSelf.contains "DecEq" then throwError "triAll: DecEq wrongly read as an identity"
+  logInfo m!"PASS carrier: an identity is labelled, not priced; exact locally and lifted; a hypothesis discharged at the witness; \
     a witness that fails a hypothesis gives no lift; no witness, no lift"
 
 #eval expectCarrier

@@ -24,7 +24,12 @@ with `mindmap_operator`), then lifts the local price to a global one through **w
 
 Each global answer is kernel-checked, and names the witness and the local operator it went through.
 A local price with no witness is never lifted; a global "not located" here is a search null, as
-everywhere else, and says nothing about the statement's global price.
+everywhere else, and says nothing about the statement's global price. In particular a refused lift
+("not shown to satisfy") is a missing witness, not a fact about the statement: another carrier, or
+a theorem about the statement over every type, may still give it a global price.
+
+A statement that IS a registered operator (definitionally) is reported as "the statement is this
+operator", never as an exact price: matching it against itself is an identity.
 
 Limits (v1): the carrier is the statement's first binder and ranges over `Type`; the statement's
 other leading hypotheses must be instance arguments (any other binder stays in the body). Operators
@@ -35,6 +40,11 @@ arguments are instances. Point carriers (a tape `w : ℕ → Bool`) are not pric
 open Lean Meta Elab Command
 
 namespace LeanMindMap
+
+register_option mindmap.atExclude : String := {
+  defValue := ""
+  descr := "theorem names (comma-separated) whose edges #mindmap_price_at does not use, locally or \
+    globally, to check whether an answer is derived from other theorems rather than read off its own iff" }
 
 /-- User-registered operators: `(label, declaration)`. -/
 initialize operatorExt : SimplePersistentEnvExtension (String × Name) (Array (String × Name)) ←
@@ -97,6 +107,8 @@ structure LocalAnswer where
   chain : List Edge
   term? : Option Expr
   failure? : Option MessageData
+  /-- The statement is the operator itself (definitionally): an identity, not a price. -/
+  isSelf : Bool := false
 
 /-- One global answer, lifted. -/
 structure LiftAnswer where
@@ -113,11 +125,14 @@ structure AtResult where
   localFloor : Array LocalAnswer
   localUpper : Array LocalAnswer
   localExact : Array String
+  /-- Operators the statement is, definitionally. -/
+  localSelf : Array String
   globalFloor : Array LiftAnswer
   globalUpper : Array LiftAnswer
   globalExact : Array String
   noLift : Array String
   nEdges : Nat
+  excluded : List String := []
 
 /-- The statement as a closed `Prop`: a statement constant, a proof's type, or a family
 `(α : Type) → … → Prop` closed over its binders. -/
@@ -173,8 +188,9 @@ def localAnswers (ctx : Array Expr) (α body : Expr) (Sps : List Name) (nodes : 
       let t ← compose src tgt chain
       let (ty, val) ← closeCtx ctx (← mkArrow src tgt) t
       let fail ← kernelCheck ty val
+      let isSelf ← stmtMatch body [] opApp []
       out := out.push { label, op := n, opApp, chain, term? := if fail.isNone then some t else none,
-                        failure? := fail }
+                        failure? := fail, isSelf }
     catch ex =>
       out := out.push { label, op := n, opApp, chain, term? := none, failure? := some ex.toMessageData }
   let _ := Sps
@@ -245,14 +261,17 @@ def priceAt (S : Expr) (Sps : List Name) (prefixes : Array Name) (nHyps : Option
   let prefixes' := prefixes.push `LeanMindMap.Operators
   let types0 ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
   -- global edges, at the usual instantiation types
-  let gEdges ← mineEdges prefixes' types0
+  let excl := splitCommaList (mindmap.atExclude.get opts)
+  let keep (es : Array Edge) : Array Edge := es.filter fun ed => !excl.contains (toString ed.src)
+  let gEdges := keep (← mineEdges prefixes' types0)
   let gSingle := gEdges.filter (·.hyps.size == 1)
   let gIdx ← buildIndex gSingle useIndex
   withCarrier S nHyps fun α insts body => do
     let ctx := #[α] ++ insts
     let hyps ← insts.mapM fun x => do return toString (← ppExpr (← inferType x))
     -- local edges: also instantiated at the carrier, with its instances in the context
-    let lEdges ← withOptions (fun o => mindmap.useCache.set o false) (mineEdges prefixes' (types0.push α))
+    let lEdges := keep (← withOptions (fun o => mindmap.useCache.set o false)
+      (mineEdges prefixes' (types0.push α)))
     let single0 := lEdges.filter (·.hyps.size == 1)
     let idx0 ← buildIndex single0 useIndex
     -- the carrier's hypotheses, and what they give forward, discharge other edges' hypotheses
@@ -267,7 +286,9 @@ def priceAt (S : Expr) (Sps : List Name) (prefixes : Array Name) (nHyps : Option
     let lu ← localAnswers ctx α body Sps bwd bEdges false
     -- local exact
     let mut lexact := #[]
+    let lself := (lf.filter (·.isSelf)).map (·.label)
     for f in lf do
+      if f.isSelf then continue
       let some u := lu.find? (·.label == f.label) | continue
       let (some tf, some tu) := (f.term?, u.term?) | continue
       let iffTm := mkApp4 (mkConst ``Iff.intro) body f.opApp tf tu
@@ -276,7 +297,7 @@ def priceAt (S : Expr) (Sps : List Name) (prefixes : Array Name) (nHyps : Option
     -- global floor: through each witness of each local floor operator
     let mut gf : Array LiftAnswer := #[]
     let mut noLift : Array String := #[]
-    let witnesses ← allWitnesses
+    let witnesses := (← allWitnesses).filter fun w => !excl.contains (toString w)
     for f in lf do
       let some t := f.term? | continue
       let L ← instantiateMVars (← mkLambdaFVars ctx t)
@@ -346,13 +367,15 @@ def priceAt (S : Expr) (Sps : List Name) (prefixes : Array Name) (nHyps : Option
       let iffTm := mkApp4 (mkConst ``Iff.intro) S P tf u.term?.get!
       if (← kernelCheck (mkApp2 (mkConst ``Iff) S P) iffTm).isNone then gexact := gexact.push f.label
     return { stmt := S, carrier := toString (← ppExpr α) ++ " : Type", hyps, localFloor := lf,
-             localUpper := lu, localExact := lexact, globalFloor := gf, globalUpper := gu,
-             globalExact := gexact, noLift, nEdges := lEdges.size }
+             localUpper := lu, localExact := lexact, localSelf := lself, globalFloor := gf, globalUpper := gu,
+             globalExact := gexact, noLift, nEdges := lEdges.size, excluded := excl }
 
 def localLine (a : LocalAnswer) : MessageData :=
   match a.failure? with
   | some f => m!"  {a.label}: FAILED to check ({f}); chain: {chainLabel a.chain}"
-  | none => m!"  {a.label}: kernel-checked; chain: {chainLabel a.chain}"
+  | none =>
+    if a.isSelf then m!"  {a.label}: the statement is this operator (an identity, not a price)"
+    else m!"  {a.label}: kernel-checked; chain: {chainLabel a.chain}"
 
 def liftLine (a : LiftAnswer) : MessageData :=
   match a.failure? with
@@ -362,12 +385,15 @@ def liftLine (a : LiftAnswer) : MessageData :=
 def AtResult.render (r : AtResult) : MetaM MessageData := do
   let mut lines : Array MessageData := #[m!"mind map price at one carrier of {r.stmt}",
     m!"carrier: {r.carrier}, fixed but arbitrary; hypotheses: {if r.hyps.isEmpty then "none" else ", ".intercalate r.hyps.toList}"]
+  unless r.excluded.isEmpty do lines := lines.push m!"excluded theorems (mindmap.atExclude): {r.excluded}"
   lines := lines.push m!"local floor (operators the statement implies at the carrier):"
   lines := lines ++ r.localFloor.map localLine
   lines := lines.push m!"local upper bounds (operators that imply it at the carrier):"
   lines := lines ++ r.localUpper.map localLine
-  let lf := (r.localFloor.filter (·.term?.isSome)).map (·.label)
-  let lu := (r.localUpper.filter (·.term?.isSome)).map (·.label)
+  let lf := (r.localFloor.filter (fun a => a.term?.isSome && !a.isSelf)).map (·.label)
+  let lu := (r.localUpper.filter (fun a => a.term?.isSome && !a.isSelf)).map (·.label)
+  unless r.localSelf.isEmpty do
+    lines := lines.push m!"the statement is the operator {r.localSelf} (registered operators are matched by unfolding)"
   lines := lines.push m!"local exact: {if r.localExact.isEmpty then "none located" else ", ".intercalate r.localExact.toList}"
   lines := lines.push m!"global floor, lifted through witness carriers:"
   lines := lines ++ r.globalFloor.map liftLine
@@ -378,7 +404,7 @@ def AtResult.render (r : AtResult) : MetaM MessageData := do
   let gf := ((r.globalFloor.filter (·.term?.isSome)).map (·.label)).toList.eraseDups
   let gu := ((r.globalUpper.filter (·.term?.isSome)).map (·.label)).toList.eraseDups
   lines := lines.push m!"summary: local floor {lf}; local upper {lu}; local exact {r.localExact}; \
-    global floor {gf}; global upper {gu}; global exact {r.globalExact}; {r.nEdges} edges at the carrier"
+    global floor {gf}; global upper {gu}; global exact {r.globalExact}; is the operator {r.localSelf}; {r.nEdges} edges at the carrier"
   return MessageData.joinSep lines.toList "\n"
 
 /-- `#mindmap_price_at S` or `#mindmap_price_at S in Mod.Prefix …`. -/
