@@ -28,13 +28,15 @@ everywhere else, and says nothing about the statement's global price. In particu
 ("not shown to satisfy") is a missing witness, not a fact about the statement: another carrier, or
 a theorem about the statement over every type, may still give it a global price.
 
-A statement that IS a registered operator (definitionally) is reported as "the statement is this
-operator", never as an exact price: matching it against itself is an identity.
+A statement that IS a registered operator (definitionally) is reported locally as "the statement is
+this operator", never as an exact local price: matching it against itself is an identity. Its
+global price is still lifted through the operator's witnesses, as for any local floor.
 
-Limits (v1): the carrier is the statement's first binder and ranges over `Type`; the statement's
-other leading hypotheses must be instance arguments (any other binder stays in the body). Operators
-may name their carrier at any explicit binder position, but v1 applies only those whose other
-arguments are instances. Point carriers (a tape `w : ℕ → Bool`) are not priced yet.
+Limits (v1): the carrier is the statement's first binder and ranges over `Type`. For a closed
+statement `∀ α, …`, the leading instance arguments after the carrier are its hypotheses and any
+other binder stays in the body; for a family `(α : Type) → … → Prop`, every binder after the
+carrier is a hypothesis, whatever its kind. An operator's carrier is its first explicit binder, and
+v1 applies only operators whose other arguments are instances. Point carriers (a tape `w : ℕ → Bool`) are not priced yet.
 -/
 
 open Lean Meta Elab Command

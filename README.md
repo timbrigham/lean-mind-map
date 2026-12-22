@@ -481,15 +481,17 @@ repository's branch protection settings.
   definitionally equal match only through a proved bridge.
 - **Conditional answers are listed, not searched,** in `#mindmap_price`: side hypotheses are
   printed and never discharged. `#mindmap_table` discharges them from one given principle at a
-  time, and only one step deep: an edge with two or more hypotheses that the given principle does
-  not supply is not used.
+  time, from the statements reached forward from it (three rounds at most): an edge with two or
+  more hypotheses outside those statements is not used.
 - **Pricing at one carrier lifts only through a registered witness.** A local price with no
   witness, or whose witness is not shown to satisfy the statement's hypotheses, is not lifted, and
   the global "not located" there is a search null: a missing witness, not a fact about the
-  statement. A statement that is a registered operator is reported as that operator, not priced. Carriers range over `Type` (not a tape or a
-  point), and a local answer names one operator, never a pair of them.
+  statement. A statement that is a registered operator is reported locally as that operator, not as
+  a local price; its global price is still lifted through the operator's witnesses. Carriers range
+  over `Type` (not a tape or a point), and a local answer names one operator, never a pair of them.
 - **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
-  The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table`'s pairs.
+  The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table` (its pairs, and
+  conjunction hypotheses in its cells under a given principle).
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
   a principle over `Type` is priced at that instance.
 - **Only axiom footprints are cached.** They are memoized per process; each query mines its

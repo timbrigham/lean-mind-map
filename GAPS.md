@@ -32,7 +32,7 @@ validates LPO, WLPO or LLPO while refuting WLEM, or LLPO while refuting WLPO. (R
 
 A source this repository already cites may settle some of them: Hendtlass and Lubarsky,
 *Separating fragments of WLEM, LPO, and MP*, J. Symbolic Logic 81 (2016), reached through
-Diener's reference [67] in two entries, whose title names WLEM, LPO and MP. Reading it and
+Diener's reference [67] in three entries, whose title names WLEM, LPO and MP. Reading it and
 entering the located results is work for this repository; if you know the exact theorem numbers,
 an issue saying so saves that reading. By R1, an entry for "LPO does not imply WLEM" also
 settles WLPO and LLPO against WLEM (LPO → WLPO → LLPO is proved).
