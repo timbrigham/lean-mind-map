@@ -62,9 +62,8 @@ def expectLlpoNotLpo : MetaM Unit := do
 
 * R1: WLEM does not imply LPO (cited, unconditional) and WLEM → WLPO (`wlpo_of_wlem`) give WLPO
   does not imply LPO.
-* LLPO does not imply MP is NOT an unconditional conclusion: both sources are conditional (WLPO
-  does not imply MP, and WLEM does not imply MP from X_U, whose sequential form awaits review), so
-  it is reported only under `condNotImplies`.
+* R1: WLEM does not imply MP (cited, unconditional) and WLEM → LLPO give LLPO does not imply MP. The
+  older WLPO entry stays conditional and must not be the source.
 * R1 then R2: LPO does not imply LEM (cited), LPO → MP and nothing but LEM implies LEM give
   MP does not imply LEM. -/
 
@@ -75,15 +74,13 @@ def expectDerived : MetaM Unit := do
   unless c.fact.bwd.isEmpty do throwError "WLPO/LPO: unexpected R2 chain"
   logInfo m!"PASS derived (R1) WLPO does not imply LPO: {c.fact.provenance}"
   let r ← priceOf ``LLPO
-  if r.seps.notImplies.any (·.other == "MP") then
-    throwError "LLPO/MP: reported unconditionally, but its sources are conditional"
-  let srcs := [(← entryFor "WLPO" "MP").id, (← entryFor "WLEM" "MP").id]
-  let ds := r.seps.condNotImplies.filter (·.other == "MP")
+  let src := (← entryFor "WLEM" "MP").id
+  let ds := r.seps.notImplies.filter (·.other == "MP")
   if ds.isEmpty then
-    throwError "LLPO/MP: not reported under a condition; got {r.seps.condNotImplies.map (·.other)}"
-  unless ds.all (fun d => srcs.contains d.fact.entry.id) do
-    throwError "LLPO/MP: a conditional report cites {ds.map (·.fact.entry.id)}, expected {srcs}"
-  logInfo m!"PASS conditional (R1) LLPO does not imply MP, only under its sources' conditions"
+    throwError "LLPO/MP: not reported unconditionally; got {r.seps.notImplies.map (·.other)}"
+  unless ds.all (fun d => d.fact.entry.id == src && !d.fact.entry.isConditional) do
+    throwError "LLPO/MP: an unconditional report cites {ds.map (·.fact.entry.id)}, expected {src}"
+  logInfo m!"PASS derived (R1) LLPO does not imply MP, from the unconditional WLEM entry"
   let m ← expectNotImplies ``MP "LEM" "LPO" "LEM" false
   logInfo m!"PASS derived (R1) MP does not imply LEM: {m.fact.provenance}"
 
@@ -209,9 +206,9 @@ def expectGraph : MetaM Unit := do
 /-! ## Conditional separations
 
 A scratch copy whose schema gains the optional `conditions` array, plus one made-up entry
-"LLPO does not imply WLEM, only if C" (it contradicts no proved arrow). Its consequences must
+"FAN_D does not imply WLEM, only if C" (it contradicts no proved arrow). Its consequences must
 appear ONLY under the condition, never among the unconditional facts or conclusions, in the text
-or in the JSON; the R2 consequence "LLPO does not imply LEM" (LEM → WLEM is proved) must carry the
+or in the JSON; the R2 consequence "FAN_D does not imply LEM" (LEM → WLEM is proved) must carry the
 same condition. -/
 
 def expectConditional : MetaM Unit := do
@@ -228,24 +225,24 @@ def expectConditional : MetaM Unit := do
       (Lean.Json.mkObj [("type", Lean.Json.str "array"),
         ("items", Lean.Json.mkObj [("type", Lean.Json.str "string")])])
     IO.FS.writeFile (tmp / "schema.json") (schema.setObjVal! "properties" props).compress
-    IO.FS.writeFile (tmp / "zz_conditional.json") "{\"from\": \"LLPO\", \"to\": \"WLEM\", \
+    IO.FS.writeFile (tmp / "zz_conditional.json") "{\"from\": \"FAN_D\", \"to\": \"WLEM\", \
       \"base\": \"BISH\", \"citation\": {\"authors\": \"A\", \"title\": \"T\", \"year\": 2020}, \
       \"located\": \"p. 1\", \"conditions\": [\"the scratch condition C\"]}"
-    let r ← withSepDir tmp.toString (priceOf ``LLPO)
+    let r ← withSepDir tmp.toString (priceOf ``LeanMindMap.FanD)
     let cond := #["the scratch condition C"]
     let inCond := r.seps.condNotImplies.any fun c =>
       c.other == "WLEM" && c.fact.entry.conditions == cond
-    unless inCond do throwError "conditional: LLPO does not imply WLEM is not under the condition"
+    unless inCond do throwError "conditional: FAN_D does not imply WLEM is not under the condition"
     -- several conditional facts can share the pair (other entries carry other conditions)
-    let derived := r.seps.condFacts.filter fun f => f.y == "LLPO" && f.w == "LEM"
+    let derived := r.seps.condFacts.filter fun f => f.y == "FAN_D" && f.w == "LEM"
     unless derived.any (fun f => f.entry.conditions == cond &&
         f.bwd.map edgeLabel == [toString ``wlem_of_lem]) do
-      throwError "conditional: the R2 consequence LLPO does not imply LEM is not carried under C"
+      throwError "conditional: the R2 consequence FAN_D does not imply LEM is not carried under C"
     if (r.seps.facts.any (·.entry.isConditional)) ||
         (r.seps.notImplies ++ r.seps.notImpliedBy).any (·.fact.entry.isConditional) then
       throwError "conditional: a conditional entry fed an unconditional conclusion"
     if r.seps.notImplies.any (·.other == "WLEM") then
-      throwError "conditional: LLPO does not imply WLEM reported unconditionally"
+      throwError "conditional: FAN_D does not imply WLEM reported unconditionally"
     let text ← (← r.render).toString
     unless (text.splitOn "Conditional separations (hold only if: the scratch condition C").length > 1 do
       throwError "conditional: no conditional subsection in the text:\n{text}"
@@ -257,7 +254,7 @@ def expectConditional : MetaM Unit := do
     if (uncond.splitOn "zz_conditional").length > 1 then
       throwError "conditional: the entry appears in the unconditional JSON"
     logInfo m!"PASS conditional: consequences carried under the condition only: \
-      {r.seps.condNotImplies.map fun c => s!"LLPO does not imply {c.other} via {c.via}"}"
+      {r.seps.condNotImplies.map fun c => s!"FAN_D does not imply {c.other} via {c.via}"}"
   finally
     IO.FS.removeDirAll tmp
 

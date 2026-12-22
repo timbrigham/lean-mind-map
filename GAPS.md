@@ -26,23 +26,16 @@ W → Z is proved, then X does not imply W. So one citation often settles severa
 
 ## LEM, WLEM and the omniscience principles
 
-No entry yet for four pairs: LPO and WLEM, WLPO and WLEM, LLPO and WLEM, and LLPO and WLPO.
-Diener's overview table (section 7.2.6, page 111) does not settle them: none of its six rows
-validates LPO, WLPO or LLPO while refuting WLEM, or LLPO while refuting WLPO. (Read 2026-12-21.)
+Every ordered pair among these six now has a proved implication or an unconditional entry. The
+last four gaps (LPO, WLPO and LLPO against WLEM, and LLPO against WLPO) were closed after the
+counts above, from Hendtlass and Lubarsky, *Separating fragments of WLEM, LPO, and MP*, J. Symbolic
+Logic 81 (2016): "LPO does not imply WLEM" (Theorem 4.1), which by R1 also settles WLPO and LLPO
+against WLEM, and "LLPO does not imply WLPO" (Theorem 6.1).
 
-A source this repository already cites may settle some of them: Hendtlass and Lubarsky,
-*Separating fragments of WLEM, LPO, and MP*, J. Symbolic Logic 81 (2016), reached through
-Diener's reference [67] in three entries, whose title names WLEM, LPO and MP. Reading it and
-entering the located results is work for this repository; if you know the exact theorem numbers,
-an issue saying so saves that reading. By R1, an entry for "LPO does not imply WLEM" also
-settles WLPO and LLPO against WLEM (LPO → WLPO → LLPO is proved).
-
-"WLEM does not imply MP" now has an entry (`separations/bdff5bb87471c26b.json`, the model X_U, added
-after the counts above). It is conditional for now: Diener proves the real-number form in X_U, and
-the sequential form rests on a check made while drafting that has not been independently reviewed.
-Reviewed, it would make "WLPO does not imply MP" and "LLPO does not imply MP" unconditional. The
-older entry for "WLPO does not imply MP" rests on one inference in the cited source that has not
-been checked independently, and is conditional too.
+"WLEM does not imply MP" is cited from the same paper (Theorem 5.1 and its Model 6) and is
+unconditional, so by R1 "WLPO does not imply MP" and "LLPO does not imply MP" are too. An older
+entry for "WLPO does not imply MP" rests on one inference in its source that has not been checked
+independently. It stays conditional, and nothing depends on it.
 
 ## The fan theorem and bar induction
 
