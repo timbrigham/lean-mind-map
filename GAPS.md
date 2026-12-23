@@ -96,8 +96,9 @@ equality to WLPO, the sign split to LLPO, and "nonzero implies apart" to MP.
 
 ## The tool itself
 
-The README's "Limits" section lists what the search cannot do yet, for example theorems whose
-hypotheses depend on earlier binders, and the lack of a persisted cache over large libraries.
+The README's "Limits" section lists what the search cannot do yet, for example use theorems
+whose hypotheses depend on earlier binders, or match two equivalent statements that are not
+definitionally equal without a proved bridge.
 
 ## Keeping this list current
 

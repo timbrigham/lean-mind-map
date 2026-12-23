@@ -494,11 +494,10 @@ repository's branch protection settings.
   conjunction hypotheses in its cells under a given principle).
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
   a principle over `Type` is priced at that instance.
-- **Only axiom footprints are cached.** They are memoized per process; each query mines its
-  scope again. With a project-sized
-  prefix that is cheap. Without one, over all of Mathlib, mining and keying the edges dominate
-  each query, and a persisted per-environment cache would be the next step. It does not exist
-  yet.
+- **Without an edge cache, only axiom footprints are cached.** They are memoized per process, and
+  each query mines its scope again. With a project-sized prefix that is cheap. Without one, over
+  all of Mathlib, mining and keying the edges dominate each query; the edge cache (see "Large
+  scopes: the edge cache") stores mined edges on disk for that case.
 
 - **The checks trust their own machinery.** These checks assume the workflow files, the pinned
   lakefile and the checkers themselves are unchanged; a change to any of them is reviewed by a
