@@ -46,7 +46,7 @@ Both go through the issue forms, which ask only for what is needed.
 - **Bridges are not built by CI**, because they need the target project. A bridge's pull request
   should include its `#print axioms` output.
 - **No specialist has checked the citations yet.** Each cited entry names the exact page or
-  theorem it relies on. The seven entries so far were drafted, and checked against that
+  theorem it relies on. The entries so far were drafted, and checked against that
   location, by AI instances (Claude); where an entry's notes mention an "independent reviewer"
   or an "independent review", that was a separate AI instance, not a person. The maintainer is
   not a specialist in the field. A check of any entry by someone who is would be among the most
