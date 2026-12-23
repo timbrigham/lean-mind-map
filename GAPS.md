@@ -40,10 +40,14 @@ independently. It stays conditional, and nothing depends on it.
 ## The fan theorem and bar induction
 
 BI_D → FAN_D is proved (`fanD_of_barInductionD` in `LeanMindMap/Arrows.lean`). Otherwise FAN_D
-and BI_D have no entry with any other principle, except two conditional ones: "MP does not imply
-FAN_D", which needs unique choice to carry over to the Bool-valued bar used here
-(`separations/cf69c683fdb8a6ef.json`), and "MP does not imply BI_D", which follows from it by R2
-and carries the same condition. That leaves 31 pairs.
+and BI_D have no entry with any other of the ten principles counted above, except two conditional
+ones: "MP does not imply FAN_D", which needs unique choice to carry over to the Bool-valued bar
+used here (`separations/cf69c683fdb8a6ef.json`), and "MP does not imply BI_D", which follows from
+it by R2 and carries the same condition. That leaves 31 pairs.
+
+FAN_C is not one of those ten. It has two entries with FAN_D: FAN_C → FAN_D is proved
+(`fanD_of_fanC` in `LeanMindMap/Fan.lean`), and "FAN_D does not imply FAN_C" is cited, on a unique
+choice condition (`separations/a245245f9c962609.json`).
 
 The relations between FAN_C and `UCBool` (in `LeanMindMap/Fan.lean`, not in the counts
 above) have one gap with a known shape: `UCBool → FAN_C`. It is proved given unique choice from
