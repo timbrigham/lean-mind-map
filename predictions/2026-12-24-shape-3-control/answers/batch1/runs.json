@@ -1,0 +1,322 @@
+[
+ {
+  "run": "01-rules-try1",
+  "arm": "rules",
+  "place": 1,
+  "start": "2026-12-24T12:22:38Z",
+  "end": "2026-12-24T12:23:16Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "222dbad6057961d31e43c92a961940383b3c1270537a0130f3619660bc3997b1"
+ },
+ {
+  "run": "01-control-try1",
+  "arm": "control",
+  "place": 1,
+  "start": "2026-12-24T12:23:16Z",
+  "end": "2026-12-24T12:23:45Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "7fb4617221cb2184d1c81242b6e416d020c2f4fc7ac3a34af4e34e863ce52250"
+ },
+ {
+  "run": "02-rules-try1",
+  "arm": "rules",
+  "place": 2,
+  "start": "2026-12-24T12:23:46Z",
+  "end": "2026-12-24T12:24:17Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "07643cc3492d54197a243cbcc7634b8a7c62883c5396c530616d6ca88293e5b3"
+ },
+ {
+  "run": "02-control-try1",
+  "arm": "control",
+  "place": 2,
+  "start": "2026-12-24T12:24:17Z",
+  "end": "2026-12-24T12:24:45Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "95f844cd1e91d2e00280f2f20aecaecaeb2b6f88b3e4198d4f8ddd15f25bfa1e"
+ },
+ {
+  "run": "03-rules-try1",
+  "arm": "rules",
+  "place": 3,
+  "start": "2026-12-24T12:24:45Z",
+  "end": "2026-12-24T12:25:21Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "ed9f8bff0fa886d06ed6cefb1c434ba5528e4fe18d3ca873a886f7473f369f3d"
+ },
+ {
+  "run": "03-control-try1",
+  "arm": "control",
+  "place": 3,
+  "start": "2026-12-24T12:25:21Z",
+  "end": "2026-12-24T12:25:51Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "72d1d3e55e419ef18e4d9144a873d1e7d729fbaee53236aec10fa1675c7821b0"
+ },
+ {
+  "run": "04-rules-try1",
+  "arm": "rules",
+  "place": 4,
+  "start": "2026-12-24T12:25:51Z",
+  "end": "2026-12-24T12:26:23Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "5ce343c478e2470425d584abba2a9e8fd53ffa333edd9f6d5946bee3c903fdbf"
+ },
+ {
+  "run": "04-control-try1",
+  "arm": "control",
+  "place": 4,
+  "start": "2026-12-24T12:26:23Z",
+  "end": "2026-12-24T12:26:50Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "f5bbbaa1b28a894b756e3953dcd526446e15af626ef98b43ca0c425141d25a9d"
+ },
+ {
+  "run": "05-rules-try1",
+  "arm": "rules",
+  "place": 5,
+  "start": "2026-12-24T12:26:50Z",
+  "end": "2026-12-24T12:27:26Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "8360501bb1568edd49e27197004f6e308d2945f7e05b2bcda89746b539c29686"
+ },
+ {
+  "run": "05-control-try1",
+  "arm": "control",
+  "place": 5,
+  "start": "2026-12-24T12:27:26Z",
+  "end": "2026-12-24T12:27:53Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "cc02d24fdb05665f8771206cc0ad118166f92adc19235c1317a30b0d94658f31"
+ },
+ {
+  "run": "06-rules-try1",
+  "arm": "rules",
+  "place": 6,
+  "start": "2026-12-24T12:27:53Z",
+  "end": "2026-12-24T12:28:26Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "fee9a199f95981af60e230bc86959e09461adb835e5c982a2c64676782a91864"
+ },
+ {
+  "run": "06-control-try1",
+  "arm": "control",
+  "place": 6,
+  "start": "2026-12-24T12:28:26Z",
+  "end": "2026-12-24T12:28:53Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "480ca1c68af43998a451cd334ba244d8316e175f20db85df9c9687512d2592b6"
+ },
+ {
+  "run": "07-rules-try1",
+  "arm": "rules",
+  "place": 7,
+  "start": "2026-12-24T12:28:53Z",
+  "end": "2026-12-24T12:29:28Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "b114c609055de87aee6e9040521968a14379a20b864c4cdd097775fa7305d46d"
+ },
+ {
+  "run": "07-control-try1",
+  "arm": "control",
+  "place": 7,
+  "start": "2026-12-24T12:29:28Z",
+  "end": "2026-12-24T12:29:56Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "bace2cf6ae1a74efdef4e513262d36009af9339a37e29532d792855740df80a0"
+ },
+ {
+  "run": "08-rules-try1",
+  "arm": "rules",
+  "place": 8,
+  "start": "2026-12-24T12:29:56Z",
+  "end": "2026-12-24T12:30:30Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "66d61336e76cd4253308eb669d56c04aa2ae5d55ce1a482935c9c3b2baf86316"
+ },
+ {
+  "run": "08-control-try1",
+  "arm": "control",
+  "place": 8,
+  "start": "2026-12-24T12:30:30Z",
+  "end": "2026-12-24T12:31:00Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "d96d9cddb4c1b4be681258064284206af2b0c71a5acfabc9da5b0b12d87534de"
+ },
+ {
+  "run": "09-rules-try1",
+  "arm": "rules",
+  "place": 9,
+  "start": "2026-12-24T12:31:00Z",
+  "end": "2026-12-24T12:31:33Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "80bf4de89abd0b2ff0751854d8f0076b4dcdd4ef82cc9854b777a1a9c203b0e6"
+ },
+ {
+  "run": "09-control-try1",
+  "arm": "control",
+  "place": 9,
+  "start": "2026-12-24T12:31:33Z",
+  "end": "2026-12-24T12:32:00Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "7d87dca6eeea130d3a7bd1119f014e4452fc687c18b5d18ad903863a6fb81c8a"
+ },
+ {
+  "run": "10-rules-try1",
+  "arm": "rules",
+  "place": 10,
+  "start": "2026-12-24T12:32:00Z",
+  "end": "2026-12-24T12:32:36Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "6eab14ae3f5dec6ba4e3d33bf8c73314222d786fb88a9cd3d072adf6b771ded4"
+ },
+ {
+  "run": "10-control-try1",
+  "arm": "control",
+  "place": 10,
+  "start": "2026-12-24T12:32:36Z",
+  "end": "2026-12-24T12:33:04Z",
+  "exit": 0,
+  "complete": true,
+  "tool_calls": 0,
+  "model": "claude-opus-5-6",
+  "version": "2.1.355",
+  "models": [
+   "claude-opus-5-6"
+  ],
+  "log_sha256": "741cdf31c9744c871c949383cb471479c9489dd9d025191fe7aca9cda89225e7"
+ }
+]
