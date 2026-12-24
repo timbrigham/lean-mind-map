@@ -34,6 +34,20 @@ def lean(out, name):
         sys.exit("lean failed; the message is in error.txt")
 
 
+def unknown_words(code, names, tokens):
+    """The words in `code` that come neither from a library name or token, nor from the masking. A
+    library token without ASCII letters, such as the postfix `ᶜ`, may be attached to a masked label or
+    variable."""
+    word = r"[^\W\d][\w'!?]*"
+    known = {p for n in names for p in re.split(r"[.«»]", n)} | set(KEYWORDS)
+    known |= {w for t in tokens for w in re.findall(word, t)}
+
+    def ours(w):
+        m = re.fullmatch(r"[xCu]\d+(.*)", w)
+        return m and (not m[1] or (m[1] in tokens and not re.search(r"[A-Za-z]", m[1])))
+    return sorted(w for w in set(re.findall(word, code)) - known if not ours(w))
+
+
 def six():
     text = open(os.path.join(HERE, "../../../LeanMindMap/Principles.lean"), encoding="utf-8").read()
     out = []
@@ -115,11 +129,7 @@ def main(out, mods):
     # Every word on the sheet must come from Lean core, Batteries, Mathlib or the masking itself.
     code = "\n".join(re.findall(r"```\n(.*?)```", text, re.S))
     code = re.sub(r"(?m)^(type|value|equation|constructor|of): ", "", code)
-    known = {p for n in load("vocabulary.json") for p in re.split(r"[.«»]", n)} | set(KEYWORDS)
-    word = r"[^\W\d][\w'!?]*"
-    known |= {w for t in load("tokens.json") for w in re.findall(word, t)}
-    words = set(re.findall(word, code))
-    odd = sorted(w for w in words - known if not re.fullmatch(r"[xCu]\d+", w))
+    odd = unknown_words(code, load("vocabulary.json"), set(load("tokens.json")))
     stop = {"words on the sheet of unknown origin": len(odd),
             "places where Lean's printer left something out": text.count("⋯") + text.count("…"),
             "constants printed without a label": len(re.findall(r"\bC0\b|§", text))}

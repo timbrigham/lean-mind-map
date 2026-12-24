@@ -74,5 +74,11 @@ with tempfile.TemporaryDirectory() as t:
     for w in ["fun (x5 : Unit) => 5", "‹proof›", "Used but not printed", "if x2 : x1 < 2 then 0", "toFunctor"]:
         if w not in sheet:
             fail("hard", "missing from the sheet:", w)
+sys.path.insert(0, os.path.join(HERE, ".."))
+from run import unknown_words
+got = unknown_words("x1 ∈ C2ᶜ ∪ x3ᶜ ∪ C4ᵒ ∪ secretᶜ ∪ C5y ∪ C6from ∪ Set.univ", ["Set.univ"],
+                    {"ᶜ", "∪", "from"})
+if got != ["C4ᵒ", "C5y", "C6from", "secretᶜ"]:
+    fail("unknown_words", got)
 print("failures:", bad)
 sys.exit(bool(bad))
