@@ -62,6 +62,37 @@ Also reported, without a test:
 
 All answers are published.
 
+## Added with the script, before the first run
+
+The first version of this plan was pushed on 2026-12-24 at 12:11 UTC. Two reviews of the script then led to
+the points below. They were added before any run was made. Where they differ from the text above, they
+replace it.
+
+- **Reading a prediction.** The script reads an item's prediction from a list, from one line or from a
+  table. It counts as a principle only if it is that principle's name and nothing more, apart from "the" or
+  "the price is" before it, another name of the same principle, and a rule such as "R3" or "by R3". Brackets
+  are not left out, as the text above says, but read by the same rule.
+- **Unclear predictions.** Any other text is not a hit. All such texts are published. If some of them name
+  exactly one of the six principles, as "weak MP" does, a second score that reads them as that principle is
+  given for comparison.
+- **Items that the script does not find.** No outcome is given until they are settled. A fresh instance of
+  the same model, run with the same command, gets the prompt in `TRANSCRIBE.md`, once for each answer
+  concerned. The version of Claude Code can be a later one, and is published. The instance is not told the
+  key or the arm, though the answer's own words can show the arm. It copies the predictions word for word. If
+  an item has none, or two different ones, it says so, and the item is not a hit. The script checks that each
+  copy occurs in the answer. If one does not, or the reply has another form, there is no outcome. The copies
+  are also compared with the answers by eye, because the script does not check that a copy belongs to its
+  item. If one belongs to another item, there is no outcome either. A score with all of these items counted as not a hit is given for comparison. They are left out of
+  the count of recognised items.
+- **Failures.** There are 60 seconds between two tries. After 5 failures in one place the script stops, and
+  it can be started again later. It then goes on from the first place without a complete run.
+- **Batches.** If the model or the version of Claude Code changes, the next start begins a new batch of 20.
+  Every batch is published, and the last one is scored.
+- **Records.** Every run is recorded when it starts, so an interrupted one shows. The raw logs are not
+  published, because they can hold details of the computer. Their SHA-256 is published with the
+  answers. This also holds for the runs that copy predictions.
+- **No later changes.** The script, the prompts and this plan are not changed after the first run.
+
 ## Known limits, stated in advance
 
 - **The control was added after the scores were known,** when a review of run 3's results had pointed out
