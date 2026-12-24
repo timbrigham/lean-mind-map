@@ -503,6 +503,16 @@ repository's branch protection settings.
   lakefile and the checkers themselves are unchanged; a change to any of them is reviewed by a
   person, since such a change could switch the checks off.
 
+## Credit
+
+If a report from this tool leads you to change a proof or a statement, please say so where you
+record the change, for example in the commit message or the pull request, with a link to this
+repository. If you use the tool in a paper, please cite it: [CITATION.cff](CITATION.cff) has the
+details. There is no numbered release yet, so give the commit you used.
+
+This is a request, not a condition. The licence is Apache-2.0, and this section adds nothing to
+its terms.
+
 ## Licence and contributions
 
 Apache-2.0. AI-assisted contributions are welcome, with disclosure in the pull request.

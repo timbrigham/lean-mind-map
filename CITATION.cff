@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use Lean Mind Map in your work, please cite it as below, with the commit you used."
+type: software
+title: "Lean Mind Map"
+abstract: "Reports which principles of constructive reverse mathematics a Lean 4 proposition provably implies and which imply it, with kernel-checked chains."
+authors:
+  - family-names: Brigham
+    given-names: Timothy
+repository-code: "https://github.com/timbrigham/lean-mind-map"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - constructive reverse mathematics
+  - axiom of choice
+  - formal verification
