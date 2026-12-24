@@ -1,6 +1,14 @@
-# Prediction tests: planned, not started
+# Prediction tests: plans
 
-## Run 3 (planned 2026-12-21, not started)
+## Run 3 (planned 2026-12-21, done 2026-12-24)
+
+The results are in `2026-12-24-shape-3/RESULTS.md`. The plan below is kept as it was before the run. No
+item of run 3 triggered R4, so R4 is still untested on an independent source.
+
+A control was run afterwards, with the same model and the same statements but without the rules. It hit all
+24 statements in each of 10 runs, and the model with the rules hit 22 in each of 10. So run 3 does not show
+that the rules help this model. See `2026-12-24-shape-3-control/RESULTS.md`. A later run needs a control from
+the start, and statements that the model does not already price correctly without the rules.
 
 - **The sample:** statements priced in an independent source, a source that is neither this
   repository nor ZeroParadox. The source and the selection rule are fixed and committed before any

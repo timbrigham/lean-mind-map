@@ -1,0 +1,18 @@
+{
+ "step 5: dropped, other axioms": 0,
+ "step 4: dropped, neither side matched": 6,
+ "step 4: dropped, both sides matched": 2,
+ "step 4: dropped, S gives a price away": 5,
+ "step 2: iff with a source constant as a side": 41,
+ "step 1: theorems": 235,
+ "printing rules of the source switched off": 6,
+ "listed constants still unmatched": 0,
+ "left after step 5": 28,
+ "definitional equality checks that failed to finish": 0,
+ "step 6: dropped as duplicates": 3,
+ "step 7: cut at the limit": 1,
+ "selected": 24,
+ "words on the sheet of unknown origin": 0,
+ "places where Lean's printer left something out": 0,
+ "constants printed without a label": 0
+}
