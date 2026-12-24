@@ -12,6 +12,11 @@ always answering LPO (B2) hits 8. So the rules beat both baselines.
 the rules. So the run shows that the rules, as applied by this model, beat two constant answers. It does not
 show that the rules helped the model.
 
+**Added later on 2026-12-24:** a control was run after these results were published. Without the rules, the
+same model hit all 24 items in each of 10 runs. With them, it hit 22 in each of 10 runs. So the score above
+is not evidence that the rules help this model. See `../2026-12-24-shape-3-control/RESULTS.md`. The rest of
+this page is as it was before the control.
+
 ## What this does and does not show
 
 - **The predictor said that it recognised 15 of the 24 items** as known results. On the other 9 the
