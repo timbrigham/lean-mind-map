@@ -1,0 +1,262 @@
+{
+ "items": [
+  {
+   "item": 1,
+   "name": "Papers.arxiv_2304_07290.markovPrinciple_iff_fin2",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "0651a72db8e191d1781ed3cd213382132493514f574f27f4240b6673c13460eb"
+  },
+  {
+   "item": 2,
+   "name": "Papers.arxiv_2304_07290.lpo_iff_fin2",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LPO",
+   "price": "LPO",
+   "sha256": "070c1b4ca52d8e708291fcc6ae3dc475507d3fe54111de0af7839f97a15bf0df"
+  },
+  {
+   "item": 3,
+   "name": "Papers.arxiv_2304_07290.bishopReal_compl_subset_apartCompl_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "1b5df148b2a0e57608e5662df85675054cc1cd463843765fba05c25d5002a109"
+  },
+  {
+   "item": 4,
+   "name": "PaperLib.ConstructiveLogic.llpo_iff_forall_bishopReal_not_lt_or_two",
+   "module": "PaperLib.Logic.Constructive.Omniscience.BishopReal",
+   "P": "PaperLib.ConstructiveLogic.LLPO",
+   "price": "LLPO",
+   "sha256": "22be8b24de8371bd3f5fafc90c2dd2bc16785303243a4e3a4243278b9e01f2ba"
+  },
+  {
+   "item": 5,
+   "name": "Papers.arxiv_2304_07290.bishopReal_pair_dSubset_imp_qdSubset_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "2a2e869b2e589a891d00917d9e791c02ffc1faa75f0da3686d2f386e37d195b0"
+  },
+  {
+   "item": 6,
+   "name": "PaperLib.ConstructiveLogic.mp_iff_forall_bishopReal_apart_of_ne",
+   "module": "PaperLib.Logic.Constructive.Omniscience.BishopReal",
+   "P": "PaperLib.ConstructiveLogic.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "3ddf538eee4393289e9df5757545967bf8ea5db117509728e4c8332a7c72f954"
+  },
+  {
+   "item": 7,
+   "name": "PaperLib.BishopReal.markovPrinciple_iff_nat_binary",
+   "module": "PaperLib.Computability.ComputableAnalysis.BishopReal.Omniscience",
+   "P": "PaperLib.BishopReal.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "3e49ee2cc5d5bb451b7707788bd6feadc7ca9d33df583f0ca250de8ef17234c1"
+  },
+  {
+   "item": 8,
+   "name": "Papers.arxiv_2304_07290.bishopReal_singletonApartCompl_zero_d_iff_lpo",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LPO",
+   "price": "LPO",
+   "sha256": "49f4414859c91cfb50a6f968ca543bde7f1360ca95f7cfb00189abe0b67c486b"
+  },
+  {
+   "item": 9,
+   "name": "PaperLib.ConstructiveLogic.llpo_iff_forall_bishopReal_not_lt_or",
+   "module": "PaperLib.Logic.Constructive.Omniscience.BishopReal",
+   "P": "PaperLib.ConstructiveLogic.LLPO",
+   "price": "LLPO",
+   "sha256": "561e8fd987968205e4f5cb9c4926ece90e6f3a835658e0495a8bbcfd449f0bb1"
+  },
+  {
+   "item": 10,
+   "name": "PaperLib.ConstructiveLogic.lpo_iff_forall_bishopReal_eq_or_apart_two",
+   "module": "PaperLib.Logic.Constructive.Omniscience.BishopReal",
+   "P": "PaperLib.ConstructiveLogic.LPO",
+   "price": "LPO",
+   "sha256": "5b37185de666340236a3767080bcab915f4fefb5c49ec92e9ac90e6a8710ddb7"
+  },
+  {
+   "item": 11,
+   "name": "Papers.arxiv_2304_07290.bishopReal_irrefl_imp_stronglyIrrefl_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "6330760db282eabc36641bdcf83cc065980b064a86c739a00245b9348e0484fc"
+  },
+  {
+   "item": 12,
+   "name": "PaperLib.BishopReal.limitedPrincipleOfOmniscience_iff_nat_binary",
+   "module": "PaperLib.Computability.ComputableAnalysis.BishopReal.Omniscience",
+   "P": "PaperLib.BishopReal.LimitedPrincipleOfOmniscience",
+   "price": "LPO",
+   "sha256": "7eb90c06624477e155d064bcf0198e38e768783afecb9f073c9ba81e07324a81"
+  },
+  {
+   "item": 13,
+   "name": "Papers.arxiv_2304_07290.equiv_eq_neg_apartness_discrete_iff_lem",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LEM",
+   "price": "LEM",
+   "sha256": "924922a050d7a489c9fab6f11eb7abd1b40399723e10fbf99ce66928b2acf7a5"
+  },
+  {
+   "item": 14,
+   "name": "Papers.arxiv_2304_07290.bishopReal_not_equiv_zero_imp_apart_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "960b1ec16c46cd0321c5ed92812852166ed832d473ec0b63f95eaa7a6c0a1836"
+  },
+  {
+   "item": 15,
+   "name": "Papers.arxiv_2304_07290.equiv_eq_neg_apartness_bishop_iff_lem",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LEM",
+   "price": "LEM",
+   "sha256": "ae51fe9eb84da02e0ac4371e7f59e3fead13b94769d8d8601be93d2dfb11186f"
+  },
+  {
+   "item": 16,
+   "name": "PaperLib.ConstructiveLogic.lpo_iff_forall_bishopReal_eq_or_apart",
+   "module": "PaperLib.Logic.Constructive.Omniscience.BishopReal",
+   "P": "PaperLib.ConstructiveLogic.LPO",
+   "price": "LPO",
+   "sha256": "b2ca67fa56e0fdf45d55e431eab55bd7b90bdab6a444feec5e1c4f936b97f9d7"
+  },
+  {
+   "item": 17,
+   "name": "Papers.arxiv_2304_07290.bishopReal_apartCompl_eq_compl_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "bbb4b103efad382ed5e86f5f7d026e302c317b969c6465e8e19039cfd58a1b01"
+  },
+  {
+   "item": 18,
+   "name": "Papers.arxiv_2304_07290.bishopReal_singleton_zero_qd_iff_lpo",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LPO",
+   "price": "LPO",
+   "sha256": "c36b002df75334352f8e33202a377320e7e754707257752f4d4c529de53d5c23"
+  },
+  {
+   "item": 19,
+   "name": "Papers.arxiv_2304_07290.bishopReal_apart_zero_decidable_iff_lpo",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LPO",
+   "price": "LPO",
+   "sha256": "c4f4616421057d982e135f85068caa2a767d8034c690ea5698d78e4e20a40469"
+  },
+  {
+   "item": 20,
+   "name": "Papers.arxiv_2304_07290.bishopReal_singletonApartCompl_zero_sd_iff_lpo",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LPO",
+   "price": "LPO",
+   "sha256": "cac1e2f086374653437c8025358e3052313fd747fd23f239c5036bb84d9ed506"
+  },
+  {
+   "item": 21,
+   "name": "Papers.arxiv_2304_07290.bishopReal_subset_seMap_iff_mp",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "cc56b42a499e281cb111727c41ea6dfd21277d7a3c8ed1c9333cd30363a89ea4"
+  },
+  {
+   "item": 22,
+   "name": "PaperLib.BishopReal.markovPrinciple_iff_lt_of_not_le",
+   "module": "PaperLib.Computability.ComputableAnalysis.BishopReal.Omniscience",
+   "P": "PaperLib.BishopReal.MarkovPrinciple",
+   "price": "MP",
+   "sha256": "cce3cf4a0b99e2ed6b50c121f93d04fca1e399fd8a24dbfad98b6d283faf4020"
+  },
+  {
+   "item": 23,
+   "name": "Papers.arxiv_2304_07290.equiv_eq_neg_apartness_iff_lem",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LEM",
+   "price": "LEM",
+   "sha256": "e2fb74963055185fdf698ade4eb1f7a37dcbdc1ae58055184d308f8e58c68863"
+  },
+  {
+   "item": 24,
+   "name": "Papers.arxiv_2304_07290.lem_iff_dne",
+   "module": "Papers.arxiv_2304_07290.ConstructiveReversals",
+   "P": "Papers.arxiv_2304_07290.LEM",
+   "price": "LEM",
+   "sha256": "f356f0f20e08fb3f86baf576c97c2289257260b644a1bb6ff3768996ee4dc116"
+  }
+ ],
+ "labels": {
+  "C1": "Papers.arxiv_2304_07290.bishopZeroClass",
+  "C2": "Papers.arxiv_2304_07290.apartCompl",
+  "C3": "Papers.arxiv_2304_07290.bishopRealApart",
+  "C4": "PaperLib.BishopReal",
+  "C5": "PaperLib.ConstructiveLogic.BishopReal",
+  "C6": "PaperLib.ConstructiveLogic.BishopReal.instLT",
+  "C7": "Papers.arxiv_2304_07290.IsExtSubset",
+  "C8": "Papers.arxiv_2304_07290.IsDSubset",
+  "C9": "Papers.arxiv_2304_07290.IsQDSubset",
+  "C10": "Papers.arxiv_2304_07290.restrictApart",
+  "C11": "PaperLib.BishopReal.instSetoidBishopReal",
+  "C12": "PaperLib.BishopReal.instZero",
+  "C13": "Papers.arxiv_2304_07290.subtypeSetoid",
+  "C14": "PaperLib.ConstructiveLogic.bishopApart",
+  "C15": "PaperLib.ConstructiveLogic.BishopReal.instZero",
+  "C16": "Papers.arxiv_2304_07290.singletonApartCompl",
+  "C17": "Papers.arxiv_2304_07290.IsRelExtensional",
+  "C18": "Papers.arxiv_2304_07290.IsStronglyIrrefl",
+  "C19": "Papers.arxiv_2304_07290.IsApartness",
+  "C20": "Papers.arxiv_2304_07290.eqSetoid",
+  "C21": "Papers.arxiv_2304_07290.IsSDSubset",
+  "C22": "Papers.arxiv_2304_07290.IsExtMap",
+  "C23": "Papers.arxiv_2304_07290.IsSEMap",
+  "C24": "Papers.arxiv_2304_07290.bishopSigmaApart",
+  "C25": "Papers.arxiv_2304_07290.bishopSigmaSetoid",
+  "C26": "PaperLib.BishopReal.instLE",
+  "C27": "PaperLib.BishopReal.instLT",
+  "C28": "Papers.arxiv_2304_07290.ApartMem",
+  "C29": "PaperLib.BishopReal.Apart",
+  "C30": "PaperLib.BishopReal.BishopRat",
+  "C31": "PaperLib.BishopReal.BishopRat.abs",
+  "C32": "PaperLib.BishopReal.BishopRat.halfPow",
+  "C33": "PaperLib.BishopReal.BishopRat.instLE",
+  "C34": "PaperLib.BishopReal.BishopRat.instSub",
+  "C35": "PaperLib.ConstructiveLogic.bishopSetoid",
+  "C36": "PaperLib.ConstructiveLogic.BishopCauchySeq",
+  "C37": "PaperLib.ConstructiveLogic.BishopReal.lt",
+  "C38": "PaperLib.BishopReal.Equiv",
+  "C39": "PaperLib.BishopReal.ofRat",
+  "C40": "PaperLib.BishopReal.BishopRat.instZero",
+  "C41": "PaperLib.ConstructiveLogic.BishopReal.zero",
+  "C42": "PaperLib.BishopReal.le",
+  "C43": "PaperLib.BishopReal.lt",
+  "C44": "PaperLib.BishopReal.BishopRat.mk",
+  "C45": "PaperLib.BishopReal.BishopRat.num",
+  "C46": "PaperLib.BishopReal.BishopRat.denPred",
+  "C47": "PaperLib.BishopReal.BishopRat.le",
+  "C48": "PaperLib.BishopReal.BishopRat.sub",
+  "C49": "PaperLib.ConstructiveLogic.bishopEquiv",
+  "C50": "PaperLib.ConstructiveLogic.BishopCauchySeq.seq",
+  "C51": "PaperLib.ConstructiveLogic.IsBishopRegular",
+  "C52": "PaperLib.ConstructiveLogic.bishopSeqLt",
+  "C53": "PaperLib.BishopReal.seq",
+  "C54": "PaperLib.BishopReal.BishopRat.twoMulHalfPow",
+  "C55": "PaperLib.BishopReal.mk",
+  "C56": "PaperLib.ConstructiveLogic.BishopReal.mk",
+  "C57": "PaperLib.ConstructiveLogic.BishopReal.constSeq",
+  "C58": "PaperLib.BishopReal.BishopRat.instLT",
+  "C59": "PaperLib.BishopReal.BishopRat.den",
+  "C60": "PaperLib.BishopReal.BishopRat.add",
+  "C61": "PaperLib.BishopReal.BishopRat.neg",
+  "C62": "PaperLib.ConstructiveLogic.ratDiffNum",
+  "C63": "PaperLib.ConstructiveLogic.BishopCauchySeq.mk",
+  "C64": "PaperLib.BishopReal.BishopRat.lt"
+ }
+}

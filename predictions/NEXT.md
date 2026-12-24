@@ -1,6 +1,9 @@
-# Prediction tests: planned, not started
+# Prediction tests: plans
 
-## Run 3 (planned 2026-12-21, not started)
+## Run 3 (planned 2026-12-21, done 2026-12-24)
+
+The results are in `2026-12-24-shape-3/RESULTS.md`. The plan below is kept as it was before the run. No
+item of run 3 triggered R4, so R4 is still untested on an independent source.
 
 - **The sample:** statements priced in an independent source, a source that is neither this
   repository nor ZeroParadox. The source and the selection rule are fixed and committed before any
