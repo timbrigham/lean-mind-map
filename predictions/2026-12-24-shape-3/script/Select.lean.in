@@ -1,0 +1,329 @@
+/-
+Prediction run 3: selection and masking (RULE.md, steps 1 to 6 and "Masking").
+
+`run.py` fills in the three placeholders and runs this file with `lean`. It writes JSON, and prints
+counts only. Steps that need SHA-256 (the choice between duplicates, the order and the cut at 24)
+are done in `run.py`.
+
+Readings of the rule that the code fixes:
+- "Mentions a matched constant" looks at everything the sheet shows: the statement, and the types and
+  definitions of the source constants it uses, all the way down. Proof terms inside a definition are
+  not shown, so they are not searched.
+- The theorem's own universe parameters are set to 0. A constant used in it keeps the universes it is
+  used at, and its definition is printed with its own universe parameters, renamed.
+- Definitional equality is checked by `isDefEq` with every definition unfoldable. An error or a
+  timeout counts as "not equal" and is counted.
+-/
+import Lean
+@@IMPORTS@@
+open Lean Meta
+
+namespace PredictionRun3
+namespace Six
+/- The six principles, copied from `LeanMindMap/Principles.lean`. -/
+@@SIX@@
+end Six
+/-- Stands for a proof that is left out of the sheet. -/
+axiom proofLeftOut : True
+
+def six : List Name := [`PredictionRun3.Six.LEM, `PredictionRun3.Six.WLEM, `PredictionRun3.Six.LPO, `PredictionRun3.Six.WLPO, `PredictionRun3.Six.LLPO, `PredictionRun3.Six.MP]
+def srcMods : List Name := [@@MODS@@]
+/-- The module holding the iffs of step 3, if there is one. -/
+def matchMod : Name := `Run3Match
+def listed : List String := ["lem", "em", "excludedmiddle", "lawofexcludedmiddle", "wlem",
+  "weakexcludedmiddle", "weaklawofexcludedmiddle", "lpo", "limitedprincipleofomniscience", "wlpo",
+  "weaklimitedprincipleofomniscience", "llpo", "lesserlimitedprincipleofomniscience", "mp",
+  "markovprinciple", "markovsprinciple"]
+/-- Package roots that are not "source": Lean core, Batteries and Mathlib. -/
+def libRoots : List Name := [`Init, `Std, `Lean, `Lake, `Batteries, `Mathlib]
+def okAxioms : List Name := [``propext, ``Quot.sound]
+
+structure St where
+  timeouts : Nat := 0
+  matched : NameMap (Option Name) := {}   -- constant ↦ which of the six
+  byProof : NameMap Name := {}
+abbrev M := StateRefT St MetaM
+
+def modOf (env : Environment) (n : Name) : Option Name :=
+  (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
+def isSource (env : Environment) (n : Name) : Bool :=
+  match modOf env n with
+  | some m => !libRoots.contains m.getRoot && m != matchMod
+  | none => false
+def lastPart (n : Name) : String :=
+  match (privateToUserName n) with
+  | .str _ s => s.toLower.replace "_" ""
+  | _ => ""
+def zeroLevels (c : ConstantInfo) (e : Expr) : Expr :=
+  e.instantiateLevelParams c.levelParams (c.levelParams.map fun _ => Level.zero)
+def constZero (c : ConstantInfo) : Expr := mkConst c.name (c.levelParams.map fun _ => Level.zero)
+
+def defEq (a b : Expr) : M Bool := do
+  let r ← (observing? (withOptions (fun o => o.set `maxRecDepth (4000 : Nat)) <|
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := 40000 * 1000 }) <|
+    withCurrHeartbeats <| withNewMCtxDepth <| withTransparency .all <| isDefEq a b) : MetaM _)
+      |> (fun x => tryCatchRuntimeEx x fun _ => pure none)
+  match r with
+  | some b => return b
+  | none => modify fun s => { s with timeouts := s.timeouts + 1 }; return false
+
+/-- Which of the six a source constant is matched to (step 3). -/
+def matchOf (n : Name) : M (Option Name) := do
+  if let some r := (← get).matched.find? n then return r
+  let c ← getConstInfo n
+  let mut r : Option Name := none
+  if c.type.isProp then
+    for p in six do
+      if ← defEq (constZero c) (mkConst p) then r := some p; break
+    if r.isNone && listed.contains (lastPart n) then r := (← get).byProof.find? n
+  modify fun s => { s with matched := s.matched.insert n r }
+  return r
+
+/-- Replace every proof inside `e` by `proofLeftOut`, so that it is neither searched nor shown. Default
+values of fields and arguments are dropped, and the text of string literals is replaced. -/
+def dropProofs (e : Expr) : MetaM Expr :=
+  Meta.transform e (pre := fun t => do
+    if t.isAppOfArity ``autoParam 2 || t.isAppOfArity ``optParam 2 then return .visit t.appFn!.appArg!
+    if let .lit (.strVal _) := t then return .done (mkStrLit "text")
+    if t.isSort || t.isFVar || t.isBVar || t.isLit || t.isLambda || t.isForall then return .continue
+    if ← (try isProof t catch _ => pure false) then return .done (mkConst ``proofLeftOut)
+    return .continue)
+
+/-- A constant's own universe parameters, renamed to `u1`, `u2` and so on. -/
+def plainLevels (c : ConstantInfo) (e : Expr) : Expr :=
+  e.instantiateLevelParams c.levelParams
+    ((List.range c.levelParams.length).map fun i => .param (Name.mkSimple s!"u{i + 1}"))
+
+/-- What the sheet shows for a source constant. -/
+structure Shown where
+  kind : String
+  parts : Array (String × Expr)
+
+def shown (n : Name) : MetaM Shown := do
+  let env ← getEnv
+  let c ← getConstInfo n
+  let ty ← dropProofs (plainLevels c c.type)
+  match c with
+  | .inductInfo i =>
+    let mut ps := #[("type", ty)]
+    for k in i.ctors do
+      let ci ← getConstInfo k
+      ps := ps.push ("constructor", ← dropProofs (plainLevels ci ci.type))
+    return ⟨if isStructure env n then "structure" else "inductive type", ps⟩
+  | .ctorInfo i => return ⟨s!"constructor number {i.cidx + 1}", #[("type", ty), ("of", mkConst i.induct (i.levelParams.map fun _ => .zero))]⟩
+  | .recInfo _ => return ⟨"recursor", #[("type", ty)]⟩
+  | .defnInfo d =>
+    if let some p := env.getProjectionFnInfo? n then
+      return ⟨s!"field number {p.i + 1}", #[("type", ty)]⟩
+    let usesRec := (d.value.find? fun t => t.isConst && (let k := t.constName!
+      isRecCore env k || isMatcherCore env k || isAuxRecursor env k || isBRecOnRecursor env k ||
+      k == ``WellFounded.fix || k == ``WellFounded.Nat.fix || k.components.contains `_unary ||
+      k.components.contains `_mutual)).isSome
+    if usesRec && !isMatcherCore env n then
+      if let some eqs ← (try getEqnsFor? n catch _ => pure none) then
+        let mut ps := #[("type", ty)]
+        for q in eqs do
+          let ci ← getConstInfo q
+          ps := ps.push ("equation", ← dropProofs (plainLevels ci ci.type))
+        return ⟨"definition by equations", ps⟩
+    return ⟨"definition", #[("type", ty), ("value", ← dropProofs (plainLevels c d.value))]⟩
+  | .thmInfo _ => return ⟨"theorem", #[("type", ty)]⟩
+  | _ => return ⟨"constant without a definition", #[("type", ty)]⟩
+
+/-- The source constants in `e`. -/
+def constsOf (env : Environment) (e : Expr) : Array Name :=
+  e.getUsedConstants.filter (isSource env)
+
+/-- The source constants that `e` shows, all the way down, in order of first use. -/
+partial def closure (e : Expr) : StateRefT (NameMap Shown) MetaM (Array Name) := do
+  let env ← getEnv
+  let mut out : Array Name := #[]
+  let mut seen : NameSet := {}
+  let mut todo := (constsOf env e).toList
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    out := out.push n
+    let s ← match (← get).find? n with
+      | some s => pure s
+      | none => do let s ← shown n; modify (·.insert n s); pure s
+    todo := (s.parts.toList.flatMap fun (_, x) => (constsOf env x).toList) ++ todo
+  return out
+
+/-- Rename every bound variable. -/
+partial def renameBinders (e : Expr) : StateM Nat Expr := do
+  let fresh : StateM Nat Name := do modify (· + 1); return Name.mkSimple s!"x{← get}"
+  match e with
+  | .lam _ t b i => do let n ← fresh; return .lam n (← renameBinders t) (← renameBinders b) i
+  | .forallE _ t b i => do let n ← fresh; return .forallE n (← renameBinders t) (← renameBinders b) i
+  | .letE _ t v b d => do
+    let n ← fresh; return .letE n (← renameBinders t) (← renameBinders v) (← renameBinders b) d
+  | .app f a => return .app (← renameBinders f) (← renameBinders a)
+  | .mdata _ b => renameBinders b
+  | .proj s i b => return .proj s i (← renameBinders b)
+  | _ => return e
+
+/-- Print `e` with each source constant shown as `§k§`. The constants become local variables, and
+`silenceSource` has switched off the source's own notation. -/
+def maskedPP (idx : NameMap Nat) (e : Expr) : MetaM String := do
+  let env ← getEnv
+  let ref ← IO.mkRef (#[] : Array Expr)
+  e.forEach' fun t => do
+    if t.isConst && isSource env t.constName! then
+      ref.modify fun a => if a.contains t then a else a.push t
+    return true
+  let put (sub : Array (Expr × Expr)) (e : Expr) : Expr := e.replace fun t =>
+    if t.isConst then (sub.find? (·.1 == t)).map (·.2) else none
+  let rec go (l : List Expr) (sub : Array (Expr × Expr)) : MetaM String := do
+    match l with
+    | [] =>
+      let e' := ((renameBinders (put sub e)).run' 0).run
+      let f ← withOptions (fun o => ((((o.setBool `pp.fullNames true).setBool `pp.proofs true).setBool
+        `pp.funBinderTypes true).set `pp.maxSteps (1000000 : Nat)).setBool `pp.deepTerms true) (ppExpr e')
+      return f.pretty 100
+    | k :: l =>
+      let c ← getConstInfo k.constName!
+      let ty := put sub (← dropProofs (c.instantiateTypeLevelParams k.constLevels!))
+      withLocalDeclD (Name.mkSimple s!"§{(idx.find? k.constName!).getD 0}§") ty fun x => go l (sub.push (k, x))
+  go (← ref.get).toList #[]
+
+/-- Switch off the notation, unexpanders and delaborators that the source declares, also those for
+constants of Lean core or Mathlib. Returns how many. -/
+def silenceSource : MetaM Nat := do
+  let mut k := 0
+  let env ← getEnv
+  for n in (PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.getState env).declNames.toList do
+    if isSource env n then
+      Attribute.erase n `app_unexpander; k := k + 1
+  for n in (PrettyPrinter.Delaborator.delabAttribute.ext.getState env).declNames.toList do
+    if isSource env n then
+      Attribute.erase n `delab; k := k + 1
+  return k
+
+def axiomsOk (n : Name) : MetaM Bool := return (← collectAxioms n).all okAxioms.contains
+
+def writeOut (f : String) (j : Json) : IO Unit := IO.FS.writeFile f (j.pretty 100000)
+
+def main' : M Unit := do
+  let silenced ← silenceSource
+  let env ← getEnv
+  -- the iffs of step 3
+  for (n, c) in env.constants.map₁.toList do
+    if modOf env n == some matchMod && c.isTheorem then
+      if let some (a, b) := c.type.iff? then
+        for (x, y) in [(a, b), (b, a)] do
+          if x.isConst && y.isConst && six.contains (`PredictionRun3.Six ++ y.constName!.components.getLast!) &&
+              isSource env x.constName! && (← axiomsOk n) then
+            if ← defEq y (mkConst (`PredictionRun3.Six ++ y.constName!.components.getLast!)) then
+              modify fun s => { s with byProof := s.byProof.insert x.constName! (`PredictionRun3.Six ++ y.constName!.components.getLast!) }
+  -- step 1
+  let thms := (env.constants.map₁.toList.filter fun (n, c) =>
+    c.isTheorem && ((modOf env n).map srcMods.contains).getD false &&
+    !(privateToUserName n).isInternalDetail &&
+    !(privateToUserName n).components.any (fun k => k.toString.startsWith "_")).toArray.qsort
+      fun a b => a.1.toString < b.1.toString
+  -- step 2
+  let mut two : Array (Name × Expr × Expr) := #[]
+  for (n, c) in thms do
+    if let some (a, b) := (zeroLevels c c.type).consumeMData.iff? then
+      let ok (e : Expr) : Bool := e.isConst && isSource env e.constName!
+      if ok a || ok b then two := two.push (n, a, b)
+  -- steps 3 and 4
+  let side (e : Expr) : M (Option Name) :=
+    if e.isConst && isSource env e.constName! then matchOf e.constName! else pure none
+  let mut noSide := 0; let mut bothSides := 0; let mut giveaway := 0; let mut badAx := 0
+  let mut cache : NameMap Shown := {}
+  let mut keep : Array (Name × Expr × Name × Name × Array Name) := #[]
+  let mut unmatchedListed : NameSet := {}
+  for (n, a, b) in two do
+    for e in [a, b] do
+      if e.isConst && isSource env e.constName! && listed.contains (lastPart e.constName!) then
+        if (← matchOf e.constName!).isNone then unmatchedListed := unmatchedListed.insert e.constName!
+    let ma ← side a; let mb ← side b
+    let some (s, p, q) := (match ma, mb with
+      | some q, none => some (b, a, q)
+      | none, some q => some (a, b, q)
+      | _, _ => none) | if ma.isSome then bothSides := bothSides + 1 else noSide := noSide + 1
+                        continue
+    let s ← dropProofs s
+    let (cl, cache') ← (closure s).run cache
+    cache := cache'
+    for k in cl do
+      if listed.contains (lastPart k) && (← getConstInfo k).type.isProp && (← matchOf k).isNone then
+        unmatchedListed := unmatchedListed.insert k
+    let mut bad ← defEq s p
+    for r in six do unless bad do bad ← defEq s (mkConst r)
+    for k in cl do unless bad do bad := (← matchOf k).isSome
+    if bad then giveaway := giveaway + 1; continue
+    -- step 5
+    unless ← axiomsOk n do badAx := badAx + 1; continue
+    keep := keep.push (n, s, p.constName!, q, cl)
+  -- "any matched constant": also compare with those found on other theorems
+  let mts := (← get).matched.toList.filterMap fun (k, r) => r.map fun _ => k
+  let mut keep2 := #[]
+  for x in keep do
+    let mut bad := false
+    for k in mts do unless bad do bad ← defEq x.2.1 (constZero (← getConstInfo k))
+    if bad then giveaway := giveaway + 1 else keep2 := keep2.push x
+  -- step 6: which statements are definitionally equal
+  let mut same : Array (Nat × Nat) := #[]
+  for i in [0:keep2.size] do
+    for j in [i+1:keep2.size] do
+      if ← defEq keep2[i]!.2.1 keep2[j]!.2.1 then same := same.push (i, j)
+  -- the masked text
+  let mut idx : NameMap Nat := {}
+  for x in keep2 do for k in x.2.2.2.2 do
+    unless idx.contains k do idx := idx.insert k (idx.size + 1)
+  let mut items : Array Json := #[]
+  for (n, s, p, q, cl) in keep2 do
+    items := items.push <| Json.mkObj [("name", toJson (privateToUserName n).toString),
+      ("module", toJson ((modOf env n).getD .anonymous).toString), ("P", toJson p.toString),
+      ("price", toJson (q.components.getLast!).toString), ("statement", toJson (← maskedPP idx s)),
+      ("uses", toJson (cl.map fun k => (idx.find? k).getD 0)),
+      ("direct", toJson ((constsOf env s).map fun k => (idx.find? k).getD 0))]
+  let mut defs : Array Json := #[]
+  let mut vocab : NameSet := {}
+  for x in keep2 do for k in x.2.1.getUsedConstants do vocab := vocab.insert k
+  for (k, i) in idx.toList do
+    let sh ← match cache.find? k with | some s => pure s | none => shown k
+    let mut ps : Array Json := #[]
+    let mut direct : Array Name := #[]
+    for (l, e) in sh.parts do
+      ps := ps.push (Json.arr #[toJson l, toJson (← maskedPP idx e)])
+      direct := direct ++ constsOf env e
+      for k in e.getUsedConstants do vocab := vocab.insert k
+    defs := defs.push <| Json.mkObj [("id", toJson i), ("name", toJson k.toString),
+      ("kind", toJson sh.kind), ("parts", Json.arr ps),
+      ("direct", toJson (direct.map fun k => (idx.find? k).getD 0))]
+  let mut lib := vocab.toArray.filter fun k => !isSource env k
+  -- a value of a library structure is printed with its field names
+  for k in lib do
+    if let some (.ctorInfo c) := env.find? k then
+      if isStructure env c.induct then
+        lib := lib ++ getStructureFieldsFlattened env c.induct (includeSubobjectFields := true)
+  writeOut "vocabulary.json" (toJson (lib.map (·.toString)))
+  writeOut "library-modules.json" (toJson ((env.header.moduleNames.filter fun m =>
+    libRoots.contains m.getRoot).map (·.toString)))
+  writeOut "raw-key.json" <| Json.mkObj [("items", Json.arr items), ("defs", Json.arr defs),
+    ("same", toJson (same.map fun (a, b) => [a, b]))]
+  -- the constants of step 3 still to be matched: definitions only
+  let mut un : Array Json := #[]
+  for k in unmatchedListed.toList do
+    let c ← getConstInfo k
+    let v := match c.value? with | some v => v | none => c.type
+    un := un.push <| Json.mkObj [("name", toJson k.toString), ("definition", toJson (toString (← ppExpr v)))]
+  writeOut "unmatched.json" (Json.arr un)
+  let counts := Json.mkObj [("step 1: theorems", toJson thms.size), ("step 2: iff with a source constant as a side", toJson two.size),
+    ("step 4: dropped, neither side matched", toJson noSide), ("step 4: dropped, both sides matched", toJson bothSides),
+    ("step 4: dropped, S gives a price away", toJson giveaway), ("step 5: dropped, other axioms", toJson badAx),
+    ("left after step 5", toJson keep2.size), ("listed constants still unmatched", toJson un.size),
+    ("printing rules of the source switched off", toJson silenced),
+    ("definitional equality checks that failed to finish", toJson (← get).timeouts)]
+  writeOut "raw-counts.json" counts
+  IO.println (counts.pretty 100)
+
+end PredictionRun3
+
+run_meta do let _ ← (PredictionRun3.main').run {}
