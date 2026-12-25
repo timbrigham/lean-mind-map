@@ -10,7 +10,9 @@ import LeanMindMap.Separations
 
 * the **floor**: principles `P` with a located chain `S → … → P`;
 * the **upper bounds**: principles `P` with a located chain `P → … → S`;
-* **exact**: a principle in both, where both composed proofs elaborated and passed the kernel;
+* **exact**: a principle in both, where both composed proofs elaborated and passed the kernel; or,
+  when no single principle is exact, a pair of floor principles that together imply `S`, with the
+  whole iff `S ↔ P ∧ Q` kernel-checked;
 * **separations**: cited non-implications from `separations/` (never kernel-checked), closed under
   the kernel-checked arrows by two rules only (see `deriveSeparations`).
 
@@ -135,6 +137,14 @@ def SearchIndex.candidates (idx : SearchIndex) (forward : Bool) (k : String) (n 
     let m := if forward then idx.byHyp else idx.byConcl
     mergeAsc (m.getD k #[]) (m.getD wildKey #[])
 
+/-- `e` unfolded to its head normal form, or `none` when that fails. It runs under the budget of one
+match, and running out of heartbeats or of recursion depth is counted: a definition that is slow or
+long to unfold must not abort the report, or be unfolded without a limit. -/
+def whnfWithin (e : Expr) : MetaM (Option Expr) := do
+  let r ← withBudget timeoutStats
+    (try some <$> withTransparency .default (whnf e) catch _ => pure none)
+  return r.join
+
 /-- Breadth-first search over single-hypothesis edges, from `S` forward (`hyp → concl`) or
 backward (`concl → hyp`), within the depth and node bounds. The index only skips pairs whose
 shape keys differ; the order of visits is the reference order. -/
@@ -172,8 +182,8 @@ def search (S : Expr) (Sps : List Name) (single : Array Edge) (idx : SearchIndex
           nodes := nodes.push { e := dst, lps := ed.lps, parent := some (i, j), key := dk }
       -- forward only: a conjunction implies each of its parts (`And.left`, `And.right`)
       -- (a definition that unfolds to a conjunction counts)
-      let ew ← if forward then (try withTransparency .default (whnf n.e) catch _ => pure n.e)
-        else pure n.e
+      let unfolded? ← if forward then whnfWithin n.e else pure none
+      let ew := unfolded?.getD n.e
       if forward && ew.isAppOfArity ``And 2 && !ew.hasLooseBVars then
         let A := ew.appFn!.appArg!
         let B := ew.appArg!
@@ -195,6 +205,8 @@ def search (S : Expr) (Sps : List Name) (single : Array Edge) (idx : SearchIndex
       -- forward only: a type-quantified statement implies each of its instances (never the
       -- converse, so an answer through an instance is never generalized)
       unless instOn do continue
+      -- `leadingInstances` starts with the same unfolding, so skip it when that failed
+      if unfolded?.isNone then continue
       for inst in ← (try leadingInstances n.e n.lps types catch _ => pure #[]) do
         if nodes.size ≥ maxNodes then break
         let Sv := n.e.instantiateLevelParams n.lps inst.levels
@@ -309,8 +321,13 @@ def termFootprint (t : Expr) : MetaM (List Name) := do
       unless acc.contains a do acc := acc.push a
   return (acc.qsort (·.toString < ·.toString)).toList
 
+/-- The source name of a step that the pair search or the table put together, such as `X → P ∧ Q` from
+two chains `X → P` and `X → Q`. Its label is its note, which says where the step comes from. -/
+def combineStep : Name := `LeanMindMap.«combined»
+
 def edgeLabel (ed : Edge) : String :=
   if ed.src == instantiateStep then s!"instantiated {ed.note}" else
+  if ed.src == combineStep then ed.note else
   let base := match ed.kind with
     | .apply => toString ed.src
     | .iffMp => s!"{ed.src}.mp"
@@ -731,6 +748,20 @@ def CarrierReport.json (c : CarrierReport) : Json :=
       ("constant", Json.str (toString n)), ("axioms", Json.arr (ax.map (Json.str ∘ toString)))])),
     ("called_out", Json.bool !c.outside.isEmpty)]
 
+/-- `S ↔ P ∧ Q`, kernel-checked, from the floor chains `S → P` and `S → Q` and a chain back. -/
+structure ExactPair where
+  a : String
+  b : String
+  /-- The chain of `P ∧ Q → S`. -/
+  back : List Edge
+  /-- The composed term of `P ∧ Q → S`, and the instance of `S` it is about. -/
+  term : Expr
+  stmtInst : Expr
+  /-- Universe parameters of the statement that the chains specialized, with their values. -/
+  spec : List (Name × Level) := []
+
+def ExactPair.label (p : ExactPair) : String := s!"{p.a} ∧ {p.b}"
+
 /-- Everything `#mindmap_price` computes, before rendering. -/
 structure PriceResult where
   stmt : Expr
@@ -746,6 +777,9 @@ structure PriceResult where
   /-- Labels whose assembled `S ↔ P` passed the kernel. -/
   exact : Array String
   exactNotes : Array MessageData
+  /-- `S ↔ P ∧ Q` for two floor principles; looked for only when the first search finds no exact
+  principle. A pair stays listed next to a single principle that it is then found equivalent to. -/
+  exactPairs : Array ExactPair := #[]
   condFloor : Array MessageData
   condUpper : Array MessageData
   /-- The named proof (if any), then outright proofs located, each with its axioms. -/
@@ -799,6 +833,341 @@ def exactOf (floor upper : Array Answer) : MetaM (Array String × Array MessageD
           m!"  note: {f.label} is exact for the statement specialized at {f.spec.map fun (p, l) => m!"{p} := {l}"}"
     | some e => exactNotes := exactNotes.push m!"  {f.label}: FAILED to check the iff ({e})"
   return (exact, exactNotes)
+
+/-- An edge's witness applied to one argument per hypothesis, at its own universe parameters. -/
+def edgeApplyAll (ed : Edge) (args : Array Expr) : MetaM Expr := do
+  let thm := ed.headTerm (ed.lps.map .param)
+  match ed.kind with
+  | .apply => return mkAppN thm args
+  | k =>
+    let base := mkAppN thm args.pop
+    mkAppM (if k == .iffMp then ``Iff.mp else ``Iff.mpr) #[base, args.back!]
+
+/-- The result of `x`, or its error as a message. Running out of recursion depth or heartbeats counts
+as an error; an interrupt propagates. -/
+def orError {α : Type} (x : MetaM α) : MetaM (Except MessageData α) :=
+  tryCatchRuntimeEx (.ok <$> x) fun ex =>
+    if ex.isInterrupt then throw ex else return .error ex.toMessageData
+
+/-- Compose `chain` from the closed statement `P` to an instance of `S`, and check it: the term and
+the instance of `S` it is about, or why it does not compose or the kernel refuses it. -/
+def composeTo (P S : Expr) (Sps : List Name) (chain : List Edge) :
+    MetaM (Except MessageData (Expr × Expr)) := do
+  let r ← orError do
+    let us ← mkFreshLevelMVars Sps.length
+    let Si := S.instantiateLevelParams Sps us
+    let t ← compose P Si chain
+    for (u, p) in us.zip Sps do
+      if let .mvar m ← instantiateLevelMVars u then assignLevelMVar m (.param p)
+    return (zeroLevelMVars (← instantiateMVars t), zeroLevelMVars (← instantiateMVars Si))
+  match r with
+  | .error e => return .error e
+  | .ok (t, Si) =>
+    match ← kernelCheck (mkForall `h .default P Si) t with
+    | none => return .ok (t, Si)
+    | some e => return .error e
+
+/-- A chain that was located but does not compose or check: for the pair `a ∧ b`, or for the single
+principle `a` when `b` is `a`. -/
+structure FailedChain where
+  a : String
+  b : String
+  error : MessageData
+  chain : List Edge
+
+def FailedChain.isPair (f : FailedChain) : Bool := f.a != f.b
+
+/-- What failed, without the reason. -/
+def FailedChain.label (f : FailedChain) : String := if f.isPair then s!"{f.a} ∧ {f.b}" else f.a
+
+def FailedChain.chainText (f : FailedChain) : String :=
+  s!"{if f.isPair then "chain back" else "chain"}: {chainLabel f.chain}"
+
+/-- `P ∧ Q → S` for two principles `P` and `Q`, with its chain; the term is kernel-checked. -/
+structure ConjUpper where
+  a : String
+  b : String
+  chain : List Edge
+  term : Expr
+  stmtInst : Expr
+
+/-- Backward-search nodes that are (or unfold to) a conjunction of two principles, as kernel-checked
+`P ∧ Q → S`, and those whose chain does not compose or check. -/
+def conjUppers (S : Expr) (Sps : List Name) (nodes : Array Node) (es : Array Edge) :
+    MetaM (Array ConjUpper × Array FailedChain) := do
+  let princs ← allPrinciples
+  let mut out := #[]
+  let mut failed : Array FailedChain := #[]
+  for k in [0:nodes.size] do
+    -- a definition that unfolds to a conjunction counts, as in the forward search
+    let e := (← whnfWithin nodes[k]!.e).getD nodes[k]!.e
+    unless e.isAppOfArity ``And 2 && !e.hasLooseBVars do continue
+    let mut la : Option (String × Expr) := none
+    let mut lb : Option (String × Expr) := none
+    for (l, pn) in princs do
+      let (P, Pps) ← principleStmt pn
+      unless Pps.isEmpty do continue
+      if la.isNone then
+        if ← stmtMatch e.appFn!.appArg! nodes[k]!.lps P [] then la := some (l, P)
+      if lb.isNone then
+        if ← stmtMatch e.appArg! nodes[k]!.lps P [] then lb := some (l, P)
+    let (some (a, PA), some (b, PB)) := (la, lb) | continue
+    let chain := (pathBack nodes k).map (es[·]!)
+    match ← composeTo (mkApp2 (mkConst ``And) PA PB) S Sps chain with
+    | .ok (term, stmtInst) => out := out.push { a, b, chain, term, stmtInst }
+    | .error error => failed := failed.push { a, b, error, chain }
+  return (out, failed)
+
+/-- `P → Q → R` as one edge `P ∧ Q → R`. -/
+def curryEdge (ed : Edge) (P Q : Expr) : MetaM (Option Edge) := do
+  let conj := mkApp2 (mkConst ``And) P Q
+  let r ← orError <| withLocalDeclD `h conj fun h => do
+    mkLambdaFVars #[h] (← edgeApplyAll ed #[mkApp3 (mkConst ``And.left) P Q h,
+      mkApp3 (mkConst ``And.right) P Q h])
+  let .ok head := r | return none
+  -- the label is the lemma's own, with its `.mp` or `.mpr`
+  return some { src := combineStep, lps := ed.lps, hyps := #[conj], concl := ed.concl,
+                head? := some head, note := edgeLabel ed }
+
+/-- `P ∧ Q → S` as one edge `P → Q → S`, so that a search from `P` can use it. -/
+def splitEdge (P Q S term : Expr) (lps : List Name) (chain : List Edge) : Edge :=
+  { src := combineStep, lps, hyps := #[P, Q], concl := S, note := chainLabel chain,
+    head? := some (.lam `p P (.lam `q Q (mkApp term
+      (mkApp4 (mkConst ``And.intro) P Q (.bvar 1) (.bvar 0))) .default) .default) }
+
+/-- `X → P ∧ Q` from proofs `tp : X → P` and `tq : X → Q`, as one edge. -/
+def joinEdge (X : Expr) (lps : List Name) (P Q tp tq : Expr) (note : String) : Edge :=
+  { src := combineStep, lps, hyps := #[X], concl := mkApp2 (mkConst ``And) P Q, note,
+    head? := some (.lam `h X (mkApp4 (mkConst ``And.intro) P Q (mkApp tp (.bvar 0))
+      (mkApp tq (.bvar 0))) .default) }
+
+/-- Refused edges by label, each once, with their axioms outside the base. -/
+def outsideLabels (eds : Array Edge) : MetaM (Array (String × Array Name)) := do
+  let mut out : Array (String × Array Name) := #[]
+  for ed in eds do
+    let l := edgeLabel ed
+    unless out.any (·.1 == l) do out := out.push (l, (← edgeStatus ed).2)
+  return out
+
+/-- The answers of a first search, then those that a repeated search with more edges adds. The first
+ones keep their chains (the new edges can offer a detour), and stay when the repeated search does not
+reach them again (at the node bound, new edges can crowd out old answers). -/
+def mergeAnswers (old new : Array Answer) : Array Answer :=
+  let kept := old.filter (·.term?.isSome)
+  kept ++ new.filter fun a => !kept.any (·.label == a.label)
+
+/-- What two floor principles prove together. -/
+structure PairResult where
+  pairs : Array ExactPair := #[]
+  /-- For each single principle `R` that an exact pair amounts to, the direction `S → R` or `R → S`
+  that was not already located, as a kernel-checked edge. A search that also has these edges finds
+  `R` exact, with what `R` implies and what implies `R`. -/
+  links : Array Edge := #[]
+  notes : Array MessageData := #[]
+  /-- Chains that were located but do not compose or check, for no pair or principle that was
+  reported by another chain. -/
+  failed : Array FailedChain := #[]
+  /-- Matched edges whose witness is outside the base. -/
+  refused : Array Edge := #[]
+
+/-- What `singlesOf` needs beyond the pair, shared between the pairs of one statement. -/
+structure PairCtx where
+  single : Array Edge
+  idx : SearchIndex
+  maxDepth : Nat
+  maxNodes : Nat
+  types : Array Expr
+  /-- The two-hypothesis edges whose hypotheses are both principles that a pair may use. -/
+  lemmas : Array Edge
+  /-- What each principle searched so far implies, with the refused edges its search met. -/
+  arrows : IO.Ref (Array (String × Array Answer × Array Edge))
+
+/-- The two-hypothesis edges with both hypotheses among `ps`. -/
+def lemmasAmong (edges : Array Edge) (ps : Array Expr) : MetaM (Array Edge) :=
+  edges.filterM fun ed => do
+    unless ed.hyps.size == 2 do return false
+    let among (h : Expr) := ps.anyM fun P => stmtMatch h ed.lps P []
+    return (← among ed.hyps[0]!) && (← among ed.hyps[1]!)
+
+/-- What the principle `R` implies, searched once. -/
+def PairCtx.from (c : PairCtx) (label : String) (R : Expr) : MetaM (Array Answer × Array Edge) := do
+  if let some (_, r) := (← c.arrows.get).find? (·.1 == label) then return r
+  let (ns, out, es) ← search R [] c.single c.idx true c.maxDepth c.maxNodes c.types
+  let r := (← answers R [] ns es true, out.map (es[·]!))
+  c.arrows.modify (·.push (label, r))
+  return r
+
+/-- The single principles `R` that an exact pair `S ↔ P ∧ Q` amounts to: `P ∧ Q → R` is proved, and
+either `R → S` is already located or `R` proves both `P` and `Q`. `R` may be `P` itself, when `P`
+proves `Q`. `P ∧ Q → R` is searched from the conjunction and from each lemma `P → Q → X`, never from
+a lemma that needs a consequence of `P` or `Q`. Returns the missing directions as edges, the
+principles they concern, the refused edges it met, and the principles whose chain does not compose or
+check. `located` holds the labels of the floor and
+of the upper bounds already found. -/
+def singlesOf (c : PairCtx) (Sps : List Name) (located : Array String × Array String)
+    (fa fb : Answer) (back : ConjUpper) :
+    MetaM (Array Edge × Array String × Array Edge × Array FailedChain) := do
+  let (P, _) ← principleStmt fa.princ
+  let (Q, _) ← principleStmt fb.princ
+  let Si := back.stmtInst
+  let conj := mkApp2 (mkConst ``And) P Q
+  let part (l : String) (ch : List Edge) : String := if ch.isEmpty then l else chainLabel ch
+  let note (a b : List Edge) := s!"{fa.label} ∧ {fb.label} [{part fa.label a}; {part fb.label b}]"
+  let join := joinEdge Si Sps P Q fa.term?.get! fb.term?.get! (note fa.chain fb.chain)
+  let link (X Y t : Expr) (chain : List Edge) : Edge :=
+    { src := combineStep, lps := Sps, hyps := #[X], concl := Y, head? := some t, note := chainLabel chain }
+  let mut refused : Array Edge := #[]
+  let mut starts : Array (Expr × List Edge) := #[(conj, [])]
+  for ed in c.lemmas do
+    if ed.concl.hasLevelParam then continue
+    let is (i : Nat) (X : Expr) := stmtMatch ed.hyps[i]! ed.lps X []
+    let straight := (← is 0 P) && (← is 1 Q)
+    unless straight || ((← is 0 Q) && (← is 1 P)) do continue
+    unless (← edgeStatus ed).1 do refused := refused.push ed; continue
+    if straight then
+      if let some e ← curryEdge ed P Q then starts := starts.push (ed.concl, [e])
+    else
+      -- the hypotheses come in the other order: swap the parts first
+      let swap : Edge := { src := ``And.symm, lps := [], hyps := #[conj],
+                           concl := mkApp2 (mkConst ``And) Q P,
+                           head? := some (mkApp2 (mkConst ``And.symm) P Q) }
+      if let some e ← curryEdge ed Q P then starts := starts.push (ed.concl, [swap, e])
+  let mut links : Array Edge := #[]
+  let mut found : Array String := #[]
+  let mut done : Array String := #[]
+  let mut failed : Array FailedChain := #[]
+  let fail (l : String) (error : MessageData) (chain : List Edge) : FailedChain :=
+    { a := l, b := l, error, chain }
+  for (start, pre) in starts do
+    let (nodes, out, es) ← search start [] c.single c.idx true c.maxDepth c.maxNodes c.types
+    refused := refused ++ out.map (es[·]!)
+    for r in ← answers start [] nodes es true do
+      if r.term?.isNone || done.contains r.label then continue
+      done := done.push r.label
+      let (R, Rps) ← principleStmt r.princ
+      unless Rps.isEmpty do continue
+      let mut new : Array Edge := #[]
+      -- `R → S`, through both parts
+      unless located.2.contains r.label do
+        let (as, out) ← c.from r.label R
+        refused := refused ++ out
+        let get (l : String) := as.find? fun x => x.label == l && x.term?.isSome
+        let (some ra, some rb) := (get fa.label, get fb.label) | continue
+        let e := joinEdge R [] P Q ra.term?.get! rb.term?.get! (note ra.chain rb.chain)
+        let t := Expr.lam `h R (mkApp back.term (mkApp e.head?.get! (.bvar 0)).headBeta) .default
+        if let some err ← kernelCheck (mkForall `h .default R Si) t then
+          failed := failed.push (fail r.label err (e :: back.chain))
+          continue
+        new := new.push (link R Si t (e :: back.chain))
+      unless located.1.contains r.label do
+        let chain := join :: pre ++ r.chain
+        match ← orError do return zeroLevelMVars (← instantiateMVars (← compose Si R chain)) with
+        | .error err =>
+          failed := failed.push (fail r.label err chain)
+          continue
+        | .ok t =>
+          if let some err ← kernelCheck (mkForall `h .default Si R) t then
+            failed := failed.push (fail r.label err chain)
+            continue
+          new := new.push (link Si R t chain)
+      unless new.isEmpty do
+        links := links ++ new
+        found := found.push r.label
+  return (links, found, refused, failed)
+
+/-- The exact pairs of a statement with no exact principle: for floor principles `P` and `Q`,
+neither an upper bound on its own, a proof of `P ∧ Q → S` read off a conjunction that the backward
+search reached, or off a two-hypothesis edge `P → Q → R` whose conclusion it reached. Nothing is
+reported without a kernel-checked proof of the whole iff. A pair with one part that proves the other
+is not reported: that part is exact on its own (see `singlesOf`). -/
+def pairsOf (S : Expr) (Sps : List Name) (floor upper : Array Answer) (edges single : Array Edge)
+    (idx : SearchIndex) (bwd : Array Node) (bE : Array Edge) (maxDepth maxNodes : Nat)
+    (types : Array Expr) : MetaM PairResult := do
+  let labels (as : Array Answer) := (as.filter (·.term?.isSome)).map (·.label)
+  let located := (labels floor, labels upper)
+  let mut fl : Array (Answer × Expr) := #[]
+  for a in floor do
+    let (P, Pps) ← principleStmt a.princ
+    if a.term?.isSome && Pps.isEmpty && !located.2.contains a.label then fl := fl.push (a, P)
+  if fl.size < 2 then return {}
+  let partOf (e : Expr) (lps : List Name) : MetaM (Option (Answer × Expr)) :=
+    fl.findM? fun (_, P) => stmtMatch e lps P []
+  let mut refused : Array Edge := #[]
+  let (uppers0, failed0) ← conjUppers S Sps bwd bE
+  let mut uppers := uppers0
+  let isPart (l : String) := fl.any fun (x, _) => x.label == l
+  let mut failed := failed0.filter fun f => f.isPair && isPart f.a && isPart f.b
+  let mut failedSingles : Array FailedChain := #[]
+  for ed in edges do
+    unless ed.hyps.size == 2 do continue
+    let ck ← if idx.enabled then ed.conclKey else pure wildKey
+    let some k ← bwd.size.foldM (init := none) (fun i _ acc => do
+        if acc.isSome then return acc
+        unless keysCompatible ck bwd[i]!.key do return none
+        if ← stmtMatch ed.concl ed.lps bwd[i]!.e bwd[i]!.lps then return some i else return none)
+      | continue
+    let some (fa, P) ← partOf ed.hyps[0]! ed.lps | continue
+    let some (fb, Q) ← partOf ed.hyps[1]! ed.lps | continue
+    if fa.label == fb.label then continue
+    unless (← edgeStatus ed).1 do refused := refused.push ed; continue
+    let some step ← curryEdge ed P Q | continue
+    let chain := step :: (pathBack bwd k).map (bE[·]!)
+    match ← composeTo (mkApp2 (mkConst ``And) P Q) S Sps chain with
+    | .ok (term, stmtInst) =>
+      uppers := uppers.push { a := fa.label, b := fb.label, chain, term, stmtInst }
+    | .error error => failed := failed.push { a := fa.label, b := fb.label, error, chain }
+  let mut pairs : Array ExactPair := #[]
+  let mut links : Array Edge := #[]
+  -- the single principles that a pair amounts to
+  let mut found : Array String := #[]
+  let mut ctx? : Option PairCtx := none
+  let mut mismatched : Array (String × String) := #[]
+  let same (a b c d : String) := (a == c && b == d) || (a == d && b == c)
+  for u in uppers do
+    if u.a == u.b || pairs.any (fun p => same p.a p.b u.a u.b) then continue
+    if found.contains u.a || found.contains u.b then continue
+    let at? (l : String) := fl.find? fun (x, _) => x.label == l
+    let (some (fa, P), some (fb, Q)) := (at? u.a, at? u.b) | continue
+    let Si := u.stmtInst
+    -- all three proofs must speak about the same universe instance of the statement
+    unless fa.stmtInst == Si && fb.stmtInst == Si do
+      unless mismatched.any (fun (a, b) => same a b u.a u.b) do
+        mismatched := mismatched.push (u.a, u.b)
+      continue
+    let conj := mkApp2 (mkConst ``And) P Q
+    let mp := (joinEdge Si Sps P Q fa.term?.get! fb.term?.get! "").head?.get!
+    let iffTm := mkApp4 (mkConst ``Iff.intro) Si conj mp u.term
+    if let some e ← kernelCheck (mkApp2 (mkConst ``Iff) Si conj) iffTm then
+      failed := failed.push { a := u.a, b := u.b, error := e, chain := u.chain }
+      continue
+    pairs := pairs.push { a := u.a, b := u.b, back := u.chain, term := u.term, stmtInst := Si,
+                          spec := fa.spec }
+    let ctx ← match ctx? with
+      | some c => pure c
+      | none => pure { single, idx, maxDepth, maxNodes, types, lemmas := ← lemmasAmong edges (fl.map (·.2)),
+                       arrows := ← IO.mkRef #[] }
+    ctx? := some ctx
+    let (ls, new, out, bad) ← singlesOf ctx Sps (located.1 ++ found, located.2 ++ found) fa fb u
+    links := links ++ ls
+    found := found ++ new
+    refused := refused ++ out
+    failedSingles := failedSingles ++ bad
+  let notes := (mismatched.filter fun (a, b) => !pairs.any (fun p => same p.a p.b a b)).map
+    fun (a, b) => m!"  {a} ∧ {b}: the directions specialize the statement's universes differently"
+  let single' := found
+  let mut told : Array (String × String) := #[]
+  let mut toTell : Array FailedChain := #[]
+  for f in failed do
+    if pairs.any (fun p => same p.a p.b f.a f.b) || told.any (fun (c, d) => same c d f.a f.b) then
+      continue
+    told := told.push (f.a, f.b)
+    toTell := toTell.push f
+  for f in failedSingles do
+    if found.contains f.a || told.contains (f.a, f.a) then continue
+    told := told.push (f.a, f.a)
+    toTell := toTell.push f
+  pairs := pairs.filter fun p => !single'.contains p.a && !single'.contains p.b
+  return { pairs, links, notes, failed := toTell, refused }
 
 /-- Conditional answers from multi-hypothesis edges. -/
 def conditionals (edges : Array Edge) (fwd bwd : Array Node) :
@@ -874,14 +1243,36 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
   let (((fwd, fOut, fEdges), (bwd, bOut, bEdges)), tClose) ← timed "c. closure (fwd + bwd search)" do
     return (← search S Sps single idx true maxDepth maxNodes types,
             ← search S Sps single idx false maxDepth maxNodes types)
-  let mut outsideBase : Array (String × Array Name) := #[]
-  for ed in fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!) do
-    let l := edgeLabel ed
-    unless outsideBase.any (·.1 == l) do
-      outsideBase := outsideBase.push (l, (← edgeStatus ed).2)
   let ((floor, upper), tAns) ← timed "d. principle match + compose + kernel" do
     return (← answers S Sps fwd fEdges true, ← answers S Sps bwd bEdges false)
-  let ((exact, exactNotes), tExact) ← timed "d'. exact iff + kernel" (exactOf floor upper)
+  let refused := fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!)
+  let ((fwd, bwd, floor, upper, exact, exactNotes, pairs, refused), tExact) ←
+      timed "d'. exact iff + kernel, exact pairs" do
+    let (exact, notes) ← exactOf floor upper
+    unless exact.isEmpty do return (fwd, bwd, floor, upper, exact, notes, #[], refused)
+    let pr ← pairsOf S Sps floor upper edges single idx bwd bEdges maxDepth maxNodes types
+    let refused := refused ++ pr.refused
+    let failLines (fs : Array FailedChain) := fs.map fun f =>
+      m!"  {f.label}: FAILED to check ({f.error}); {f.chainText}"
+    if pr.links.isEmpty then
+      return (fwd, bwd, floor, upper, exact, notes ++ pr.notes ++ failLines pr.failed, pr.pairs, refused)
+    -- a pair amounts to one principle: search again with that known (first, so that the node bound
+    -- cannot cut it off)
+    let single := pr.links ++ single
+    let idx ← buildIndex single useIndex
+    let (fwd, fOut, fEdges) ← search S Sps single idx true maxDepth maxNodes types
+    let (bwd, bOut, bEdges) ← search S Sps single idx false maxDepth maxNodes types
+    let floor := mergeAnswers floor (← answers S Sps fwd fEdges true)
+    let upper := mergeAnswers upper (← answers S Sps bwd bEdges false)
+    let (exact, notes) ← exactOf floor upper
+    -- the second search can find that one part is enough
+    let alone (l : String) := upper.any fun u => u.label == l && u.term?.isSome
+    -- nor is a principle reported as failed when the second search finds it exact
+    let failed := pr.failed.filter fun f => f.isPair || !exact.contains f.a
+    return (fwd, bwd, floor, upper, exact, notes ++ pr.notes ++ failLines failed,
+      pr.pairs.filter fun p => !alone p.a && !alone p.b,
+      refused ++ fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!))
+  let outsideBase ← outsideLabels refused
   let ((condFloor, condUpper), tCond) ← timed "b. conditional matching" (conditionals edges fwd bwd)
   let (proofs, tOut) ← timed "b'. outright-proof matching"
     (outrightProofs S Sps proof? edges useIndex)
@@ -903,7 +1294,8 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
   let timeouts := (← timeoutStats.get) - timeouts0 + ((← mineTimeoutStats.get) - mine0) +
     ((← instTimeoutStats.get) - inst0)
   return { stmt := S, carrier, nEdges := edges.size, maxDepth, maxNodes, fwdSize := fwd.size,
-           bwdSize := bwd.size, floor, upper, exact, exactNotes, condFloor, condUpper, proofs,
+           bwdSize := bwd.size, floor, upper, exact, exactNotes, exactPairs := pairs, condFloor,
+           condUpper, proofs,
            mineStats, timeouts, outsideBase, instances, seps, scope := prefixes,
            notMined := ((← mineTimeoutNames.get).extract mineNames0).qsort
              (·.toString < ·.toString),
@@ -940,8 +1332,14 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
   let proofLines := r.proofs.map fun (n, ax) => m!"  {n}: {ax}"
   let floorLines ← r.floor.mapM answerLine
   let upperLines ← r.upper.mapM answerLine
+  let pairLines ← r.exactPairs.mapM fun p => do
+    return m!"  {p.label}: exact pair, the iff with both principles together \
+      is kernel-checked{specNote p.spec}, and neither is a located upper bound alone; \
+      chain axioms {← chainAxioms p.back}; composed term axioms {← termFootprint p.term}; \
+      chain back: {if p.back.isEmpty then "(the statement unfolds to the conjunction)"
+        else chainLabel p.back}"
   let exactLines := r.exact.map (fun l => m!"  {l}: both chains and the assembled iff kernel-checked")
-    ++ r.exactNotes
+    ++ pairLines ++ r.exactNotes
   let warn : MessageData := if r.timeouts == 0 then m!"" else
     m!"WARNING: {r.timeouts} statement matches, theorem minings or instance syntheses exhausted their heartbeat budget \
       (mindmap.matchHeartbeats) and were treated as no match; every search null below may be \
@@ -955,7 +1353,7 @@ def PriceResult.render (r : PriceResult) : MetaM MessageData := do
   -- detail scrolls up; the last line is the summary
   let labels (xs : Array String) : String := if xs.isEmpty then "none located" else s!"{xs.toList}"
   let summary := s!"summary: floor {labels r.floorLabels}; upper bounds {labels r.upperLabels}; \
-    exact {labels r.exact}; {r.carrier.summary}" ++
+    exact {labels (r.exact ++ r.exactPairs.map (·.label))}; {r.carrier.summary}" ++
     (if r.mineStats.instSkipped.isSome then "; mined theorems NOT instantiated (see the warning above)"
      else "")
   return m!"mind map price of {r.stmt}\n" ++ warn ++
@@ -1316,7 +1714,7 @@ def SepSection.json (s : SepSection) (floorLabels upperLabels : Array String) : 
 def PriceResult.json (r : PriceResult) : MetaM Json := do
   let opts ← getOptions
   let nulls : Array Json := (#[("floor", r.floor.isEmpty), ("upper_bounds", r.upper.isEmpty),
-      ("exact", r.exact.isEmpty && r.exactNotes.isEmpty), ("conditional_floor", r.condFloor.isEmpty),
+      ("exact", r.exact.isEmpty && r.exactPairs.isEmpty && r.exactNotes.isEmpty), ("conditional_floor", r.condFloor.isEmpty),
       ("conditional_upper_bounds", r.condUpper.isEmpty), ("outright_proofs", r.proofs.isEmpty)]
     |>.filter (·.2)).map fun (sec, _) => Json.mkObj [("section", Json.str sec),
       ("edges", (r.nEdges : Json)), ("max_depth", (r.maxDepth : Json)),
@@ -1335,6 +1733,12 @@ def PriceResult.json (r : PriceResult) : MetaM Json := do
     ("floor", Json.arr (← r.floor.mapM (answerJson · true))),
     ("upper_bounds", Json.arr (← r.upper.mapM (answerJson · false))),
     ("exact", Json.arr (r.exact.map Json.str)), ("exact_notes", ← msgs r.exactNotes),
+    ("exact_pairs", Json.arr (← r.exactPairs.mapM fun p => return Json.mkObj [
+      ("principles", Json.arr #[Json.str p.a, Json.str p.b]), ("chain_back", chainJson p.back),
+      ("witness_axioms", namesJson (← chainAxioms p.back)),
+      ("term_axioms", namesJson (← termFootprint p.term)),
+      ("status", Json.str "kernel-checked"),
+      ("specialization", Json.arr (p.spec.toArray.map fun (n, l) => Json.str s!"{n} := {l}"))])),
     ("conditional_floor", ← msgs r.condFloor),
     ("conditional_upper_bounds", ← msgs r.condUpper),
     ("outright_proofs", proofsJson r.proofs),

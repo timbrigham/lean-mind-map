@@ -39,7 +39,9 @@ The report has these parts:
 - **floor**: principles the statement implies (a chain `S → … → P` was located);
 - **upper bounds**: principles that imply the statement (a chain `P → … → S`);
 - **exact**: a principle that is both. This is claimed only when both chains were composed into
-  proof terms and the assembled `S ↔ P` passed the Lean kernel;
+  proof terms and the assembled `S ↔ P` passed the Lean kernel. A pair of principles can be exact
+  too: two principles that the statement implies and that together imply it, with `S ↔ P ∧ Q`
+  checked the same way. A pair can be listed next to a single principle that it is equivalent to;
 - **proof axioms**: `#print axioms` for the named proof, and for any outright proofs located;
 - **conditional** floor and upper bounds: chains that need a side hypothesis, which is printed;
 - the **witness chain** behind each answer (theorem names, with `.mp`/`.mpr` for iff steps),
@@ -89,16 +91,18 @@ is not a proof that no path exists.
    this unfolding or through a **bridge** (see `bridges/`).
 3. **Search.** A breadth-first search runs forward and backward from the statement over the
    single-hypothesis edges, bounded by `set_option mindmap.maxDepth` and `mindmap.maxNodes`.
-   Edges are visited in a fixed order (by witness name), so the reported chain does not depend
-   on how the environment was enumerated. A **shape-key index** skips pairs that cannot be
-   definitionally equal. The key is the binder count and the head of the body, taken after
-   unfolding at default transparency. Every remaining pair is still decided by definitional
-   matching. `set_option mindmap.index false` turns the index off (the reference path), and
-   the tests check that both paths print identical reports.
+   Edges are visited in a fixed order (by witness name, after any found through a pair or a given
+   principle), so the reported chain does not depend on how the environment was enumerated. A
+   **shape-key index** skips pairs that cannot be definitionally equal. The key is the binder count
+   and the head of the body, taken after unfolding at default transparency. Every remaining pair is
+   still decided by definitional matching. `set_option mindmap.index false` turns the index off (the
+   reference path), and the tests check that both paths print identical reports.
    Each match, each theorem mined and each instance synthesis runs under its own heartbeat
    budget (`mindmap.matchHeartbeats`); the command as a whole has no global limit. A step that
    exhausts its budget is counted, and the report opens with a warning that its search nulls
-   may be incomplete.
+   may be incomplete. `#mindmap_table` gives no such warning. A definition that is very slow to
+   unfold can use the whole budget at every step that tries it, so a report that meets one can
+   take many minutes; a smaller budget shortens that, and may miss matches.
 4. **The base-axiom rule.** In a classical library excluded middle is itself a theorem
    (`Classical.em`, from `Classical.choice`), so `A → LEM` can be proved for any `A` by ignoring
    `A`. Such an edge says nothing about `A`. An edge is therefore used only when its witness's
@@ -176,7 +180,10 @@ an **exact pair** `S ↔ P ∧ Q` when one is proved, and, for each principle in
 located`. Under a principle `P`, each answer is kernel-checked as `P → (S → Q)`, `P → (Q → S)` or
 `P → (S ↔ Q)`; principles `P` proves on its own are left out of the floor, since every statement
 would carry them. The option `mindmap.tableExclude` names theorems the table must not use, to check
-whether a row is derived from its pieces rather than read off its own iff. `#mindmap_table_json`
+whether a row is derived from its pieces rather than read off its own iff. A lemma that matched but
+was refused, because its witness uses axioms outside the base, is named with those axioms: under the
+row whose search met it, or under the header if it was met while working out what a given principle
+implies (not if it was met while ordering the principles among themselves). `#mindmap_table_json`
 prints the same rows as JSON. Details and limits: the module note of `LeanMindMap/Table.lean`.
 
 `#mindmap_price_at S (in Mod …)?` prices a statement about every type, `S : ∀ (α : Type) [insts],
@@ -482,7 +489,8 @@ repository's branch protection settings.
 - **Conditional answers are listed, not searched,** in `#mindmap_price`: side hypotheses are
   printed and never discharged. `#mindmap_table` discharges them from one given principle at a
   time, from the statements reached forward from it (three rounds at most): an edge with two or
-  more hypotheses outside those statements is not used.
+  more hypotheses outside those statements is not used. The search for an exact pair is an exception
+  in both commands (see Conjunctions below).
 - **Pricing at one carrier lifts only through a registered witness.** A local price with no
   witness, or whose witness is not shown to satisfy the statement's hypotheses, is not lifted, and
   the global "not located" there is a search null: a missing witness, not a fact about the
@@ -490,8 +498,18 @@ repository's branch protection settings.
   a local price; its global price is still lifted through the operator's witnesses. Carriers range
   over `Type` (not a tape or a point), and a local answer names one operator, never a pair of them.
 - **Conjunctions.** A statement that is (or unfolds to) `A ∧ B` gives `A` and `B` in the search.
-  The converse, reaching `A ∧ B` from `A` and `B`, is used only by `#mindmap_table` (its pairs, and
-  conjunction hypotheses in its cells under a given principle).
+  The converse, reaching `A ∧ B` from `A` and `B`, is used by `#mindmap_table` (its pairs, and
+  conjunction hypotheses in its cells under a given principle), and by both commands to look for an
+  exact pair when no single principle is exact. If such a pair is found to be equivalent to one
+  principle, that principle is reported as exact (`WLPO ∧ MP` is `LPO`, and `LPO ∧ WLPO` is `LPO`).
+  Limits: two principles only, never three; not for the instances that `#mindmap_price` lists; and
+  what a pair `P ∧ Q` implies (the statement, or the one principle it is equivalent to) is searched
+  from the conjunction and from lemmas whose two hypotheses are `P` and `Q` themselves. When the
+  lemma needs a consequence of `P` or `Q` instead, `#mindmap_price` can miss the answer.
+  `#mindmap_table` may find it when `P` or `Q` is a given principle, depending on which one is given.
+  A lemma that uses one principle twice (`P → P → S`) is not combined by `#mindmap_price`.
+  Proving both `P` and `Q` does not by itself make a principle an upper bound in the report, unless
+  the pair is found to be equivalent to that principle.
 - **Universe specialization** is reported, not avoided: a statement over `Type u` priced through
   a principle over `Type` is priced at that instance.
 - **Without an edge cache, only axiom footprints are cached.** They are memoized per process, and

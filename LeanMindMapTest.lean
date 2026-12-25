@@ -9,4 +9,6 @@ import LeanMindMapTest.CacheUse
 import LeanMindMapTest.CacheOther
 import LeanMindMapTest.CacheGen
 import LeanMindMapTest.Table
+import LeanMindMapTest.Pairs
+import LeanMindMapTest.Slow
 import LeanMindMapTest.PriceAt

@@ -279,7 +279,7 @@ def priceAt (S : Expr) (Sps : List Name) (prefixes : Array Name) (nHyps : Option
     -- the carrier's hypotheses, and what they give forward, discharge other edges' hypotheses
     let mut facts : Array CtxFact := #[]
     for x in insts do
-      facts ← ctxExtend facts x single0 idx0 maxDepth maxNodes
+      facts := (← ctxExtend facts x single0 idx0 maxDepth maxNodes).1
     let single := single0 ++ (← localDerived facts lEdges)
     let idx ← buildIndex single useIndex
     let (fwd, _, fEdges) ← search body Sps single idx true maxDepth maxNodes (types0.push α)
