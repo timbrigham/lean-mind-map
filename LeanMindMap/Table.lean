@@ -220,7 +220,8 @@ structure TableRow where
   /-- `(P, weakest Q, other Q)` for each exact pair `S ↔ P ∧ Q`. -/
   pairs : Array (String × Array String × Array String)
   given : Array (String × GivenCell)
-  /-- `(P, Q)`: `P ∧ Q → S` is proved, neither part implies `S` on its own, and it is not exact. -/
+  /-- `(P, Q)`: `P ∧ Q → S` is proved, neither part is in `upper`, and the pair was not located as
+  exact. A part can still be enough: its `given` cell can be `free`. -/
   upperPairs : Array (String × String) := #[]
   failures : Array String
   /-- Edges that matched in one of the row's searches but were not used because their witness has
@@ -539,8 +540,9 @@ def TableRow.json (r : TableRow) : Json :=
     ("failures", toJson r.failures)]
 
 /-- The table, as rows. -/
-def tableOf (names : Array Name) (prefixes : Array Name := #[]) : MetaM (Array TableRow) :=
-  withPerStepBudgets do
+def tableOf (names : Array Name) (prefixes : Array Name := #[]) : MetaM (Array TableRow) := do
+  let what := s!"table of {names.size}"
+  logCommand what <| withPerStepBudgets do
   let opts ← getOptions
   let maxDepth := mindmap.maxDepth.get opts
   let maxNodes := mindmap.maxNodes.get opts
@@ -548,15 +550,20 @@ def tableOf (names : Array Name) (prefixes : Array Name := #[]) : MetaM (Array T
   let excl := splitCommaList (mindmap.tableExclude.get opts)
   let givenLabels := splitCommaList (mindmap.tableGiven.get opts)
   let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
-  let (edges0, _) ← mineEdgesStats prefixes types
+  let (edges0, _) ← logTimed s!"{what} | scan + mine" (mineEdgesStats prefixes types)
   let edges := edges0.filter fun ed => !excl.contains (toString ed.src)
   let single := edges.filter (·.hyps.size == 1)
   let idx ← buildIndex single useIndex
   -- principle-to-principle arrows over the plain base, for "weakest"
-  let arrows ← principleArrows single idx maxDepth maxNodes types
+  let arrows ← logTimed s!"{what} | arrows between principles"
+    (principleArrows single idx maxDepth maxNodes types)
   let weaker (a b : String) : Bool :=
     (arrows.find? (·.1 == b)).any fun (_, as) => as.any (·.label == a)
-  names.mapM fun n => tableRow n edges single idx types maxDepth maxNodes givenLabels weaker
+  let mut rows := #[]
+  for n in names do
+    rows := rows.push (← logTimed s!"{what} | row {rows.size + 1}: {n}"
+      (tableRow n edges single idx types maxDepth maxNodes givenLabels weaker))
+  return rows
 
 /-- The rows' `givenOutside`, each entry once. -/
 def givenOutsideOf (rows : Array TableRow) : Array (String × String × Array Name) :=

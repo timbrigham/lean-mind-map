@@ -11,4 +11,5 @@ import LeanMindMapTest.CacheGen
 import LeanMindMapTest.Table
 import LeanMindMapTest.Pairs
 import LeanMindMapTest.Slow
+import LeanMindMapTest.LogFile
 import LeanMindMapTest.PriceAt
