@@ -131,6 +131,13 @@ Scope: with no `in …` clause, every module outside the toolchain (`Init`, `Lea
 and outside the tool's own implementation is mined. The principles, the arrows and the current
 file are always mined. Out-of-scope modules are skipped before any of their constants is looked
 at. `set_option mindmap.profile true` adds per-stage timings to the report.
+`set_option mindmap.logFile "<file>"` appends timings to a file while a price or table command runs:
+one line when each stage or table row starts and one when it ends, with its time in milliseconds. A
+stage that is still running, that failed or that was stopped has a start line and no end line. The
+report does not change, and the time to print it is not included. A log line that cannot be
+written (a missing folder, or a file that other programs keep locked for about a second in all) ends
+the log of that command. The command goes on, and gives one warning when it finishes; if it fails, only
+its own error is shown. The other commands are not logged.
 
 ## Principles
 

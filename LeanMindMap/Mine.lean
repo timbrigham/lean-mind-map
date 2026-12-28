@@ -344,6 +344,71 @@ register_option mindmap.profile : Bool := {
   defValue := false
   descr := "LeanMindMap: print per-stage timings with each price report" }
 
+register_option mindmap.logFile : String := {
+  defValue := ""
+  descr := "LeanMindMap: append the timings of each price and table command to this file, one line \
+    when a stage starts and one when it ends (empty: no log). A relative path is read from the \
+    working directory. The report itself does not change" }
+
+/-- Append one line to `path`. The file is locked for the write: without that, processes sharing a log
+lose lines (measured on Windows 2026-12-26). Returns the ms waited for the lock,
+and throws when it is not free within `maxWait` ms. -/
+def appendLocked (path line : String) (maxWait : Nat := 1000) : IO Nat := do
+  let h ← IO.FS.Handle.mk path .append
+  let t0 ← IO.monoMsNow
+  while !(← h.tryLock) do
+    if (← IO.monoMsNow) - t0 ≥ maxWait then
+      throw <| IO.userError s!"{path} is locked by another program"
+    IO.sleep 2
+  let waited := (← IO.monoMsNow) - t0
+  h.putStrLn line
+  h.flush
+  h.unlock
+  return waited
+
+/-- The log of the current command: why it stopped, if it did, and the ms waited for a locked file.
+The process has one, so a command inside another, or beside it, resets it for both. -/
+structure LogState where
+  error : Option String := none
+  waited : Nat := 0
+  deriving Inhabited
+
+initialize logState : IO.Ref LogState ← IO.mkRef {}
+
+/-- Append one line to `mindmap.logFile`, after the time (UTC). The first line that cannot be written
+is the last one tried for the command. All its lines together wait about a second for a locked file, not
+a second each. -/
+def logLine (line : String) : CoreM Unit := do
+  let path := mindmap.logFile.get (← getOptions)
+  let st ← logState.get
+  if path.isEmpty || st.error.isSome then return
+  let write : IO Nat := do
+    let now := Std.Time.DateTime.ofTimestampWithZone (← Std.Time.Timestamp.now) .UTC
+    appendLocked path s!"{now.toISO8601String}  {line}" (1000 - st.waited)
+  match ← write.toBaseIO with
+  | .ok ms => logState.set { waited := st.waited + ms }
+  | .error e => logState.set { st with error := some (toString e) }
+
+/-- Run `x`, logging when it starts and how long it took. An `x` that throws or is stopped leaves its
+start line without an end line. -/
+def logTimed {α : Type} (what : String) (x : MetaM α) : MetaM α := do
+  if (mindmap.logFile.get (← getOptions)).isEmpty then return ← x
+  logLine s!"start  {what}"
+  let t0 ← IO.monoMsNow
+  let a ← x
+  let t1 ← IO.monoMsNow
+  logLine s!"done   {what}: {t1 - t0} ms"
+  return a
+
+/-- `logTimed` for a whole command. One warning when `x` finishes and a line could not be
+written; none when `x` throws. -/
+def logCommand {α : Type} (what : String) (x : MetaM α) : MetaM α := do
+  logState.set {}
+  let a ← logTimed what x
+  if let some e := (← logState.get).error then
+    logWarning m!"mindmap.logFile: the log of this command is missing or incomplete: {e}"
+  return a
+
 /-- Counters for profiling: `(calls, nanoseconds)`. -/
 initialize matchStats : IO.Ref (Nat × Nat) ← IO.mkRef (0, 0)
 initialize kernelStats : IO.Ref (Nat × Nat) ← IO.mkRef (0, 0)

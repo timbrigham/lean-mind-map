@@ -292,8 +292,10 @@ structure StageTime where
   kernelMs : Nat
   deriving Inhabited, Repr
 
-/-- Run `x`, recording wall time and the matcher and kernel counters it moved. -/
-def timed {α : Type} (name : String) (x : MetaM α) : MetaM (α × StageTime) := do
+/-- Run `x`, recording wall time and the matcher and kernel counters it moved. `log` is the command
+the stage belongs to, as named in `mindmap.logFile`. -/
+def timed {α : Type} (name : String) (x : MetaM α) (log : String := "timed") :
+    MetaM (α × StageTime) := logTimed s!"{log} | {name}" do
   let (m0c, m0t) ← matchStats.get
   let (k0c, k0t) ← kernelStats.get
   let t0 ← IO.monoNanosNow
@@ -1225,7 +1227,9 @@ def outrightProofs (S : Expr) (Sps : List Name) (proof? : Option Name) (edges : 
 
 /-- Price statement `S` (with optional named proof). -/
 def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes : Array Name) :
-    MetaM PriceResult := withPerStepBudgets do
+    MetaM PriceResult := do
+  let what := s!"price {proof?.getD (S.constName?.getD `statement)}"
+  logCommand what <| withPerStepBudgets do
   let opts ← getOptions
   let maxDepth := mindmap.maxDepth.get opts
   let maxNodes := mindmap.maxNodes.get opts
@@ -1235,19 +1239,19 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
   let inst0 ← instTimeoutStats.get
   let mineNames0 := (← mineTimeoutNames.get).size
   -- the statement's own footprint, measured first (footprints are memoized for the search)
-  let (carrier, tCarrier) ← timed "0. carrier (statement type footprint)" (carrierOf S)
+  let (carrier, tCarrier) ← timed (log := what) "0. carrier (statement type footprint)" (carrierOf S)
   let types ← if mindmap.instantiate.get opts then instanceTypes else pure #[]
-  let ((edges, mineStats), tMine) ← timed "a. scan + mine" (mineEdgesStats prefixes types)
+  let ((edges, mineStats), tMine) ← timed (log := what) "a. scan + mine" (mineEdgesStats prefixes types)
   let single := edges.filter (·.hyps.size == 1)
-  let (idx, tIdx) ← timed "e. shape-key index build" (buildIndex single useIndex)
-  let (((fwd, fOut, fEdges), (bwd, bOut, bEdges)), tClose) ← timed "c. closure (fwd + bwd search)" do
+  let (idx, tIdx) ← timed (log := what) "e. shape-key index build" (buildIndex single useIndex)
+  let (((fwd, fOut, fEdges), (bwd, bOut, bEdges)), tClose) ← timed (log := what) "c. closure (fwd + bwd search)" do
     return (← search S Sps single idx true maxDepth maxNodes types,
             ← search S Sps single idx false maxDepth maxNodes types)
-  let ((floor, upper), tAns) ← timed "d. principle match + compose + kernel" do
+  let ((floor, upper), tAns) ← timed (log := what) "d. principle match + compose + kernel" do
     return (← answers S Sps fwd fEdges true, ← answers S Sps bwd bEdges false)
   let refused := fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!)
   let ((fwd, bwd, floor, upper, exact, exactNotes, pairs, refused), tExact) ←
-      timed "d'. exact iff + kernel, exact pairs" do
+      timed (log := what) "d'. exact iff + kernel, exact pairs" do
     let (exact, notes) ← exactOf floor upper
     unless exact.isEmpty do return (fwd, bwd, floor, upper, exact, notes, #[], refused)
     let pr ← pairsOf S Sps floor upper edges single idx bwd bEdges maxDepth maxNodes types
@@ -1273,11 +1277,11 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
       pr.pairs.filter fun p => !alone p.a && !alone p.b,
       refused ++ fOut.map (fEdges[·]!) ++ bOut.map (bEdges[·]!))
   let outsideBase ← outsideLabels refused
-  let ((condFloor, condUpper), tCond) ← timed "b. conditional matching" (conditionals edges fwd bwd)
-  let (proofs, tOut) ← timed "b'. outright-proof matching"
+  let ((condFloor, condUpper), tCond) ← timed (log := what) "b. conditional matching" (conditionals edges fwd bwd)
+  let (proofs, tOut) ← timed (log := what) "b'. outright-proof matching"
     (outrightProofs S Sps proof? edges useIndex)
   -- each instance of a type-quantified statement, priced on its own
-  let (instances, tInst) ← timed "f. instances of the statement" do
+  let (instances, tInst) ← timed (log := what) "f. instances of the statement" do
     let mut out := #[]
     for i in ← (try leadingInstances S Sps types catch _ => pure #[]) do
       let (fn, _, fe) ← search i.ty i.lps single idx true maxDepth maxNodes types
@@ -1289,7 +1293,7 @@ def priceCompute (S : Expr) (Sps : List Name) (proof? : Option Name) (prefixes :
         return !(proof?.any fun p => (toString n).startsWith (toString p ++ " (instantiated"))
       out := out.push (i.note, fl, ul, pr)
     return out
-  let (seps, tSep) ← timed "g. separations (cited)"
+  let (seps, tSep) ← timed (log := what) "g. separations (cited)"
     (separationSection floor upper single idx maxDepth maxNodes types)
   let timeouts := (← timeoutStats.get) - timeouts0 + ((← mineTimeoutStats.get) - mine0) +
     ((← instTimeoutStats.get) - inst0)
